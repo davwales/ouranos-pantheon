@@ -94,10 +94,11 @@ public sealed class ParameterSpace
             );
         }
 
-        return new ParameterSpace(
-            parameters,
-            _unclampedSeed,
-            values => _build(values) with { LockedParameters = keys }
+        return new ParameterSpace(parameters, _unclampedSeed, values =>
+            _build(values) with
+            {
+                LockedParameters = keys,
+            }
         );
     }
 

@@ -752,10 +752,11 @@ public partial class DecomposeStrategyConfiguration : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_backtest_optimized_components",
-                    x => new { x.strategy_configuration_backtest_results_backtest_id, x.id }
-                );
+                table.PrimaryKey("pk_backtest_optimized_components", x => new
+                {
+                    x.strategy_configuration_backtest_results_backtest_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_backtest_optimized_components_backtests_strategy_configurat",
                     column: x => x.strategy_configuration_backtest_results_backtest_id,
@@ -792,10 +793,11 @@ public partial class DecomposeStrategyConfiguration : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_backtest_optimized_signal_weights",
-                    x => new { x.strategy_configuration_backtest_results_backtest_id, x.id }
-                );
+                table.PrimaryKey("pk_backtest_optimized_signal_weights", x => new
+                {
+                    x.strategy_configuration_backtest_results_backtest_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_backtest_optimized_signal_weights_backtests_strategy_config",
                     column: x => x.strategy_configuration_backtest_results_backtest_id,
@@ -832,10 +834,11 @@ public partial class DecomposeStrategyConfiguration : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_signal_weight",
-                    x => new { x.strategy_configuration_strategy_id, x.id }
-                );
+                table.PrimaryKey("pk_signal_weight", x => new
+                {
+                    x.strategy_configuration_strategy_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_signal_weight_strategies_strategy_configuration_strategy_id",
                     column: x => x.strategy_configuration_strategy_id,

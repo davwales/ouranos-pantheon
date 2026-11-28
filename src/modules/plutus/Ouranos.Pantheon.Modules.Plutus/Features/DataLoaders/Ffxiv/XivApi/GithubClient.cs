@@ -29,8 +29,7 @@ public sealed class GithubClient : IGithubClient
 
         response.EnsureSuccessStatusCode();
 
-        var itemStream =
-            await response.Content.ReadAsStreamAsync(cancellationToken)
+        var itemStream = await response.Content.ReadAsStreamAsync(cancellationToken)
             ?? throw new InvalidOperationException("Failed to get item csv content.");
         var items = ItemParser.ParseItemCsv(itemStream);
 

@@ -14,10 +14,7 @@ public sealed class HermesOptionsTests
     )
     {
         // Arrange
-        var options = new HermesOptions() with
-        {
-            CompactionMaxInputCharacters = configured,
-        };
+        var options = new HermesOptions() with { CompactionMaxInputCharacters = configured };
 
         // Act
         var result = options.EffectiveCompactionMaxInputCharacters;

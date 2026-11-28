@@ -16,8 +16,7 @@ public sealed class IdJsonConverterFactory : JsonConverterFactory
     {
         var entityType = typeToConvert.GetGenericArguments()[0];
         var converterType = typeof(IdJsonConverter<>).MakeGenericType(entityType);
-        var instance =
-            Activator.CreateInstance(converterType)
+        var instance = Activator.CreateInstance(converterType)
             ?? throw new InvalidOperationException(
                 $"Failed to create converter for type '{typeToConvert.Name}'."
             );

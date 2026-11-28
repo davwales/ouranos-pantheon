@@ -29,12 +29,9 @@ public sealed class SwingData(SwingMarketData market, SwingSignalTable signals)
     )
     {
         return _inputs
-            .GetOrAdd(
-                (first, last),
-                key => new Lazy<
-                    IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<Id<Symbol>, SwingInputs>>
-                >(() => SwingScoring.ScoreInputs(Signals, key.First, key.Last))
-            )
+            .GetOrAdd((first, last), key => new Lazy<
+                IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<Id<Symbol>, SwingInputs>>
+            >(() => SwingScoring.ScoreInputs(Signals, key.First, key.Last)))
             .Value;
     }
 }

@@ -33,9 +33,9 @@ internal static class RecipeJsonLdDetailsParser
         var candidates = items.Select(ReadScalar).OfType<string>().ToList();
 
         // Prefer a descriptive entry ("24 cookies") over a bare count ("24").
-        var yield =
-            candidates.FirstOrDefault(c => c.Any(ch => !char.IsDigit(ch) && !char.IsWhiteSpace(ch)))
-            ?? candidates.FirstOrDefault();
+        var yield = candidates.FirstOrDefault(c =>
+            c.Any(ch => !char.IsDigit(ch) && !char.IsWhiteSpace(ch))
+        ) ?? candidates.FirstOrDefault();
 
         return yield is null ? null : Truncate(yield, RecipeDetails.MaxYieldLength);
     }

@@ -87,9 +87,7 @@ public sealed class FilterExpressionBuilderTests
         var result = _items.FilterBy([$"Name:{op}:s"], builder);
 
         // Assert
-        new ConditionalExpressionFinder()
-            .Contains(result.Expression)
-            .ShouldBeFalse();
+        new ConditionalExpressionFinder().Contains(result.Expression).ShouldBeFalse();
     }
 
     [Fact]
