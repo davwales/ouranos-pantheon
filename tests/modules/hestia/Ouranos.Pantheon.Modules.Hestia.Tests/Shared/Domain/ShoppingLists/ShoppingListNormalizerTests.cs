@@ -113,13 +113,20 @@ public sealed class ShoppingListNormalizerTests
         key.ShouldBe(expected);
     }
 
-    [Fact]
-    public void NameKey_WhenSingularAndPluralSpellings_ShouldMatch()
+    [Theory]
+    [InlineData("  Onions ", "onion")]
+    [InlineData("bay leaves", "bay leaf")]
+    [InlineData("olives", "olive")]
+    [InlineData("peaches", "peach")]
+    [InlineData("radishes", "radish")]
+    [InlineData("glasses", "glass")]
+    [InlineData("cookies", "cookie")]
+    [InlineData("pies", "pie")]
+    public void NameKey_WhenSingularAndPluralSpellings_ShouldMatch(
+        string pluralName,
+        string singularName
+    )
     {
-        // Arrange
-        const string pluralName = "  Onions ";
-        const string singularName = "onion";
-
         // Act
         var plural = ShoppingListNormalizer.NameKey(pluralName);
         var singular = ShoppingListNormalizer.NameKey(singularName);

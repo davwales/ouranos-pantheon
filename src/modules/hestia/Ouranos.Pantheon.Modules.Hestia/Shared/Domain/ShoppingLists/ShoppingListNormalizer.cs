@@ -5,6 +5,15 @@ namespace Ouranos.Pantheon.Modules.Hestia.Shared.Domain.ShoppingLists;
 public static class ShoppingListNormalizer
 {
     private static readonly Regex WhitespaceRun = new(@"\s+", RegexOptions.Compiled);
+    private static readonly string[] EsPluralEndings =
+    [
+        "oes",
+        "ches",
+        "shes",
+        "sses",
+        "xes",
+        "zes",
+    ];
 
     public static string Normalize(string value)
     {
@@ -38,7 +47,9 @@ public static class ShoppingListNormalizer
         return $"manual:{manualItemId}";
     }
 
-    // Suffix rules only: a wrong singular just yields a key that still matches itself.
+    // Suffix rules only. The result is a key, not a word: a singular is rewritten where that is
+    // what makes it meet its plural ("leaf" and "leaves" share "leave", "cookie" and "cookies"
+    // share "cooky"), and a wrong guess still matches itself.
     private static string Singular(string word)
     {
         if (word.Length <= 3 || word.EndsWith("ss", StringComparison.Ordinal))
@@ -46,12 +57,22 @@ public static class ShoppingListNormalizer
             return word;
         }
 
-        if (word.EndsWith("ies", StringComparison.Ordinal))
+        if (word.EndsWith('f'))
+        {
+            return word[..^1] + "ve";
+        }
+
+        if (word.EndsWith("ie", StringComparison.Ordinal))
+        {
+            return word[..^2] + "y";
+        }
+
+        if (word.Length > 4 && word.EndsWith("ies", StringComparison.Ordinal))
         {
             return word[..^3] + "y";
         }
 
-        if (word.EndsWith("oes", StringComparison.Ordinal))
+        if (EsPluralEndings.Any(ending => word.EndsWith(ending, StringComparison.Ordinal)))
         {
             return word[..^2];
         }
