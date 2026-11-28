@@ -39,11 +39,10 @@ public sealed class CreatePositionHandler
         decimal committedSellQuantity = 0;
         if (command.LinkedBuyPositionId is { } linkedBuyPositionId)
         {
-            linkedBuyPosition =
-                await _dbContext.Positions.FirstOrDefaultAsync(
-                    p => p.Id == linkedBuyPositionId,
-                    cancellationToken
-                )
+            linkedBuyPosition = await _dbContext.Positions.FirstOrDefaultAsync(
+                p => p.Id == linkedBuyPositionId,
+                cancellationToken
+            )
                 ?? throw new BadRequestException(
                     $"Buy position '{linkedBuyPositionId}' does not exist."
                 );

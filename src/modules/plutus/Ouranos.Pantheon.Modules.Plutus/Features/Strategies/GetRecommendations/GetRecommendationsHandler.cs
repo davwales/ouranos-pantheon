@@ -48,8 +48,7 @@ public sealed class GetRecommendationsHandler(
             $"Strategy '{strategy.Id}' does not belong to market '{query.MarketId}'."
         );
 
-        var participationRate =
-            query.VolumeParticipationRate
+        var participationRate = query.VolumeParticipationRate
             ?? await LatestCompletedParticipationRateAsync(strategy.Id, cancellationToken)
             ?? BacktestDataOptions.DefaultVolumeParticipationRate;
 

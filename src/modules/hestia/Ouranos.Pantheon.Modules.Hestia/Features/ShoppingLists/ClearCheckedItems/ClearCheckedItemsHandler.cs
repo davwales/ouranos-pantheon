@@ -31,8 +31,7 @@ public sealed class ClearCheckedItemsHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         using var session = _store.LightweightSession();
-        var list =
-            await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
+        var list = await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
             ?? new ShoppingList();
         var checkedIds = list.CheckedItemIds.ToHashSet(StringComparer.Ordinal);
 

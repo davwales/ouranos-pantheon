@@ -5,8 +5,8 @@ namespace Ouranos.Pantheon.Modules.Shared.Contract.WebSockets.Serializers.Conver
 
 public sealed class JsonMessageConverter(JsonSerializerOptions? options = null) : IMessageConverter
 {
-    private readonly JsonSerializerOptions _options =
-        options ?? new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private readonly JsonSerializerOptions _options = options
+        ?? new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public byte[] Serialize(object data)
     {

@@ -95,8 +95,7 @@ public static class ShoppingListConsolidator
             return ShoppingListNormalizer.RecipeLineKey(nameKey, UnquantifiedMeasure);
         }
 
-        var measure =
-            unit?.Dimension.ToString().ToLowerInvariant()
+        var measure = unit?.Dimension.ToString().ToLowerInvariant()
             ?? ShoppingListNormalizer.NameKey(ingredient.Unit);
         return ShoppingListNormalizer.RecipeLineKey(nameKey, measure);
     }

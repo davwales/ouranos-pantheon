@@ -118,10 +118,7 @@ public sealed class GetPositionsToolTests
     public async Task InvokeAsync_WhenNoteIsLong_ShouldTruncateItToOneLine()
     {
         // Arrange
-        var position = Factory.Positions()[0] with
-        {
-            Notes = "Line one\n" + new string('x', 100),
-        };
+        var position = Factory.Positions()[0] with { Notes = "Line one\n" + new string('x', 100) };
 
         _bus.InvokeAsync<PagedResponse<GetAllPositionsResponse>>(
                 Arg.Any<object>(),

@@ -27,8 +27,7 @@ public sealed class SetItemCategoryHandler(
         Guard.Against.OutOfRange(command.Name.Length, nameof(command.Name), 1, 200);
 
         using var session = _store.LightweightSession();
-        var list =
-            await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
+        var list = await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
             ?? new ShoppingList();
 
         var nameKey = ShoppingListNormalizer.NameKey(command.Name);

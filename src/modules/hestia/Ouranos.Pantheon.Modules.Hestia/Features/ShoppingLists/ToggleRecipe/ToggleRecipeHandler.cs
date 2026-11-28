@@ -34,8 +34,7 @@ public sealed class ToggleRecipeHandler(
         var recipe = await session.LoadAsync<Recipe>(streamId, cancellationToken);
         Guard.Against.NotFound(command.RecipeId, recipe);
 
-        var list =
-            await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
+        var list = await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
             ?? new ShoppingList();
 
         var wasInList = list.RecipeIds.Contains(command.RecipeId);

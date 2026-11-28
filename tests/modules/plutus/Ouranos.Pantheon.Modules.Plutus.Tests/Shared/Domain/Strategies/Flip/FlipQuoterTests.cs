@@ -46,9 +46,8 @@ public sealed class FlipQuoterTests
     public void Quote_WhenTooFewBucketsTradedOnBothSides_ShouldReturnNull()
     {
         // Arrange
-        var series = FlipTestData.Series(
-            10,
-            i => i % 2 == 0 ? new FlipBar(110f, 10f, 100f, 10f) : default
+        var series = FlipTestData.Series(10, i =>
+            i % 2 == 0 ? new FlipBar(110f, 10f, 100f, 10f) : default
         );
 
         // Act
@@ -98,12 +97,10 @@ public sealed class FlipQuoterTests
         // Arrange
         var hours = (FlipQuoter.PriceMoveDays * 24) + 10;
 
-        var series = FlipTestData.Series(
-            hours,
-            i =>
-                i < (hours - 6) * FlipMarketData.BarsPerHour
-                    ? new FlipBar(110f, 10f, 100f, 10f)
-                    : new FlipBar(165f, 10f, 150f, 10f)
+        var series = FlipTestData.Series(hours, i =>
+            i < (hours - 6) * FlipMarketData.BarsPerHour
+                ? new FlipBar(110f, 10f, 100f, 10f)
+                : new FlipBar(165f, 10f, 150f, 10f)
         );
 
         // Act
@@ -125,12 +122,8 @@ public sealed class FlipQuoterTests
     public void ExpectedUnits_ShouldOnlyCountBucketsWhereTheOfferWouldHaveFilled()
     {
         // Arrange
-        var series = FlipTestData.Series(
-            10,
-            i =>
-                i % 2 == 0
-                    ? new FlipBar(110f, 100f, 100f, 100f)
-                    : new FlipBar(105f, 100f, 102f, 100f)
+        var series = FlipTestData.Series(10, i =>
+            i % 2 == 0 ? new FlipBar(110f, 100f, 100f, 100f) : new FlipBar(105f, 100f, 102f, 100f)
         );
 
         var quote = new FlipQuote(series, 100m, 110m, 101m, 0.08m);

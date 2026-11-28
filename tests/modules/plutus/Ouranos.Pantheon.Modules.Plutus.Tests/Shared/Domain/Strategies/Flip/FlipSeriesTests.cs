@@ -8,12 +8,10 @@ public sealed class FlipSeriesTests
     public void Window_ShouldReturnVolumeWeightedSidePricesOverWholeHours()
     {
         // Arrange
-        var series = FlipTestData.Series(
-            3,
-            i =>
-                i < FlipMarketData.BarsPerHour
-                    ? new FlipBar(110f, 10f, 100f, 30f)
-                    : new FlipBar(120f, 30f, 90f, 10f)
+        var series = FlipTestData.Series(3, i =>
+            i < FlipMarketData.BarsPerHour
+                ? new FlipBar(110f, 10f, 100f, 30f)
+                : new FlipBar(120f, 30f, 90f, 10f)
         );
 
         // Act
@@ -31,9 +29,8 @@ public sealed class FlipSeriesTests
     public void Window_ShouldOnlyCountBucketsWhereBothSidesTraded()
     {
         // Arrange
-        var series = FlipTestData.Series(
-            1,
-            i => i % 2 == 0 ? new FlipBar(110f, 10f, 100f, 10f) : new FlipBar(110f, 10f, 0f, 0f)
+        var series = FlipTestData.Series(1, i =>
+            i % 2 == 0 ? new FlipBar(110f, 10f, 100f, 10f) : new FlipBar(110f, 10f, 0f, 0f)
         );
 
         // Act

@@ -79,10 +79,7 @@ public sealed class SweepStaleImportsJobTests
     public void Stale_WhenImportingWithoutAStartTime_ShouldMatch()
     {
         // Arrange
-        var recipe = Importing(Cutoff) with
-        {
-            ImportStartedAt = null,
-        };
+        var recipe = Importing(Cutoff) with { ImportStartedAt = null };
 
         // Act & Assert
         SweepStaleImportsJob.Stale(Cutoff).Compile()(recipe).ShouldBeTrue();
@@ -95,10 +92,7 @@ public sealed class SweepStaleImportsJobTests
     public void Stale_WhenNotImporting_ShouldNotMatch(RecipeImportStatus status)
     {
         // Arrange
-        var recipe = Importing(Cutoff.AddDays(-1)) with
-        {
-            ImportStatus = status,
-        };
+        var recipe = Importing(Cutoff.AddDays(-1)) with { ImportStatus = status };
 
         // Act & Assert
         SweepStaleImportsJob.Stale(Cutoff).Compile()(recipe).ShouldBeFalse();

@@ -179,9 +179,8 @@ public sealed class FilterExtensionsTests
             new("B", null, null),
             new("C", 20, null),
         }.AsQueryable();
-        var builder = new FilterBuilder<NullableProduct>().On(
-            nameof(NullableProduct.Price),
-            p => p.Price
+        var builder = new FilterBuilder<NullableProduct>().On(nameof(NullableProduct.Price), p =>
+            p.Price
         );
 
         // Act
@@ -201,9 +200,8 @@ public sealed class FilterExtensionsTests
             new("X", null, 1.5m),
             new("Z", null, 2.5m),
         }.AsQueryable();
-        var builder = new FilterBuilder<NullableProduct>().On(
-            nameof(NullableProduct.Score),
-            p => p.Score
+        var builder = new FilterBuilder<NullableProduct>().On(nameof(NullableProduct.Score), p =>
+            p.Score
         );
 
         // Act
@@ -224,9 +222,8 @@ public sealed class FilterExtensionsTests
             new("Y", null, 2.5m),
             new("Z", null, 3.5m),
         }.AsQueryable();
-        var builder = new FilterBuilder<NullableProduct>().On(
-            nameof(NullableProduct.Score),
-            p => p.Score
+        var builder = new FilterBuilder<NullableProduct>().On(nameof(NullableProduct.Score), p =>
+            p.Score
         );
 
         // Act
@@ -271,9 +268,8 @@ public sealed class FilterExtensionsTests
             new("Y", null, 2.5m),
             new("Z", null, null),
         }.AsQueryable();
-        var builder = new FilterBuilder<NullableProduct>().On(
-            nameof(NullableProduct.Score),
-            p => p.Score
+        var builder = new FilterBuilder<NullableProduct>().On(nameof(NullableProduct.Score), p =>
+            p.Score
         );
 
         // Act

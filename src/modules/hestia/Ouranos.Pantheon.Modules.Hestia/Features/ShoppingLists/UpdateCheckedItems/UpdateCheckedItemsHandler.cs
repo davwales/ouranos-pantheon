@@ -27,8 +27,7 @@ public sealed class UpdateCheckedItemsHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         using var session = _store.LightweightSession();
-        var list =
-            await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
+        var list = await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
             ?? new ShoppingList();
 
         list.CheckedItemIds = command.CheckedItemIds.Distinct().ToList();

@@ -116,8 +116,9 @@ public static class CoreExtensions
             module.Build(builder);
         }
 
-        var postgresOptions =
-            configuration.GetSection(PostgresOptions.SectionName).Get<PostgresOptions>()
+        var postgresOptions = configuration
+            .GetSection(PostgresOptions.SectionName)
+            .Get<PostgresOptions>()
             ?? new PostgresOptions();
 
         builder.Services.AddTickerQ(options =>
@@ -127,9 +128,8 @@ public static class CoreExtensions
             options.AddOperationalStore(efOptions =>
             {
                 efOptions.UseTickerQDbContext<TickerQDbContext>(db =>
-                    db.UseNpgsql(
-                            postgresOptions.GetConnectionString(),
-                            o => o.MigrationsAssembly(typeof(CoreExtensions).Assembly.FullName)
+                    db.UseNpgsql(postgresOptions.GetConnectionString(), o =>
+                            o.MigrationsAssembly(typeof(CoreExtensions).Assembly.FullName)
                         )
                         .UseSnakeCaseNamingConvention()
                 );

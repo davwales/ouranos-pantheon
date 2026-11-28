@@ -96,13 +96,10 @@ internal static class DataLoaderModuleExtensions
         }
 
         opts.PublishMessage<TradeMessage>()
-            .ToRabbitExchange(
-                TradeMessage.Exchange,
-                e =>
-                {
-                    e.BindQueue(TradeMessage.Queue);
-                }
-            );
+            .ToRabbitExchange(TradeMessage.Exchange, e =>
+            {
+                e.BindQueue(TradeMessage.Queue);
+            });
 
         if (loaders.Consumer.IsEnabled)
         {

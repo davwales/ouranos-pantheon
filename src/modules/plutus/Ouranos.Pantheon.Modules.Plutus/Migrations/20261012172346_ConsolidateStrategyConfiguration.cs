@@ -288,10 +288,11 @@ public partial class ConsolidateStrategyConfiguration : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_backtests_optimized_input_weights",
-                    x => new { x.backtest_results_backtest_id, x.id }
-                );
+                table.PrimaryKey("pk_backtests_optimized_input_weights", x => new
+                {
+                    x.backtest_results_backtest_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_backtests_optimized_input_weights_backtests_backtest_result",
                     column: x => x.backtest_results_backtest_id,

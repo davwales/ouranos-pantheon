@@ -117,13 +117,10 @@ public sealed class HestiaModule : IPantheonModule
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecipeScraper>();
 
         opts.PublishMessage<ImportRecipeRequested>()
-            .ToRabbitExchange(
-                ImportRecipeRequested.Exchange,
-                e =>
-                {
-                    e.BindQueue(ImportRecipeRequested.Queue);
-                }
-            );
+            .ToRabbitExchange(ImportRecipeRequested.Exchange, e =>
+            {
+                e.BindQueue(ImportRecipeRequested.Queue);
+            });
 
         opts.ListenToRabbitQueue(ImportRecipeRequested.Queue)
             .DeadLetterQueueing(new DeadLetterQueue(ImportRecipeRequested.DeadLetterQueue));

@@ -14,9 +14,10 @@ namespace Ouranos.Pantheon.Modules.Shared.Contract.Application.Common.Filtering;
 /// </summary>
 internal static class FilterExpressionBuilder
 {
-    private static readonly MethodInfo ToLowerMethod =
-        typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)
-        ?? throw new MissingMethodException(nameof(String), nameof(string.ToLower));
+    private static readonly MethodInfo ToLowerMethod = typeof(string).GetMethod(
+        nameof(string.ToLower),
+        Type.EmptyTypes
+    ) ?? throw new MissingMethodException(nameof(String), nameof(string.ToLower));
 
     private static readonly ConstantExpression NullString = Expression.Constant(
         null,
@@ -155,8 +156,7 @@ internal static class FilterExpressionBuilder
             );
         }
 
-        var method =
-            typeof(string).GetMethod(methodName, [typeof(string)])
+        var method = typeof(string).GetMethod(methodName, [typeof(string)])
             ?? throw new MissingMethodException(nameof(String), methodName);
 
         return Expression.AndAlso(
@@ -189,8 +189,7 @@ internal static class FilterExpressionBuilder
             list.Add(v);
         }
 
-        var containsMethod =
-            listType.GetMethod(nameof(List<>.Contains), [underlyingType])
+        var containsMethod = listType.GetMethod(nameof(List<>.Contains), [underlyingType])
             ?? throw new MissingMethodException(listType.Name, nameof(List<>.Contains));
 
         Expression target =

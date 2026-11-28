@@ -219,25 +219,19 @@ public sealed class PlutusModule : IPantheonModule
         opts.CodeGeneration.AlwaysUseServiceLocationFor<PlutusDbContext>();
 
         opts.PublishMessage<RunBacktestMessage>()
-            .ToRabbitExchange(
-                RunBacktestMessage.Exchange,
-                e =>
-                {
-                    e.BindQueue(RunBacktestMessage.Queue);
-                }
-            );
+            .ToRabbitExchange(RunBacktestMessage.Exchange, e =>
+            {
+                e.BindQueue(RunBacktestMessage.Queue);
+            });
 
         opts.ListenToRabbitQueue(RunBacktestMessage.Queue)
             .DeadLetterQueueing(new DeadLetterQueue(RunBacktestMessage.DeadLetterQueue));
 
         opts.PublishMessage<OptimizeStrategyMessage>()
-            .ToRabbitExchange(
-                OptimizeStrategyMessage.Exchange,
-                e =>
-                {
-                    e.BindQueue(OptimizeStrategyMessage.Queue);
-                }
-            );
+            .ToRabbitExchange(OptimizeStrategyMessage.Exchange, e =>
+            {
+                e.BindQueue(OptimizeStrategyMessage.Queue);
+            });
 
         opts.ListenToRabbitQueue(OptimizeStrategyMessage.Queue)
             .DeadLetterQueueing(new DeadLetterQueue(OptimizeStrategyMessage.DeadLetterQueue));

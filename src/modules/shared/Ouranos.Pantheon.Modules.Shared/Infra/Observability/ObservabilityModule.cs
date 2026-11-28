@@ -37,8 +37,9 @@ public static class ObservabilityModule
         Guard.Against.Null(configuration);
         Guard.Against.Null(environment);
 
-        var options =
-            configuration.GetSection(ObservabilityOptions.SectionName).Get<ObservabilityOptions>()
+        var options = configuration
+            .GetSection(ObservabilityOptions.SectionName)
+            .Get<ObservabilityOptions>()
             ?? new ObservabilityOptions();
 
         var otelBuilder = services
