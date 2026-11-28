@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Plutus.Features.Signals.GetSymbolSignals;
 using Ouranos.Pantheon.Modules.Plutus.Features.Signals.GetSymbolSignals.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Features.Signals.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Signals;
@@ -281,9 +282,9 @@ public sealed class GetSymbolSignalsHandlerTests
         public string Description => $"{label} description";
         public IReadOnlyList<InvestmentIntent> Intents => intents;
 
-        public Task<decimal?> ComputeAsync(SignalComputeContext context, CancellationToken ct)
+        public decimal? Compute(SignalComputeContext context)
         {
-            return Task.FromResult<decimal?>(0m);
+            return 0m;
         }
     }
 }
