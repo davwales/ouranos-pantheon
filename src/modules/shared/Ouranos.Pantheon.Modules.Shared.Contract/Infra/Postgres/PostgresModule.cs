@@ -29,21 +29,18 @@ public static class PostgresModule
                     options.EnableSensitiveDataLogging(postgresOptions.EnableSensitiveDataLogging);
 
                     options
-                        .UseNpgsql(
-                            postgresOptions.GetConnectionString(),
-                            npgsqlOptions =>
-                            {
-                                npgsqlOptions.MigrationsAssembly(migrationAssembly.GetName().Name);
-                                npgsqlOptions.CommandTimeout(postgresOptions.CommandTimeout);
-                                npgsqlOptions.MaxBatchSize(postgresOptions.MaxBatchSize);
+                        .UseNpgsql(postgresOptions.GetConnectionString(), npgsqlOptions =>
+                        {
+                            npgsqlOptions.MigrationsAssembly(migrationAssembly.GetName().Name);
+                            npgsqlOptions.CommandTimeout(postgresOptions.CommandTimeout);
+                            npgsqlOptions.MaxBatchSize(postgresOptions.MaxBatchSize);
 
-                                npgsqlOptions.EnableRetryOnFailure(
-                                    postgresOptions.MaxRetries,
-                                    TimeSpan.FromSeconds(postgresOptions.MaxRetryDelaySeconds),
-                                    null
-                                );
-                            }
-                        )
+                            npgsqlOptions.EnableRetryOnFailure(
+                                postgresOptions.MaxRetries,
+                                TimeSpan.FromSeconds(postgresOptions.MaxRetryDelaySeconds),
+                                null
+                            );
+                        })
                         .UseSnakeCaseNamingConvention();
                 }
             );
@@ -62,8 +59,9 @@ public static class PostgresModule
 
         void ConfigureStore(StoreOptions options)
         {
-            var postgresOptions =
-                configuration.GetSection(PostgresOptions.SectionName).Get<PostgresOptions>()
+            var postgresOptions = configuration
+                .GetSection(PostgresOptions.SectionName)
+                .Get<PostgresOptions>()
                 ?? new PostgresOptions();
 
             options.Connection(postgresOptions.GetConnectionString());

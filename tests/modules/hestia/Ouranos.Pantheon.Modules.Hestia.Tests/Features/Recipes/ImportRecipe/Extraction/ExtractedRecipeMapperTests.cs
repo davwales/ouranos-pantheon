@@ -61,10 +61,7 @@ public sealed class ExtractedRecipeMapperTests
     public void TryMap_WhenTitleIsBlank_ShouldReturnNull()
     {
         // Arrange
-        var extracted = ValidExtractedRecipe() with
-        {
-            Title = "   ",
-        };
+        var extracted = ValidExtractedRecipe() with { Title = "   " };
 
         // Act
         var result = ExtractedRecipeMapper.TryMap(extracted);
@@ -77,10 +74,7 @@ public sealed class ExtractedRecipeMapperTests
     public void TryMap_WhenStepsAreBlank_ShouldReturnNull()
     {
         // Arrange
-        var extracted = ValidExtractedRecipe() with
-        {
-            Steps = ["  ", ""],
-        };
+        var extracted = ValidExtractedRecipe() with { Steps = ["  ", ""] };
 
         // Act
         var result = ExtractedRecipeMapper.TryMap(extracted);
@@ -109,10 +103,7 @@ public sealed class ExtractedRecipeMapperTests
     public void TryMap_WhenStepIsBlank_ShouldSkipIt()
     {
         // Arrange
-        var extracted = ValidExtractedRecipe() with
-        {
-            Steps = ["Mix.", "   ", "Bake."],
-        };
+        var extracted = ValidExtractedRecipe() with { Steps = ["Mix.", "   ", "Bake."] };
 
         // Act
         var result = ExtractedRecipeMapper.TryMap(extracted);
@@ -286,10 +277,7 @@ public sealed class ExtractedRecipeMapperTests
     public void TryMap_WhenDescriptionIsNull_ShouldNotesBeEmpty()
     {
         // Arrange
-        var extracted = ValidExtractedRecipe() with
-        {
-            Description = null,
-        };
+        var extracted = ValidExtractedRecipe() with { Description = null };
 
         // Act
         var result = ExtractedRecipeMapper.TryMap(extracted);

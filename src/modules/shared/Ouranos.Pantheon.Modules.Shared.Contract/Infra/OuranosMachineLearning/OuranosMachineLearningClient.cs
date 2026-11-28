@@ -84,11 +84,11 @@ public sealed class OuranosMachineLearningClient : IOuranosMachineLearningClient
             );
         }
 
-        await foreach (
-            var update in _openAiClient
-                .GetResponsesClient()
-                .CreateResponseStreamingAsync(options, cancellationToken)
-        )
+        await using var updates = await _openAiClient
+            .GetResponsesClient()
+            .CreateResponseStreamingAsync(options, cancellationToken);
+
+        await foreach (var update in updates)
         {
             switch (update)
             {

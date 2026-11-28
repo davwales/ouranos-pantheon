@@ -165,9 +165,7 @@ public sealed class SyncLorasJobTests
         await ExecuteAsync(CreateJob(new HermesImageGenerationOptions { Model = configuredModel }));
 
         // Assert
-        (await CatalogueAsync())
-            .ShouldHaveSingleItem()
-            .IsCompatible.ShouldBe(isCompatible);
+        (await CatalogueAsync()).ShouldHaveSingleItem().IsCompatible.ShouldBe(isCompatible);
     }
 
     [Fact]
@@ -185,9 +183,7 @@ public sealed class SyncLorasJobTests
         await ExecuteAsync(CreateJob());
 
         // Assert
-        (await CatalogueAsync())
-            .ShouldHaveSingleItem()
-            .Title.ShouldBe("New title");
+        (await CatalogueAsync()).ShouldHaveSingleItem().Title.ShouldBe("New title");
     }
 
     [Fact]
@@ -205,9 +201,7 @@ public sealed class SyncLorasJobTests
         await ExecuteAsync(CreateJob());
 
         // Assert
-        (await CatalogueAsync())
-            .ShouldHaveSingleItem()
-            .Identifier.ShouldBe("detail");
+        (await CatalogueAsync()).ShouldHaveSingleItem().Identifier.ShouldBe("detail");
         await _mlClient.DidNotReceive().GetImageModelsAsync(Arg.Any<CancellationToken>());
     }
 

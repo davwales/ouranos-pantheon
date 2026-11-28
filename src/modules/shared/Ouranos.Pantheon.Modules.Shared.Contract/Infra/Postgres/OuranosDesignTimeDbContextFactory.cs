@@ -23,8 +23,9 @@ public abstract class OuranosDesignTimeDbContextFactory<TContext>(params string[
 
         var configuration = configurationBuilder.Build();
 
-        var postgresOptions =
-            configuration.GetSection(PostgresOptions.SectionName).Get<PostgresOptions>()
+        var postgresOptions = configuration
+            .GetSection(PostgresOptions.SectionName)
+            .Get<PostgresOptions>()
             ?? throw new InvalidOperationException("Postgres options not found.");
 
         var optionsBuilder = new DbContextOptionsBuilder<TContext>();

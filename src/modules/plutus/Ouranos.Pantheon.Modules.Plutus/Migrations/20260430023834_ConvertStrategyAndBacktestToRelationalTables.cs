@@ -227,10 +227,11 @@ public partial class ConvertStrategyAndBacktestToRelationalTables : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_composite_component",
-                    x => new { x.strategy_configuration_strategy_id, x.id }
-                );
+                table.PrimaryKey("pk_composite_component", x => new
+                {
+                    x.strategy_configuration_strategy_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_composite_component_strategies_strategy_configuration_strat",
                     column: x => x.strategy_configuration_strategy_id,
@@ -267,10 +268,11 @@ public partial class ConvertStrategyAndBacktestToRelationalTables : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_signal_weight",
-                    x => new { x.strategy_configuration_strategy_id, x.id }
-                );
+                table.PrimaryKey("pk_signal_weight", x => new
+                {
+                    x.strategy_configuration_strategy_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_signal_weight_strategies_strategy_configuration_strategy_id",
                     column: x => x.strategy_configuration_strategy_id,
@@ -337,10 +339,11 @@ public partial class ConvertStrategyAndBacktestToRelationalTables : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_backtest_position",
-                    x => new { x.backtest_results_backtest_id, x.id }
-                );
+                table.PrimaryKey("pk_backtest_position", x => new
+                {
+                    x.backtest_results_backtest_id,
+                    x.id,
+                });
                 table.ForeignKey(
                     name: "fk_backtest_position_backtests_backtest_results_backtest_id",
                     column: x => x.backtest_results_backtest_id,

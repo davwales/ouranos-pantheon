@@ -81,14 +81,11 @@ public sealed class BacktestJobRunner(
 
         if (outcome is not null)
         {
-            await FinishAsync(
-                backtestId,
-                b =>
-                {
-                    b.Complete(outcome.Results);
-                    b.Positions = [.. outcome.Positions];
-                }
-            );
+            await FinishAsync(backtestId, b =>
+            {
+                b.Complete(outcome.Results);
+                b.Positions = [.. outcome.Positions];
+            });
             _logger.LogDebug("Backtest '{backtestId}' completed.", backtestId);
         }
         else if (failure is not null)

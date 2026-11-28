@@ -167,16 +167,13 @@ public sealed class GetMarketForecastHandler
                     ))
                     .ToList(),
             })
-            .SortBy(
-                input.SortField,
-                input.SortDirection,
-                builder =>
-                    builder
-                        .On(nameof(GetMarketForecastResponse.SymbolName), x => x.SymbolName)
-                        .On(DayOneMarginField, x => x.DayOneMargin)
-                        .On(DayOneGainField, x => x.DayOneGain)
-                        .On(DayTwoGainField, x => x.DayTwoGain)
-                        .Default(x => x.DayOneGain)
+            .SortBy(input.SortField, input.SortDirection, builder =>
+                builder
+                    .On(nameof(GetMarketForecastResponse.SymbolName), x => x.SymbolName)
+                    .On(DayOneMarginField, x => x.DayOneMargin)
+                    .On(DayOneGainField, x => x.DayOneGain)
+                    .On(DayTwoGainField, x => x.DayTwoGain)
+                    .Default(x => x.DayOneGain)
             )
             .Paginate(input.Skip, input.Take)
             .ToListAsync(cancellationToken);

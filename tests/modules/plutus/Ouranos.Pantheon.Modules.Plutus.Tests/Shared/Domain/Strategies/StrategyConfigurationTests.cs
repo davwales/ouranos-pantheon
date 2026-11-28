@@ -165,10 +165,7 @@ public sealed class StrategyConfigurationTests
     public void Validate_WhenSwingLocksAnUnsetField_ShouldThrowArgumentException(string key)
     {
         // Arrange
-        var configuration = StrategyTestFactory.Swing() with
-        {
-            LockedParameters = [key],
-        };
+        var configuration = StrategyTestFactory.Swing() with { LockedParameters = [key] };
 
         // Act & Assert
         Should.Throw<ArgumentException>(configuration.Validate);

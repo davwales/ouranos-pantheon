@@ -71,8 +71,7 @@ internal static class StructuredOutputSchema
     private static string? DescriptionOf(JsonSchemaExporterContext context)
     {
         var property = context.PropertyInfo;
-        var description =
-            DescriptionOf(property?.AttributeProvider)
+        var description = DescriptionOf(property?.AttributeProvider)
             ?? DescriptionOf(property?.AssociatedParameter?.AttributeProvider);
         if (description is not null)
         {
@@ -100,13 +99,10 @@ internal static class StructuredOutputSchema
     public static BinaryData For<T>()
         where T : class
     {
-        return Cache.GetOrAdd(
-            typeof(T),
-            static type =>
-            {
-                var schema = ExportOptions.GetJsonSchemaAsNode(type, ExporterOptions);
-                return BinaryData.FromString(schema.ToJsonString());
-            }
-        );
+        return Cache.GetOrAdd(typeof(T), static type =>
+        {
+            var schema = ExportOptions.GetJsonSchemaAsNode(type, ExporterOptions);
+            return BinaryData.FromString(schema.ToJsonString());
+        });
     }
 }

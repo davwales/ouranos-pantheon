@@ -25,12 +25,11 @@ public sealed class GenerateImageTool(
 
     public override string Name => ToolName;
 
-    public override string Description =>
-        """
-            Draw a new image of the current scene or subject from scratch.
-            To change an earlier image, use edit_image if you have it; otherwise call again with a full revised prompt.
-            The image is shown to the user automatically; never add links or markdown images to your reply.
-            """;
+    public override string Description => """
+        Draw a new image of the current scene or subject from scratch.
+        To change an earlier image, use edit_image if you have it; otherwise call again with a full revised prompt.
+        The image is shown to the user automatically; never add links or markdown images to your reply.
+        """;
 
     protected override async ValueTask<AssistantToolResult> ExecuteAsync(
         IConversationScope context,

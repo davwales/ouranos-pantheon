@@ -182,10 +182,8 @@ public sealed class SwingSimulatorTests
         var a = SwingTestData.CreateSymbol(_market, "A");
         var market = MarketData([a], SwingTestData.Steady(a, 3, 10m, 10_000m));
 
-        var signals = SwingTestData.Signals(
-            3,
-            [a],
-            (day, _) => SwingTestData.Signal(day == 0 ? 0.9m : -0.5m)
+        var signals = SwingTestData.Signals(3, [a], (day, _) =>
+            SwingTestData.Signal(day == 0 ? 0.9m : -0.5m)
         );
 
         // Act
@@ -203,10 +201,8 @@ public sealed class SwingSimulatorTests
         var a = SwingTestData.CreateSymbol(_market, "A");
         var market = MarketData([a], SwingTestData.Steady(a, 3, 10m, 10_000m));
 
-        var signals = SwingTestData.Signals(
-            3,
-            [a],
-            (day, _) => SwingTestData.Signal(day == 0 ? 0.9m : -0.5m)
+        var signals = SwingTestData.Signals(3, [a], (day, _) =>
+            SwingTestData.Signal(day == 0 ? 0.9m : -0.5m)
         );
 
         // Act
@@ -230,13 +226,10 @@ public sealed class SwingSimulatorTests
             symbols.SelectMany(s => SwingTestData.Steady(s, 3, 10m, 10_000m))
         );
 
-        var signals = SwingTestData.Signals(
-            3,
-            symbols,
-            (day, s) =>
-                s == b ? SwingTestData.Signal(0.9m, isEligible: false)
-                : day == 0 ? SwingTestData.Signal(0.9m)
-                : SwingTestData.Signal(-0.5m, isEligible: false)
+        var signals = SwingTestData.Signals(3, symbols, (day, s) =>
+            s == b ? SwingTestData.Signal(0.9m, isEligible: false)
+            : day == 0 ? SwingTestData.Signal(0.9m)
+            : SwingTestData.Signal(-0.5m, isEligible: false)
         );
 
         // Act
@@ -509,11 +502,8 @@ public sealed class SwingSimulatorTests
         var market = SwingTestData.CreateMarket(SwingTestData.OsrsTax);
         var data = SwingMarketData.FromRaw(market, [a, b], [.. aggregates]);
 
-        var signals = SwingTestData.Signals(
-            10,
-            [a, b],
-            (day, s) =>
-                SwingTestData.Signal(s == a ? 0.2m + (day % 3 * 0.3m) : 0.8m - (day % 2 * 0.7m))
+        var signals = SwingTestData.Signals(10, [a, b], (day, s) =>
+            SwingTestData.Signal(s == a ? 0.2m + (day % 3 * 0.3m) : 0.8m - (day % 2 * 0.7m))
         );
 
         // Act

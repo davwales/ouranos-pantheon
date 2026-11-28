@@ -182,9 +182,8 @@ public sealed class BacktestJobRunnerTests
                     backtestId,
                     async (_, monitor) =>
                     {
-                        await UpdateAsync(
-                            backtestId,
-                            (dbContext, b) => dbContext.Backtests.Remove(b)
+                        await UpdateAsync(backtestId, (dbContext, b) =>
+                            dbContext.Backtests.Remove(b)
                         );
 
                         await Task.Delay(Timeout.InfiniteTimeSpan, monitor.CancellationToken);

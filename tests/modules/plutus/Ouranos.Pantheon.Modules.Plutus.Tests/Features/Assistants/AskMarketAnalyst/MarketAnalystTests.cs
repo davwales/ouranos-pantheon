@@ -149,10 +149,7 @@ public sealed class MarketAnalystTests
     public async Task Handle_WhenCalled_ShouldQueryTheUsersViewWithTakeCappedToMaxViewRows()
     {
         // Arrange
-        var context = Factory.Context() with
-        {
-            View = Factory.ExplorerView() with { Take = 50 },
-        };
+        var context = Factory.Context() with { View = Factory.ExplorerView() with { Take = 50 } };
 
         // Act
         await CollectAsync(_assistant.Handle(Input(context)));

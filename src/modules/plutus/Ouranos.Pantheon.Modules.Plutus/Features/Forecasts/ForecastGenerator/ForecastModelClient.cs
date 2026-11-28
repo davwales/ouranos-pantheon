@@ -38,11 +38,10 @@ public sealed class ForecastModelClient(ILogger<ForecastModelClient> logger, Htt
         );
         response.EnsureSuccessStatusCode();
 
-        var result =
-            await response.Content.ReadFromJsonAsync<List<List<ForecastModelPoint>>>(
-                SnakeCaseOptions,
-                cancellationToken
-            ) ?? throw new InvalidOperationException("Failed to parse plutus forecast response.");
+        var result = await response.Content.ReadFromJsonAsync<List<List<ForecastModelPoint>>>(
+            SnakeCaseOptions,
+            cancellationToken
+        ) ?? throw new InvalidOperationException("Failed to parse plutus forecast response.");
 
         _logger.LogDebug("Successfully forecast {count} symbols using Ouranos ML.", result.Count);
         return result;
