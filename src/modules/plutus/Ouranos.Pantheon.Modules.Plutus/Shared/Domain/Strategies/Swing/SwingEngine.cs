@@ -48,7 +48,7 @@ public sealed class SwingEngine(
             cancellationToken
         );
 
-        var signals = await _signalReconstructor.BuildAsync(
+        var signals = _signalReconstructor.Build(
             market,
             DateOnly.FromDateTime(start.UtcDateTime),
             DateOnly.FromDateTime(end.UtcDateTime),
@@ -125,6 +125,7 @@ public sealed class SwingEngine(
         Id<Market> marketId,
         SwingConfiguration configuration,
         decimal budget,
+        decimal participationRate,
         CancellationToken cancellationToken
     )
     {
@@ -145,12 +146,7 @@ public sealed class SwingEngine(
             cancellationToken
         );
 
-        var signals = await _signalReconstructor.BuildAsync(
-            market,
-            firstDay,
-            decisionDay,
-            cancellationToken
-        );
+        var signals = _signalReconstructor.Build(market, firstDay, decisionDay, cancellationToken);
 
         var inputs = SwingScoring.ScoreInputs(signals, firstDay, decisionDay)[decisionDay];
 
@@ -182,7 +178,7 @@ public sealed class SwingEngine(
                     positionBudget,
                     Math.Floor(
                         market.GetTypicalDailyVolume(candidate.Symbol.Id, decisionDate)
-                            * BacktestDataOptions.DefaultVolumeParticipationRate
+                            * participationRate
                     ),
                     candidate.Symbol.AdditionalFields.Limit,
                     _options.LimitWindowsPerDay,
