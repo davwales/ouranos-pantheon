@@ -8,27 +8,24 @@ public sealed class GeneticAlgorithmExample
     {
         var engine = new GeneticAlgorithmBuilder<bool>()
             .AddFitnessComponent(chromosome => chromosome.Genes.Sum(x => x ? 1 : 0)) // Truthy Score
-            .AddFitnessComponent(
-                -0.6,
-                chromosome => // Repeat Penalty
+            .AddFitnessComponent(-0.6, chromosome => // Repeat Penalty
+            {
+                if (chromosome.Genes.Length is 0 or 1)
                 {
-                    if (chromosome.Genes.Length is 0 or 1)
-                    {
-                        return 0;
-                    }
-
-                    var repeats = 0;
-                    for (var i = 1; i < chromosome.Genes.Length; i++)
-                    {
-                        if (chromosome.Genes[i] == chromosome.Genes[i - 1])
-                        {
-                            repeats++;
-                        }
-                    }
-
-                    return repeats;
+                    return 0;
                 }
-            )
+
+                var repeats = 0;
+                for (var i = 1; i < chromosome.Genes.Length; i++)
+                {
+                    if (chromosome.Genes[i] == chromosome.Genes[i - 1])
+                    {
+                        repeats++;
+                    }
+                }
+
+                return repeats;
+            })
             .Build();
 
         var population = Enumerable

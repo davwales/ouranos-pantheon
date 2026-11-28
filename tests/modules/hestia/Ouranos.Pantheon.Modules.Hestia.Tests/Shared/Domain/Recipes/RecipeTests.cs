@@ -1076,10 +1076,7 @@ public sealed class RecipeTests
     public void Update_WhenEmptyDetailsOnRecipeWithoutDetails_ShouldNotEmitEvent()
     {
         // Arrange: recipes created before details existed project a null Details.
-        var recipe = BuildRecipe() with
-        {
-            Details = null,
-        };
+        var recipe = BuildRecipe() with { Details = null };
 
         // Act
         var result = recipe.Update(

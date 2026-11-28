@@ -56,10 +56,11 @@ public partial class AddSymbolGroups : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_symbol_group_members",
-                    x => new { x.symbol_group_id, x.symbol_id }
-                );
+                table.PrimaryKey("pk_symbol_group_members", x => new
+                {
+                    x.symbol_group_id,
+                    x.symbol_id,
+                });
                 table.ForeignKey(
                     name: "fk_symbol_group_members_symbol_groups_symbol_group_id",
                     column: x => x.symbol_group_id,

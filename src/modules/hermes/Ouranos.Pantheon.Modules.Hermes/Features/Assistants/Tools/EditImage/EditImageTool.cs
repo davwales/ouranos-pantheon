@@ -34,13 +34,12 @@ public sealed partial class EditImageTool(
 
     public override string Name => ToolName;
 
-    public override string Description =>
-        """
-            Change an earlier image while keeping its composition.
-            Use it when the user attaches an image or asks to change, vary or redo an image, or wants more like it.
-            For "more like this", reuse the image's prompt unchanged with change: subtle.
-            The image is shown to the user automatically; never add links or markdown images to your reply.
-            """;
+    public override string Description => """
+        Change an earlier image while keeping its composition.
+        Use it when the user attaches an image or asks to change, vary or redo an image, or wants more like it.
+        For "more like this", reuse the image's prompt unchanged with change: subtle.
+        The image is shown to the user automatically; never add links or markdown images to your reply.
+        """;
 
     protected override async ValueTask<AssistantToolResult> ExecuteAsync(
         IConversationScope context,

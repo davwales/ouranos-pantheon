@@ -57,9 +57,8 @@ public sealed class FlipEngineTests
     public void LastCompleteHour_ShouldUseTheNewestTradedBarAcrossAllSeries()
     {
         // Arrange
-        var early = FlipTestData.Series(
-            5,
-            i => i <= 13 ? new FlipBar(120f, 10f, 100f, 10f) : default
+        var early = FlipTestData.Series(5, i =>
+            i <= 13 ? new FlipBar(120f, 10f, 100f, 10f) : default
         );
 
         var late = FlipTestData.Series(5, i => i == 30 ? new FlipBar(0f, 0f, 100f, 10f) : default);
@@ -404,10 +403,7 @@ public sealed class FlipEngineTests
     public void CreateParameterSpace_WhenLockingANeverOptimizedField_ShouldThrowArgumentException()
     {
         // Arrange
-        var seed = new FlipConfiguration() with
-        {
-            LockedParameters = ["minPrice"],
-        };
+        var seed = new FlipConfiguration() with { LockedParameters = ["minPrice"] };
 
         // Act & Assert
         Should.Throw<ArgumentException>(() => _engine.CreateParameterSpace(seed));

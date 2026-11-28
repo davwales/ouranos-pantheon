@@ -44,17 +44,13 @@ public sealed class GetItems : IGetItems
             isHighQuality
         );
 
-        var items =
-            await _cache.GetOrCreateAsync(
-                CacheKey,
-                async entry =>
-                {
-                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(
-                        _options.Value.XivApi.ItemCacheMinutes
-                    );
-                    return BuildLookup(await _githubClient.GetItems(cancellationToken));
-                }
-            ) ?? [];
+        var items = await _cache.GetOrCreateAsync(CacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(
+                _options.Value.XivApi.ItemCacheMinutes
+            );
+            return BuildLookup(await _githubClient.GetItems(cancellationToken));
+        }) ?? [];
 
         return items.GetValueOrDefault((symbolCode, isHighQuality));
     }

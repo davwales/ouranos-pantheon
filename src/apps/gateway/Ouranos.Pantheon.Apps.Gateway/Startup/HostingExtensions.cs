@@ -42,14 +42,12 @@ public static class HostingExtensions
         var corsAllowedHosts = configuration.GetSection("CorsAllowedHosts").Get<string[]>() ?? [];
 
         services.AddCors(options =>
-            options.AddPolicy(
-                CorsPolicy,
-                builder =>
-                    builder
-                        .WithOrigins(corsAllowedHosts)
-                        .AllowAnyHeader()
-                        .AllowAnyMethod()
-                        .AllowCredentials()
+            options.AddPolicy(CorsPolicy, builder =>
+                builder
+                    .WithOrigins(corsAllowedHosts)
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials()
             )
         );
     }

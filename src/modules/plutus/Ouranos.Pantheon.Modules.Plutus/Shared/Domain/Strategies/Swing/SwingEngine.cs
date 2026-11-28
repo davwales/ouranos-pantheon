@@ -99,22 +99,18 @@ public sealed class SwingEngine(
             (double)(seed.SellThreshold ?? 0m),
         ];
 
-        return new ParameterSpace(
-            parameters,
-            values,
-            genes => new SwingConfiguration(
-                [
-                    .. kinds.Select(
-                        (kind, i) => new InputWeight(kind, ParameterSpace.ToDecimal(genes[3 + i]))
-                    ),
-                ],
-                ParameterSpace.ToDecimal(genes[3 + kinds.Count]),
-                ParameterSpace.ToDecimal(genes[4 + kinds.Count]),
-                (int)genes[0],
-                ParameterSpace.ToDecimal(genes[1]),
-                (int)genes[2]
-            )
-        );
+        return new ParameterSpace(parameters, values, genes => new SwingConfiguration(
+            [
+                .. kinds.Select(
+                    (kind, i) => new InputWeight(kind, ParameterSpace.ToDecimal(genes[3 + i]))
+                ),
+            ],
+            ParameterSpace.ToDecimal(genes[3 + kinds.Count]),
+            ParameterSpace.ToDecimal(genes[4 + kinds.Count]),
+            (int)genes[0],
+            ParameterSpace.ToDecimal(genes[1]),
+            (int)genes[2]
+        ));
     }
 
     /// <summary>

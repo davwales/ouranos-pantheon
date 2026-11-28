@@ -45,10 +45,11 @@ public partial class AddLoras : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "pk_conversation_lora",
-                    x => new { x.conversation_id, x.loras_id }
-                );
+                table.PrimaryKey("pk_conversation_lora", x => new
+                {
+                    x.conversation_id,
+                    x.loras_id,
+                });
                 table.ForeignKey(
                     name: "fk_conversation_lora_conversations_conversation_id",
                     column: x => x.conversation_id,

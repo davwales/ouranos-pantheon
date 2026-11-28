@@ -90,10 +90,8 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
 
         if (modelConfig is not null)
         {
-            Guard.Against.InvalidInput(
-                modelConfig,
-                nameof(modelConfig),
-                c => c.Id == modelConfigId
+            Guard.Against.InvalidInput(modelConfig, nameof(modelConfig), c =>
+                c.Id == modelConfigId
             );
         }
 
