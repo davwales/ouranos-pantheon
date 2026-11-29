@@ -8,6 +8,7 @@ export type {
   MessagePart,
   ImageMessagePart,
   ImageDetails,
+  UploadImageInput,
   ReasoningEffort,
   CompletionMessageInput,
   CompletionToolCallInput,
@@ -69,6 +70,7 @@ import type {
   FolderSummary,
   UpdateFolderInput,
   ImageDetails,
+  UploadImageInput,
 } from "./hermes-types";
 import type { CompletionChunk, CompactChunk } from "./hermes-types";
 
@@ -167,6 +169,9 @@ export const hermesApi = {
 
   deleteLora: (loraId: string) =>
     api.del<{ loraId: string }>(`/api/hermes/loras/${loraId}`),
+
+  uploadImage: (input: UploadImageInput) =>
+    api.post<{ imageId: string }>("/api/hermes/images", input),
 
   getImageDetails: (imageId: string) =>
     api.get<ImageDetails>(`${hermesImagePath(imageId)}/details`),

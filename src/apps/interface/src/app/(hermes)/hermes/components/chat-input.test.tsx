@@ -39,7 +39,7 @@ describe("ChatInput", () => {
     renderInput({ attachment: IMAGE });
 
     // Assert
-    expect(screen.getByText("Editing image")).toBeInTheDocument();
+    expect(screen.getByText("Attached image")).toBeInTheDocument();
     expect(screen.getByText("A red fox")).toBeInTheDocument();
     const textarea = screen.getByPlaceholderText("Describe how to change this image...");
     expect(textarea).toHaveFocus();
@@ -73,8 +73,37 @@ describe("ChatInput", () => {
     renderInput();
 
     // Assert
-    expect(screen.queryByText("Editing image")).not.toBeInTheDocument();
+    expect(screen.queryByText("Attached image")).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText("Type your message...")).toBeInTheDocument();
+  });
+
+  it("WhenAPhotoIsPicked_ShouldAttachIt", () => {
+    // Arrange
+    const onAttachPhoto = vi.fn();
+    renderInput({ onAttachPhoto });
+    const photo = new File(["x"], "photo.jpg", { type: "image/jpeg" });
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Photo to attach"), { target: { files: [photo] } });
+
+    // Assert
+    expect(onAttachPhoto).toHaveBeenCalledWith(photo);
+  });
+
+  it("WhenTheChatCannotUsePhotos_ShouldHideTheAttachButton", () => {
+    // Arrange & Act
+    renderInput();
+
+    // Assert
+    expect(screen.queryByRole("button", { name: "Attach a photo" })).not.toBeInTheDocument();
+  });
+
+  it("WhenAPhotoIsBeingAttached_ShouldDisableTheAttachButton", () => {
+    // Arrange & Act
+    renderInput({ onAttachPhoto: vi.fn(), isAttachingPhoto: true });
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Attach a photo" })).toBeDisabled();
   });
 
   it("WhenTextIsTypedWithAnAttachment_ShouldSendIt", () => {

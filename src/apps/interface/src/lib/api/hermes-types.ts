@@ -81,6 +81,13 @@ export type CompletionMessageInput = {
   images?: ImageMessagePart[];
 };
 
+export type UploadImageInput = {
+  // Base64, without a data URL prefix.
+  content: string;
+  width: number;
+  height: number;
+};
+
 export type ImageDetails = {
   id: string;
   width: number;
