@@ -21,6 +21,7 @@ using Ouranos.Pantheon.Modules.Hermes.Features.Folders.GetFolder;
 using Ouranos.Pantheon.Modules.Hermes.Features.Folders.UpdateFolder;
 using Ouranos.Pantheon.Modules.Hermes.Features.Images.GetImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Images.GetImageDetails;
+using Ouranos.Pantheon.Modules.Hermes.Features.Images.UploadImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.CreateLora;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.DeleteLora;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.GetAllLoras;
@@ -126,6 +127,7 @@ public sealed class HermesModule : IPantheonModule
         DeleteConversationEndpoint.Map(app);
         GetImageEndpoint.Map(app);
         GetImageDetailsEndpoint.Map(app);
+        UploadImageEndpoint.Map(app);
 
         GetAllTraitsEndpoint.Map(app);
         GetTraitEndpoint.Map(app);

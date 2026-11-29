@@ -26,7 +26,8 @@ down. Platform-wide concepts are described in the
   configurations
 - Stream chat replies (reasoning, text and tool calls) and conversation compaction from
   OuranosMl over SSE
-- Generate images for the chat model through OuranosMl and serve them to the Interface
+- Generate images for the chat model through OuranosMl, accept photos the user uploads, and
+  serve both to the Interface
 - Keep the lists of available models and image LoRAs in sync with OuranosMl
 - Limit reads to public entities and reject writes while public mode is on
 
@@ -65,7 +66,7 @@ shared kernel.
 
 Schema `hermes` (EF Core, `HermesDbContext`), plain relational. Assistant replies keep their
 ordered parts in `message_parts`, one table for every part kind (table-per-hierarchy on
-`kind`). Generated images are stored as `bytea` in `generated_images` and served by
+`kind`). Generated images and uploaded photos are stored as `bytea` in `generated_images` and served by
 `GET /api/hermes/images/{imageId}`, and an edited image keeps its source in `source_image_id`; see [8.4](08-concepts.md#84-generated-images) for their
 lifetime. The synced LoRA catalogue lives in `available_loras`; LoRA configs live in `loras`
 (matched to the catalogue by `identifier`) and attach to conversations through the
@@ -86,7 +87,8 @@ and the model are set.
 `Ouranos:Hermes:ImageGeneration` (`HermesImageGenerationOptions`): `IsEnabled` (default
 true; off also skips the LoRA sync), `Model` (null uses OuranosMl's default image model; LoRA
 compatibility is judged against it), `UnsavedRetention` (default
-24 hours), `MaxPromptLength` (default 1000) and `SquareSize`, `PortraitSize` and
+24 hours), `MaxPromptLength` (default 1000), `MaxUploadBytes` (default 10 MB, the largest
+photo `POST /api/hermes/images` accepts) and `SquareSize`, `PortraitSize` and
 `LandscapeSize` (`Width`/`Height` per orientation; defaults 1024x1024, 832x1216 and
 1216x832, which suit SDXL- and Flux-class models). `EditStrengths` sets the img2img
 strength `edit_image` uses for each change: `Subtle` (0.3), `Moderate` (0.55) and `Strong`

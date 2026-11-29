@@ -689,6 +689,30 @@ public sealed class GenerateCompletionHandlerTests
     }
 
     [Fact]
+    public void BuildInput_WhenAttachedImageIsAnUploadedPhoto_ShouldSayTheModelCannotSeeIt()
+    {
+        // Arrange
+        CompletionMessageInput[] messages =
+        [
+            new("Add a hat", Role.User, Images: [ImagePart(FoxId)]),
+        ];
+        var images = new ConversationImages([new ConversationImage(1, FoxId, "")], null, null);
+
+        // Act
+        var input = GenerateCompletionHandler.BuildInput(messages, images, 100);
+
+        // Assert
+        input.ShouldBe([
+            new MessageInputItemDto(
+                new MessageDto(
+                    $"[Attached image 1: {GenerateCompletionHandler.UploadedPhotoHint}]\nAdd a hat",
+                    RoleDto.User
+                )
+            ),
+        ]);
+    }
+
+    [Fact]
     public async Task Handle_WhenUserAttachedAnImage_ShouldPassItToTheToolContext()
     {
         // Arrange

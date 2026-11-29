@@ -19,6 +19,12 @@ public sealed record HermesImageGenerationOptions
 
     public int MaxPromptLength { get; init; } = DefaultMaxPromptLength;
 
+    /// <summary>
+    /// The largest photo a user may upload. The Interface downscales photos before sending them,
+    /// so this only has to stop oversized files from other clients.
+    /// </summary>
+    public int MaxUploadBytes { get; init; } = 10 * 1024 * 1024;
+
     // The defaults are multiples of 8 near one megapixel, which SDXL- and Flux-class models are
     // trained around; a model trained at another resolution needs its own sizes.
     public HermesImageSize SquareSize { get; init; } = new(1024, 1024);

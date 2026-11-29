@@ -11,7 +11,7 @@ are relative to `Ouranos.Pantheon.Modules.Hermes/`.
 | `Features/Assistants/Tools/` | The chat tool catalogue: `GenerateImage` (`generate_image`) and `EditImage` (`edit_image`), which share `ImageTool` |
 | `Features/Assistants/ToolSources/` | `IHermesToolSource`, which lists the tools a source offers and resolves tool set entries into chat tools; `NativeToolSource` serves the native tools, and `ToolSetAssistantTool` appends a tool set's extra guidance to a tool's description |
 | `Features/ToolSets/` | Tool set CRUD and the catalogue of tools available to tool sets (`GET /api/hermes/tools`) |
-| `Features/Images/` | Serving generated images and their details, and the scheduled purge of unreferenced ones |
+| `Features/Images/` | Serving generated images and their details, storing photos the user uploads, and the scheduled purge of unreferenced ones |
 | `Features/Personas/` | Reusable assistant personality definitions applied to conversations |
 | `Features/Traits/` | Attachable traits that merge with the conversation's persona at prompt-build time |
 | `Features/Loras/` | The LoRA catalogue synced from OuranosMl (`SyncLorasJob`, `GET /api/hermes/available-loras`) and the LoRA configs a conversation can switch on to restyle generated images |

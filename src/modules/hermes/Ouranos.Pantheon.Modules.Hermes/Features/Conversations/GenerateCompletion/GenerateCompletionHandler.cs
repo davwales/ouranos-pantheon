@@ -26,6 +26,9 @@ public sealed class GenerateCompletionHandler
 {
     public const string ToolInstructions = "You can call tools. Never name tools in your reply.";
 
+    public const string UploadedPhotoHint =
+        "a photo the user uploaded. You cannot see it; work from what the user says about it.";
+
     private readonly ILogger<GenerateCompletionHandler> _logger;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;
     private readonly ToolSetResolver _toolSetResolver;
@@ -177,7 +180,8 @@ public sealed class GenerateCompletionHandler
 
     // Earlier tool calls are replayed before the reply that made them so the model can build on
     // what its tools returned; reasoning is not replayed. Images are replayed as their short refs,
-    // with the prompt of an image the user attached so the model can revise it.
+    // with the prompt of an image the user attached so the model can revise it. An uploaded photo
+    // has no prompt and the model cannot see it, so it is told to work from the user's words.
     internal static List<ResponseInputItemDto> BuildInput(
         IEnumerable<CompletionMessageInput> messages,
         ConversationImages images,
@@ -210,7 +214,7 @@ public sealed class GenerateCompletionHandler
             var attachments = (message.Images ?? [])
                 .Select(i => images.Find(i.ImageId))
                 .OfType<ConversationImage>()
-                .Select(i => $"[Attached image {i.Ref}: \"{i.Prompt}\"]");
+                .Select(DescribeAttachment);
             var content = string.Join('\n', [.. attachments, message.Content]).Trim();
 
             if (string.IsNullOrWhiteSpace(content))
@@ -222,6 +226,13 @@ public sealed class GenerateCompletionHandler
         }
 
         return input;
+    }
+
+    private static string DescribeAttachment(ConversationImage image)
+    {
+        return image.Prompt.Length == 0
+            ? $"[Attached image {image.Ref}: {UploadedPhotoHint}]"
+            : $"[Attached image {image.Ref}: \"{image.Prompt}\"]";
     }
 
     // Numbers each image by where it first appears in the history; images that no longer exist
