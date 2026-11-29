@@ -56,6 +56,38 @@ public sealed class ImageGenerationMappingTests
     }
 
     [Fact]
+    public async Task ToContent_WhenAnimating_ShouldSendTheImageModelAndFrames()
+    {
+        // Act
+        using var content = ImageGenerationMapping.ToContent(
+            new AnimateImageRequest("The fox looks around", [1, 2, 3], "wan", 49)
+        );
+
+        // Assert
+        var body = JsonNode.Parse(await content.ReadAsStringAsync()).ShouldNotBeNull();
+        body["prompt"]!.GetValue<string>().ShouldBe("The fox looks around");
+        body["model"]!.GetValue<string>().ShouldBe("wan");
+        body["image"]!.GetValue<string>().ShouldBe(Convert.ToBase64String([1, 2, 3]));
+        body["frames"]!.GetValue<int>().ShouldBe(49);
+        body["stream"]!.GetValue<bool>().ShouldBeTrue();
+        body["save"]!.GetValue<bool>().ShouldBeFalse();
+        body["previews"]!.GetValue<bool>().ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ToContent_WhenAnimatingWithoutFrames_ShouldLeaveThemToOuranosMl()
+    {
+        // Act
+        using var content = ImageGenerationMapping.ToContent(
+            new AnimateImageRequest("The fox looks around", [1], "wan")
+        );
+
+        // Assert
+        var body = JsonNode.Parse(await content.ReadAsStringAsync()).ShouldNotBeNull();
+        body["frames"].ShouldBeNull();
+    }
+
+    [Fact]
     public async Task ToContent_WhenLorasAreGiven_ShouldSendThemTyped()
     {
         // Act

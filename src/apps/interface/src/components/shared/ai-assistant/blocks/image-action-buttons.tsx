@@ -3,7 +3,7 @@
 import { type AssistantChatImagePart } from "@/components/shared/ai-assistant/assistant-chat-parts";
 import { type ImageActions } from "@/components/shared/ai-assistant/image-actions-context";
 import { Button } from "@/components/ui/button";
-import { Pencil, Sparkles } from "lucide-react";
+import { Clapperboard, Pencil, Sparkles } from "lucide-react";
 
 export function ImageActionButtons({
   image,
@@ -14,8 +14,8 @@ export function ImageActionButtons({
   actions: ImageActions;
   onAction?: () => void;
 }) {
-  const { onEdit, onMoreLikeThis } = actions;
-  if (!onEdit && !onMoreLikeThis) {
+  const { onEdit, onMoreLikeThis, onAnimate } = actions;
+  if (!onEdit && !onMoreLikeThis && !onAnimate) {
     return null;
   }
 
@@ -49,6 +49,21 @@ export function ImageActionButtons({
         >
           <Sparkles aria-hidden />
           More like this
+        </Button>
+      )}
+      {onAnimate && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAction?.();
+            onAnimate(image);
+          }}
+        >
+          <Clapperboard aria-hidden />
+          Animate
         </Button>
       )}
     </div>

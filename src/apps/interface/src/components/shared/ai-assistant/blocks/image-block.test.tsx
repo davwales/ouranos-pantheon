@@ -63,8 +63,9 @@ describe("ImageBlock", () => {
     // Arrange
     const onEdit = vi.fn();
     const onMoreLikeThis = vi.fn();
+    const onAnimate = vi.fn();
     render(
-      <ImageActionsContext.Provider value={{ onEdit, onMoreLikeThis }}>
+      <ImageActionsContext.Provider value={{ onEdit, onMoreLikeThis, onAnimate }}>
         <ImageBlock image={IMAGE} />
       </ImageActionsContext.Provider>,
     );
@@ -72,10 +73,12 @@ describe("ImageBlock", () => {
     // Act
     fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
     fireEvent.click(screen.getByRole("button", { name: /More like this/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Animate/ }));
 
     // Assert
     expect(onEdit).toHaveBeenCalledWith(IMAGE);
     expect(onMoreLikeThis).toHaveBeenCalledWith(IMAGE);
+    expect(onAnimate).toHaveBeenCalledWith(IMAGE);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

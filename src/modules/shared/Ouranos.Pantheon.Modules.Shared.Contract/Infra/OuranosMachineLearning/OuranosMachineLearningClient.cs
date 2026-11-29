@@ -272,7 +272,33 @@ public sealed class OuranosMachineLearningClient : IOuranosMachineLearningClient
         _logger.LogDebug("Successfully edited an image using Ouranos ML.");
     }
 
-    // Generations and edits stream the same events, ending with done.
+    public async IAsyncEnumerable<ImageGenerationEventDto> StreamImageAnimationAsync(
+        AnimateImageRequest payload,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
+    {
+        _logger.LogTrace(
+            "Attempting to animate an image over {Frames} frames using model '{Model}'.",
+            payload.Frames,
+            payload.Model
+        );
+        cancellationToken.ThrowIfCancellationRequested();
+
+        await foreach (
+            var imageEvent in StreamImageEventsAsync(
+                "images/animations",
+                ImageGenerationMapping.ToContent(payload),
+                cancellationToken
+            )
+        )
+        {
+            yield return imageEvent;
+        }
+
+        _logger.LogDebug("Successfully animated an image using Ouranos ML.");
+    }
+
+    // Generations, edits and animations stream the same events, ending with done.
     private async IAsyncEnumerable<ImageGenerationEventDto> StreamImageEventsAsync(
         string path,
         HttpContent content,

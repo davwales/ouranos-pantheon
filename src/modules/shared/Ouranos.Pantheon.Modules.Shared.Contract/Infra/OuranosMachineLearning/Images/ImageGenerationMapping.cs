@@ -9,7 +9,8 @@ namespace Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.
 
 /// <summary>
 /// Converts between Pantheon's image types and OuranosMl's image wire formats: the streamed
-/// <c>POST /images/generations</c> and <c>POST /images/edits</c>, and the model and LoRA lists.
+/// <c>POST /images/generations</c>, <c>POST /images/edits</c> and <c>POST /images/animations</c>,
+/// and the model and LoRA lists.
 /// </summary>
 internal static class ImageGenerationMapping
 {
@@ -43,6 +44,21 @@ internal static class ImageGenerationMapping
             Image: Convert.ToBase64String(request.Image),
             Strength: request.Strength,
             Loras: request.Loras ?? [],
+            Stream: true,
+            Save: false,
+            Previews: false
+        );
+
+        return ToJsonContent(body);
+    }
+
+    public static HttpContent ToContent(AnimateImageRequest request)
+    {
+        var body = new AnimateImagesBody(
+            request.Prompt,
+            Image: Convert.ToBase64String(request.Image),
+            request.Model,
+            request.Frames,
             Stream: true,
             Save: false,
             Previews: false

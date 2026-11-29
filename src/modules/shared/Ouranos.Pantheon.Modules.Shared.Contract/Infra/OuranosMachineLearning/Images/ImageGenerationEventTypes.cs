@@ -1,7 +1,7 @@
 namespace Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Images;
 
 /// <summary>
-/// The SSE event names OuranosMl's streamed <c>POST /images/generations</c> sends.
+/// The SSE event names OuranosMl's streamed image endpoints send.
 /// </summary>
 internal static class ImageGenerationEventTypes
 {

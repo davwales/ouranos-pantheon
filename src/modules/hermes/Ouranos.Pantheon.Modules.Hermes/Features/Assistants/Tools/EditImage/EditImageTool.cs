@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -18,7 +17,7 @@ namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage;
 /// Redraws an earlier image from a revised prompt (img2img), keeping its composition. The source
 /// is the image the user attached, else the one the model names, else the latest.
 /// </summary>
-public sealed partial class EditImageTool(
+public sealed class EditImageTool(
     ILogger<EditImageTool> logger,
     IOuranosMachineLearningClient mlClient,
     IDbContextFactory<HermesDbContext> dbContextFactory,
@@ -53,36 +52,18 @@ public sealed partial class EditImageTool(
             return new AssistantToolResult(EmptyPromptOutput, IsError: true);
         }
 
-        var images = context.Images;
-        var source = images.Attached;
-        if (source is null && !string.IsNullOrWhiteSpace(arguments.Image))
+        var source = FindSource(context.Images, arguments.Image, out var unknownImage);
+        if (unknownImage is not null)
         {
-            var match = RefPattern().Match(arguments.Image);
-            source = int.TryParse(match.Value, out var imageRef)
-                ? images.FindByRef(imageRef)
-                : null;
-            if (source is null)
-            {
-                return new AssistantToolResult(
-                    UnknownRefOutput(arguments.Image, images),
-                    IsError: true
-                );
-            }
+            return new AssistantToolResult($"No image edited: {unknownImage}", IsError: true);
         }
 
-        source ??= images.Latest;
         if (source is null)
         {
             return new AssistantToolResult(NoSourceOutput, IsError: true);
         }
 
-        await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
-        var content = await dbContext
-            .GeneratedImages.AsNoTracking()
-            .Where(i => i.Id == source.Id)
-            .Select(i => i.Content)
-            .FirstOrDefaultAsync(cancellationToken);
-
+        var content = await LoadContentAsync(source, cancellationToken);
         if (content is null)
         {
             return new AssistantToolResult(
@@ -109,15 +90,6 @@ public sealed partial class EditImageTool(
         );
     }
 
-    private static string UnknownRefOutput(string imageRef, ConversationImages images)
-    {
-        var known =
-            images.Images.Count == 0
-                ? "there are no images yet"
-                : $"use one of {string.Join(", ", images.Images.Select(i => $"image {i.Ref}"))}";
-        return $"No image edited: \"{imageRef}\" is not an image in this chat; {known}.";
-    }
-
     private float StrengthFor(ImageChange change)
     {
         var strengths = Options.EditStrengths;
@@ -129,7 +101,4 @@ public sealed partial class EditImageTool(
         };
         return Math.Clamp(strength, 0f, 1f);
     }
-
-    [GeneratedRegex(@"\d+")]
-    private static partial Regex RefPattern();
 }

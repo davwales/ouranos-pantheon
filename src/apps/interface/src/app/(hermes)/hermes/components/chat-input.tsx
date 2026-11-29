@@ -85,7 +85,7 @@ export default function ChatInput({
   const inputPlaceholder = isEditing
     ? "Editing message..."
     : attachment
-      ? "Describe how to change this image..."
+      ? "Say what to do with this image..."
       : "Type your message...";
   const placeholder = isGenerating
     ? "Generating response..."

@@ -41,7 +41,7 @@ describe("ChatInput", () => {
     // Assert
     expect(screen.getByText("Attached image")).toBeInTheDocument();
     expect(screen.getByText("A red fox")).toBeInTheDocument();
-    const textarea = screen.getByPlaceholderText("Describe how to change this image...");
+    const textarea = screen.getByPlaceholderText("Say what to do with this image...");
     expect(textarea).toHaveFocus();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   });
