@@ -39,14 +39,16 @@ When a conversation is resent, each earlier reply's tool calls are replayed to t
 like live tool output, so the model can build on what its tools returned. Reasoning is not
 replayed.
 
-**Image refs.** The model never sees image ids. Each completion numbers the images in the
-history by first appearance (`image 1`, `image 2`, ...): an image a tool call showed (the
-client sends its id with the replayed call) and an image a user message refers to (its image
-parts). A replayed tool output gains ` It is image N.`, and a user message with an image is
-replayed as `[Attached image N: "<prompt>"]` before its text, so the model can revise the
-prompt. An uploaded photo has no prompt and the chat model cannot see images, so its
-attachment line says so and tells the model to work from the user's words. Refs are computed on every turn and never stored, so they stay right after messages
-are edited or deleted; images that no longer exist get no number.
+**Image refs.** The model names an image by a short id cut from the image's own id
+(`img_3fa9c2`), so a ref is known the moment the image exists, is the same on every turn and
+survives edited or deleted messages. The model meets it in two places: the output of the tool
+call that made the image (`Created image img_3fa9c2.`), and a user message with an image,
+which is replayed as `[Attached image img_3fa9c2: "<prompt>"]` before its text so the model can
+revise the prompt. An uploaded photo has no prompt and the chat model cannot see images, so
+its attachment line says so and tells the model to work from the user's words. An output
+stored before tools named their image gains ` It is image img_3fa9c2.` on replay. A ref is
+matched without its prefix or case, an unknown one fails with the list of refs and prompts to
+pick from, and images that no longer exist have no ref.
 
 ## 8.3 Tool Calling
 

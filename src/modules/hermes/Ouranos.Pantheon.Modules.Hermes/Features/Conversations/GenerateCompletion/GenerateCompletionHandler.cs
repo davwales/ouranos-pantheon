@@ -179,9 +179,9 @@ public sealed class GenerateCompletionHandler
     }
 
     // Earlier tool calls are replayed before the reply that made them so the model can build on
-    // what its tools returned; reasoning is not replayed. Images are replayed as their short refs,
-    // with the prompt of an image the user attached so the model can revise it. An uploaded photo
-    // has no prompt and the model cannot see it, so it is told to work from the user's words.
+    // what its tools returned; reasoning is not replayed. Images are replayed as their refs, with
+    // the prompt of an image the user attached so the model can revise it. An uploaded photo has
+    // no prompt and the model cannot see it, so it is told to work from the user's words.
     internal static List<ResponseInputItemDto> BuildInput(
         IEnumerable<CompletionMessageInput> messages,
         ConversationImages images,
@@ -197,7 +197,12 @@ public sealed class GenerateCompletionHandler
                 foreach (var call in message.ToolCalls ?? [])
                 {
                     var output = call.Output.TruncateWithEllipsis(maxToolOutputCharacters);
-                    if (call.ImageId is { } imageId && images.Find(imageId) is { } image)
+                    // An output stored before tools named their image does not carry its ref.
+                    if (
+                        call.ImageId is { } imageId
+                        && images.Find(imageId) is { } image
+                        && !output.Contains(image.Ref, StringComparison.Ordinal)
+                    )
                     {
                         output = $"{output} It is image {image.Ref}.";
                     }
@@ -235,8 +240,6 @@ public sealed class GenerateCompletionHandler
             : $"[Attached image {image.Ref}: \"{image.Prompt}\"]";
     }
 
-    // Numbers each image by where it first appears in the history; images that no longer exist
-    // get no number.
     // A LoRA gone from the image server is skipped: OuranosMl rejects unknown LoRAs, which would
     // fail the whole image, and the UI already shows it as unavailable.
     private async Task<List<ImageLora>> LoadImageLorasAsync(
@@ -299,7 +302,7 @@ public sealed class GenerateCompletionHandler
 
             if (!images.TryGetValue(id, out var image))
             {
-                image = new ConversationImage(images.Count + 1, id, prompt);
+                image = new ConversationImage(id, prompt);
                 images.Add(id, image);
             }
 

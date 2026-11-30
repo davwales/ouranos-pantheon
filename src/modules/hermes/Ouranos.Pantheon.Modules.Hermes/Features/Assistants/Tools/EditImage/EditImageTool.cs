@@ -84,8 +84,8 @@ public sealed class EditImageTool(
                 cancellationToken
             ),
             prompt,
-            $"Edited image {source.Ref}. {ShownOutput}",
-            source.Id,
+            source,
+            "Edited",
             cancellationToken
         );
     }

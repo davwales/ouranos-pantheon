@@ -7,7 +7,7 @@ are relative to `Ouranos.Pantheon.Modules.Hermes/`.
 |----------------|----------------|
 | `Features/Conversations/` | Conversation and message persistence; streaming chat replies through the shared assistant tool loop and conversation compaction (SSE) via OuranosMl |
 | `Features/Conversations/Schemas/` | Message part contract shared by the slices that read and write messages |
-| `Features/Assistants/Scopes/` | `IConversationScope`, the narrow interface Hermes chat tools are typed to (conversation id, active image LoRAs and the chat's numbered images) |
+| `Features/Assistants/Scopes/` | `IConversationScope`, the narrow interface Hermes chat tools are typed to (conversation id, active image LoRAs and the chat's images) |
 | `Features/Assistants/Tools/` | The chat tool catalogue: `GenerateImage` (`generate_image`), `EditImage` (`edit_image`) and `AnimateImage` (`animate_image`), which share `ImageTool` |
 | `Features/Assistants/ToolSources/` | `IHermesToolSource`, which lists the tools a source offers and resolves tool set entries into chat tools; `NativeToolSource` serves the native tools, and `ToolSetAssistantTool` appends a tool set's extra guidance to a tool's description |
 | `Features/ToolSets/` | Tool set CRUD and the catalogue of tools available to tool sets (`GET /api/hermes/tools`) |

@@ -129,7 +129,7 @@ sequenceDiagram
     UI ->> UI: Edit (chip) or More like this on an image
     UI ->> H: completion request, user message with an image part
     H ->> DB: load prompts of the referenced images
-    H ->> H: number images (image 1, image 2, ...), replay refs and the attached prompt
+    H ->> H: replay image refs (img_3fa9c2) and the attached prompt
     H ->> T: invoke (prompt, change, image?)
     T ->> T: source = attached image, else named ref, else latest image
     T ->> DB: load the source image

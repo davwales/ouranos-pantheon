@@ -43,20 +43,26 @@ public sealed class AnimateImageToolTests
         );
     }
 
-    private async Task<ConversationImage> SaveImageAsync(int imageRef, GeneratedImage image)
+    private async Task<ConversationImage> SaveImageAsync(GeneratedImage image)
     {
         await using var dbContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
         await dbContext.GeneratedImages.AddAsync(image);
         await dbContext.SaveChangesAsync();
-        return new ConversationImage(imageRef, image.Id, image.Prompt);
+        return new ConversationImage(image.Id, image.Prompt);
+    }
+
+    private static Id<GeneratedImage> IdFor(int number)
+    {
+        return new Id<GeneratedImage>(
+            $"{number}{number}{number}{number}{number}{number}00-0000-4000-8000-000000000000"
+        );
     }
 
     private Task<ConversationImage> SaveImageAsync(int imageRef, byte[] content)
     {
         return SaveImageAsync(
-            imageRef,
             GeneratedImage.Create(
-                new Id<GeneratedImage>(Guid.NewGuid().ToString()),
+                IdFor(imageRef),
                 content,
                 "image/png",
                 64,
@@ -154,8 +160,10 @@ public sealed class AnimateImageToolTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Output.ShouldBe($"Animated image 1. {AnimateImageTool.ShownOutput}");
         var image = result.Image.ShouldNotBeNull();
+        result.Output.ShouldBe(
+            $"Animated image img_111111 into image img_{image.Id.Replace("-", "")[..6]}. {AnimateImageTool.ShownOutput}"
+        );
         image.AltText.ShouldBe("Prompt 1 Motion: The fox looks around");
         image.Width.ShouldBe(960);
 
@@ -178,7 +186,6 @@ public sealed class AnimateImageToolTests
     {
         // Arrange
         var photo = await SaveImageAsync(
-            1,
             GeneratedImage.CreateUploaded(
                 new Id<GeneratedImage>(Guid.NewGuid().ToString()),
                 [9, 9],
@@ -237,12 +244,12 @@ public sealed class AnimateImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([first, second], attached: first),
-            """{"motion":"It moves","image":"image 2"}""",
+            """{"motion":"It moves","image":"img_222222"}""",
             CancellationToken.None
         );
 
         // Assert
-        result.Output.ShouldStartWith("Animated image 1.");
+        result.Output.ShouldStartWith("Animated image img_111111 ");
         ReceivedRequest().Image.ShouldBe(new byte[] { 1 });
     }
 
@@ -258,7 +265,7 @@ public sealed class AnimateImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second]),
-            """{"motion":"It moves","image":"image 1"}""",
+            """{"motion":"It moves","image":"img_111111"}""",
             CancellationToken.None
         );
 
@@ -276,14 +283,14 @@ public sealed class AnimateImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([source]),
-            """{"motion":"It moves","image":"image 5"}""",
+            """{"motion":"It moves","image":"img_555555"}""",
             CancellationToken.None
         );
 
         // Assert
         result.IsError.ShouldBeTrue();
         result.Output.ShouldBe(
-            "No image animated: \"image 5\" is not an image in this chat; use one of image 1."
+            "No image animated: \"img_555555\" is not an image in this chat; use one of img_111111 (\"Prompt 1\")."
         );
         _mlClient.ReceivedCalls().ShouldBeEmpty();
     }
@@ -308,14 +315,30 @@ public sealed class AnimateImageToolTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenNamedImageIsUnknown_ShouldListAnUploadedPhotoAsOne()
+    {
+        // Arrange
+        var photo = await SaveImageAsync(
+            GeneratedImage.CreateUploaded(IdFor(1), [1], "image/jpeg", 64, 64)
+        );
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([photo]),
+            """{"motion":"It moves","image":"img_555555"}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Output.ShouldEndWith("use one of img_111111 (an uploaded photo).");
+    }
+
+    [Fact]
     public async Task InvokeAsync_WhenSourceWasPurged_ShouldFail()
     {
         // Arrange
-        var purged = new ConversationImage(
-            1,
-            new Id<GeneratedImage>(Guid.NewGuid().ToString()),
-            "A fox"
-        );
+        var purged = new ConversationImage(IdFor(1), "A fox");
         var tool = CreateTool();
 
         // Act
@@ -327,7 +350,7 @@ public sealed class AnimateImageToolTests
 
         // Assert
         result.IsError.ShouldBeTrue();
-        result.Output.ShouldBe("No image animated: image 1 is no longer available.");
+        result.Output.ShouldBe("No image animated: image img_111111 is no longer available.");
         _mlClient.ReceivedCalls().ShouldBeEmpty();
     }
 

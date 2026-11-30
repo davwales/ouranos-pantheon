@@ -96,8 +96,8 @@ public sealed class AnimateImageTool(
                 cancellationToken
             ),
             prompt,
-            $"Animated image {source.Ref}. {ShownOutput}",
-            source.Id,
+            source,
+            "Animated",
             cancellationToken
         );
     }

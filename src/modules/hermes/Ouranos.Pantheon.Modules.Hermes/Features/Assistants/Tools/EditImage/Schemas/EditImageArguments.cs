@@ -10,7 +10,7 @@ public sealed record EditImageArguments(
         string Prompt,
     ImageChange Change,
     [Description(
-        "The image to change, such as \"image 2\"; omit for the image the user attached, or else the latest image."
+        "The id of the image to change, such as \"img_3fa9c2\"; omit for the image the user attached, or else the latest image."
     )]
         string? Image
 );

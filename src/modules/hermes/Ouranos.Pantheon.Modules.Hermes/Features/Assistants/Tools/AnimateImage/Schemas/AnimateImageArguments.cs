@@ -9,7 +9,7 @@ public sealed record AnimateImageArguments(
     )]
         string Motion,
     [Description(
-        "The image to animate, such as \"image 2\"; omit for the image the user attached, or else the latest image."
+        "The id of the image to animate, such as \"img_3fa9c2\"; omit for the image the user attached, or else the latest image."
     )]
         string? Image
 );

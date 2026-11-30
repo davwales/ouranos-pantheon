@@ -633,11 +633,11 @@ public sealed class GenerateCompletionHandlerTests
 
         // Assert
         images.Images.ShouldBe([
-            new ConversationImage(1, FoxId, "A fox"),
-            new ConversationImage(2, OwlId, "An owl"),
+            new ConversationImage(FoxId, "A fox"),
+            new ConversationImage(OwlId, "An owl"),
         ]);
-        images.Attached.ShouldBe(new ConversationImage(1, FoxId, "A fox"));
-        images.Latest.ShouldBe(new ConversationImage(1, FoxId, "A fox"));
+        images.Attached.ShouldBe(new ConversationImage(FoxId, "A fox"));
+        images.Latest.ShouldBe(new ConversationImage(FoxId, "A fox"));
         images.Find(missingId).ShouldBeNull();
     }
 
@@ -661,7 +661,7 @@ public sealed class GenerateCompletionHandlerTests
 
         // Assert
         images.Attached.ShouldBeNull();
-        images.Latest.ShouldBe(new ConversationImage(2, OwlId, "An owl"));
+        images.Latest.ShouldBe(new ConversationImage(OwlId, "An owl"));
     }
 
     [Fact]
@@ -673,7 +673,7 @@ public sealed class GenerateCompletionHandlerTests
             new("", Role.Assistant, [ImageCall("call-1", FoxId)]),
             new("Make it night", Role.User, Images: [ImagePart(FoxId)]),
         ];
-        var images = new ConversationImages([new ConversationImage(1, FoxId, "A fox")], null, null);
+        var images = new ConversationImages([new ConversationImage(FoxId, "A fox")], null, null);
 
         // Act
         var input = GenerateCompletionHandler.BuildInput(messages, images, 100);
@@ -681,9 +681,12 @@ public sealed class GenerateCompletionHandlerTests
         // Assert
         input.ShouldBe([
             new FunctionCallInputItemDto(new FunctionCallDto("call-1", "generate_image", "{}")),
-            new FunctionCallOutputInputItemDto("call-1", "Shown. It is image 1."),
+            new FunctionCallOutputInputItemDto("call-1", "Shown. It is image img_6f9619."),
             new MessageInputItemDto(
-                new MessageDto("[Attached image 1: \"A fox\"]\nMake it night", RoleDto.User)
+                new MessageDto(
+                    "[Attached image img_6f9619: \"A fox\"]\nMake it night",
+                    RoleDto.User
+                )
             ),
         ]);
     }
@@ -696,7 +699,7 @@ public sealed class GenerateCompletionHandlerTests
         [
             new("Add a hat", Role.User, Images: [ImagePart(FoxId)]),
         ];
-        var images = new ConversationImages([new ConversationImage(1, FoxId, "")], null, null);
+        var images = new ConversationImages([new ConversationImage(FoxId, "")], null, null);
 
         // Act
         var input = GenerateCompletionHandler.BuildInput(messages, images, 100);
@@ -705,11 +708,33 @@ public sealed class GenerateCompletionHandlerTests
         input.ShouldBe([
             new MessageInputItemDto(
                 new MessageDto(
-                    $"[Attached image 1: {GenerateCompletionHandler.UploadedPhotoHint}]\nAdd a hat",
+                    $"[Attached image img_6f9619: {GenerateCompletionHandler.UploadedPhotoHint}]\nAdd a hat",
                     RoleDto.User
                 )
             ),
         ]);
+    }
+
+    [Fact]
+    public void BuildInput_WhenAnOutputAlreadyNamesItsImage_ShouldReplayItUnchanged()
+    {
+        // Arrange
+        CompletionMessageInput[] messages =
+        [
+            new(
+                "",
+                Role.Assistant,
+                [ImageCall("call-1", FoxId) with { Output = "Created image img_6f9619." }]
+            ),
+        ];
+        var images = new ConversationImages([new ConversationImage(FoxId, "A fox")], null, null);
+
+        // Act
+        var input = GenerateCompletionHandler.BuildInput(messages, images, 100);
+
+        // Assert
+        input[1]
+            .ShouldBe(new FunctionCallOutputInputItemDto("call-1", "Created image img_6f9619."));
     }
 
     [Fact]
@@ -740,7 +765,7 @@ public sealed class GenerateCompletionHandlerTests
 
         // Assert
         context.ShouldNotBeNull();
-        context.Images.Attached.ShouldBe(new ConversationImage(1, FoxId, "A fox"));
+        context.Images.Attached.ShouldBe(new ConversationImage(FoxId, "A fox"));
     }
 
     [Fact]

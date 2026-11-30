@@ -5,9 +5,7 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Scopes;
 
 /// <summary>
-/// The images a chat turn can refer to, numbered from 1 in the order they first appear. The
-/// numbers are worked out from the history on every turn and never stored, so they stay right
-/// when messages are edited or deleted.
+/// The images a chat turn can refer to, in the order they first appear.
 /// </summary>
 public sealed partial class ConversationImages
 {
@@ -44,21 +42,21 @@ public sealed partial class ConversationImages
         return _byId.GetValueOrDefault(id);
     }
 
-    public ConversationImage? FindByRef(int imageRef)
-    {
-        return imageRef >= 1 && imageRef <= Images.Count ? Images[imageRef - 1] : null;
-    }
-
     /// <summary>
-    /// The image the model named, however it wrote the ref (<c>image 2</c>, <c>2</c>, <c>#2</c>).
+    /// The image the model named. The prefix and case are optional, because models drop both.
     /// </summary>
-    public ConversationImage? FindByName(string name)
+    public ConversationImage? FindByRef(string imageRef)
     {
-        return int.TryParse(RefPattern().Match(name).Value, out var imageRef)
-            ? FindByRef(imageRef)
-            : null;
+        var match = RefPattern().Match(imageRef);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var wanted = $"{ConversationImage.RefPrefix}{match.Groups[1].Value.ToLowerInvariant()}";
+        return Images.LastOrDefault(i => i.Ref == wanted);
     }
 
-    [GeneratedRegex(@"\d+")]
+    [GeneratedRegex(@"\b(?:img_)?([0-9a-f]{6})\b", RegexOptions.IgnoreCase)]
     private static partial Regex RefPattern();
 }
