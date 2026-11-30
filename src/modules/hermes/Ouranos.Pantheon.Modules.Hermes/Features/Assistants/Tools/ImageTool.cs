@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -7,7 +8,6 @@ using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
-using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
@@ -34,6 +34,8 @@ public abstract class ImageTool<TArguments>(
         The image is now shown to the user. Do not describe or mention it unless the user asks;
         if your reply is already complete, end it without adding text.
         """;
+
+    private const int MaxListedPromptLength = 60;
 
     private readonly ILogger _logger = Guard.Against.Null(logger);
 
@@ -72,22 +74,38 @@ public abstract class ImageTool<TArguments>(
     )
     {
         unknownImage = null;
-        if (images.Attached is not null || string.IsNullOrWhiteSpace(name))
+        if (images.Attached is not null || IsOmitted(name))
         {
             return images.Attached ?? images.Latest;
         }
 
-        var named = images.FindByName(name);
+        var named = images.FindByRef(name);
         if (named is null)
         {
             var known =
                 images.Images.Count == 0
                     ? "there are no images yet"
-                    : $"use one of {string.Join(", ", images.Images.Select(i => $"image {i.Ref}"))}";
+                    : $"use one of {string.Join(", ", images.Images.Select(Describe))}";
             unknownImage = $"\"{name}\" is not an image in this chat; {known}.";
         }
 
         return named;
+    }
+
+    private static string Describe(ConversationImage image)
+    {
+        var shows =
+            image.Prompt.Length == 0
+                ? "an uploaded photo"
+                : $"\"{image.Prompt.TruncateWithEllipsis(MaxListedPromptLength)}\"";
+        return $"{image.Ref} ({shows})";
+    }
+
+    // Small models write "None" for an optional string they mean to leave out.
+    private static bool IsOmitted([NotNullWhen(false)] string? imageRef)
+    {
+        return string.IsNullOrWhiteSpace(imageRef)
+            || imageRef.Trim().ToLowerInvariant() is "none" or "null";
     }
 
     /// <summary>
@@ -108,12 +126,13 @@ public abstract class ImageTool<TArguments>(
 
     /// <summary>
     /// Consumes an OuranosMl image stream, then stores and returns the image it produced.
+    /// <paramref name="change"/> is what was done to <paramref name="source"/>, such as "Edited".
     /// </summary>
     protected async Task<AssistantToolResult> DeliverAsync(
         IAsyncEnumerable<ImageGenerationEventDto> events,
         string prompt,
-        string shownOutput,
-        Id<GeneratedImage>? sourceImageId,
+        ConversationImage? source,
+        string change,
         CancellationToken cancellationToken
     )
     {
@@ -154,15 +173,21 @@ public abstract class ImageTool<TArguments>(
             prompt,
             model,
             completed.Seed,
-            sourceImageId
+            source?.Id
         );
 
         await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
         await dbContext.GeneratedImages.AddAsync(image, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        // The output names the new image, so the model can refer to it for the rest of the chat.
+        var imageRef = ConversationImage.RefOf(image.Id);
+        var created = source is null
+            ? $"Created image {imageRef}."
+            : $"{change} image {source.Ref} into image {imageRef}.";
+
         return new AssistantToolResult(
-            shownOutput,
+            $"{created} {ShownOutput}",
             Image: new AssistantImage(
                 image.Id.Value,
                 $"/api/hermes/images/{image.Id.Value}",

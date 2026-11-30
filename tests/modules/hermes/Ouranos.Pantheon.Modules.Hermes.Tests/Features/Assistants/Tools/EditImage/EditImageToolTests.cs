@@ -37,21 +37,28 @@ public sealed class EditImageToolTests
         );
     }
 
-    private async Task<ConversationImage> SaveImageAsync(int imageRef, byte[] content)
+    private static Id<GeneratedImage> IdFor(int number)
+    {
+        return new Id<GeneratedImage>(
+            $"{number}{number}{number}{number}{number}{number}00-0000-4000-8000-000000000000"
+        );
+    }
+
+    private async Task<ConversationImage> SaveImageAsync(int number, byte[] content)
     {
         var image = GeneratedImage.Create(
-            new Id<GeneratedImage>(Guid.NewGuid().ToString()),
+            IdFor(number),
             content,
             "image/png",
             64,
             64,
-            $"Prompt {imageRef}",
+            $"Prompt {number}",
             "flux"
         );
         await using var dbContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
         await dbContext.GeneratedImages.AddAsync(image);
         await dbContext.SaveChangesAsync();
-        return new ConversationImage(imageRef, image.Id, image.Prompt);
+        return new ConversationImage(image.Id, image.Prompt);
     }
 
     private static HermesChatContext ContextWith(
@@ -121,8 +128,10 @@ public sealed class EditImageToolTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Output.ShouldBe($"Edited image 1. {EditImageTool.ShownOutput}");
         var image = result.Image.ShouldNotBeNull();
+        result.Output.ShouldBe(
+            $"Edited image img_111111 into image img_{image.Id.Replace("-", "")[..6]}. {EditImageTool.ShownOutput}"
+        );
         image.AltText.ShouldBe("A fox at night");
         image.Width.ShouldBe(832);
 
@@ -186,7 +195,7 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second], attached: first),
-            """{"prompt":"A fox","change":"Subtle","image":"image 2"}""",
+            """{"prompt":"A fox","change":"Subtle","image":"img_222222"}""",
             CancellationToken.None
         );
 
@@ -195,9 +204,9 @@ public sealed class EditImageToolTests
     }
 
     [Theory]
-    [InlineData("image 1")]
-    [InlineData("1")]
-    [InlineData("Image #1")]
+    [InlineData("img_111111")]
+    [InlineData("111111")]
+    [InlineData("image IMG_111111")]
     public async Task InvokeAsync_WhenAnImageIsNamed_ShouldEditIt(string imageRef)
     {
         // Arrange
@@ -238,9 +247,40 @@ public sealed class EditImageToolTests
     }
 
     [Theory]
-    [InlineData("image 3")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("None")]
+    [InlineData("null")]
+    public async Task InvokeAsync_WhenImageIsLeftOutInWords_ShouldEditTheLatest(string? imageRef)
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second]),
+            JsonSerializer.Serialize(
+                new
+                {
+                    prompt = "A fox",
+                    change = "Subtle",
+                    image = imageRef,
+                }
+            ),
+            CancellationToken.None
+        );
+
+        // Assert
+        ReceivedRequest().Image.ShouldBe(new byte[] { 2 });
+    }
+
+    [Theory]
+    [InlineData("img_333333")]
+    [InlineData("image 1")]
     [InlineData("the fox")]
-    [InlineData("99999999999999")]
     public async Task InvokeAsync_WhenNamedImageIsUnknown_ShouldFailListingTheImages(
         string imageRef
     )
@@ -259,7 +299,9 @@ public sealed class EditImageToolTests
 
         // Assert
         result.IsError.ShouldBeTrue();
-        result.Output.ShouldContain("use one of image 1, image 2");
+        result.Output.ShouldContain(
+            "use one of img_111111 (\"Prompt 1\"), img_222222 (\"Prompt 2\")"
+        );
         _mlClient.ReceivedCalls().ShouldBeEmpty();
     }
 
@@ -286,11 +328,7 @@ public sealed class EditImageToolTests
     public async Task InvokeAsync_WhenSourceWasPurged_ShouldFail()
     {
         // Arrange
-        var purged = new ConversationImage(
-            1,
-            new Id<GeneratedImage>(Guid.NewGuid().ToString()),
-            "A fox"
-        );
+        var purged = new ConversationImage(IdFor(1), "A fox");
         var tool = CreateTool();
 
         // Act
@@ -302,7 +340,7 @@ public sealed class EditImageToolTests
 
         // Assert
         result.IsError.ShouldBeTrue();
-        result.Output.ShouldBe("No image edited: image 1 is no longer available.");
+        result.Output.ShouldBe("No image edited: image img_111111 is no longer available.");
         _mlClient.ReceivedCalls().ShouldBeEmpty();
     }
 

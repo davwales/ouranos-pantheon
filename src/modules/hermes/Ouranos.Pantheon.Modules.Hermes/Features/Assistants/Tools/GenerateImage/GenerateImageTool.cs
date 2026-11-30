@@ -57,8 +57,8 @@ public sealed class GenerateImageTool(
                 cancellationToken
             ),
             prompt,
-            ShownOutput,
-            sourceImageId: null,
+            source: null,
+            change: string.Empty,
             cancellationToken
         );
     }

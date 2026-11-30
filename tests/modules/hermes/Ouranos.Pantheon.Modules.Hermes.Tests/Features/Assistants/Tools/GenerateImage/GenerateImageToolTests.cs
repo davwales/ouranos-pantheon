@@ -89,8 +89,10 @@ public sealed class GenerateImageToolTests
 
         // Assert
         result.IsError.ShouldBeFalse();
-        result.Output.ShouldBe(GenerateImageTool.ShownOutput);
         var image = result.Image.ShouldNotBeNull();
+        result.Output.ShouldBe(
+            $"Created image img_{image.Id.Replace("-", "")[..6]}. {GenerateImageTool.ShownOutput}"
+        );
         image.Width.ShouldBe(1216);
         image.Height.ShouldBe(832);
         image.AltText.ShouldBe("A red fox");
