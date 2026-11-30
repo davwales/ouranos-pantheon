@@ -57,6 +57,35 @@ public sealed partial class ConversationImages
         return Images.LastOrDefault(i => i.Ref == wanted);
     }
 
+    /// <summary>
+    /// The images <paramref name="text"/> mentions by ref, in the order it first mentions them.
+    /// </summary>
+    public IReadOnlyList<ConversationImage> FindMentioned(string text)
+    {
+        return
+        [
+            .. MentionPattern()
+                .Matches(text)
+                .Select(m => FindByRef(m.Value))
+                .OfType<ConversationImage>()
+                .Distinct(),
+        ];
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> with every ref of a known image replaced by what
+    /// <paramref name="replace"/> returns for it.
+    /// </summary>
+    public string ReplaceMentions(string text, Func<ConversationImage, string> replace)
+    {
+        return MentionPattern()
+            .Replace(text, m => FindByRef(m.Value) is { } image ? replace(image) : m.Value);
+    }
+
     [GeneratedRegex(@"\b(?:img_)?([0-9a-f]{6})\b", RegexOptions.IgnoreCase)]
     private static partial Regex RefPattern();
+
+    // Prose needs the prefix: "facade" and "decade" are six hex digits too.
+    [GeneratedRegex(@"\bimg_[0-9a-f]{6}\b", RegexOptions.IgnoreCase)]
+    private static partial Regex MentionPattern();
 }

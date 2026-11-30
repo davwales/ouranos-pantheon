@@ -35,11 +35,18 @@ public sealed class ImageGenerationMappingTests
     }
 
     [Fact]
-    public async Task ToContent_WhenEditing_ShouldSendTheImageAndStrengthWithoutASize()
+    public async Task ToContent_WhenEditing_ShouldSendTheImagesWithoutAStrengthOrSize()
     {
         // Act
         using var content = ImageGenerationMapping.ToContent(
-            new EditImageRequest("A fox at night", [1, 2, 3], 0.3f, "flux")
+            new EditImageRequest(
+                "A fox at night",
+                [1, 2, 3],
+                [
+                    [4, 5],
+                ],
+                "flux"
+            )
         );
 
         // Assert
@@ -47,7 +54,12 @@ public sealed class ImageGenerationMappingTests
         body["prompt"]!.GetValue<string>().ShouldBe("A fox at night");
         body["model"]!.GetValue<string>().ShouldBe("flux");
         body["image"]!.GetValue<string>().ShouldBe(Convert.ToBase64String([1, 2, 3]));
-        body["strength"]!.GetValue<float>().ShouldBe(0.3f);
+        body["reference_images"]
+            .ShouldNotBeNull()
+            .AsArray()
+            .Select(i => i!.GetValue<string>())
+            .ShouldBe([Convert.ToBase64String([4, 5])]);
+        body.AsObject().ContainsKey("strength").ShouldBeFalse();
         body["n"]!.GetValue<int>().ShouldBe(1);
         body["stream"]!.GetValue<bool>().ShouldBeTrue();
         body["save"]!.GetValue<bool>().ShouldBeFalse();
@@ -112,16 +124,15 @@ public sealed class ImageGenerationMappingTests
     }
 
     [Fact]
-    public async Task ToContent_WhenEditingWithoutLoras_ShouldSendAnEmptyList()
+    public async Task ToContent_WhenEditingWithoutLorasOrReferences_ShouldSendEmptyLists()
     {
         // Act
-        using var content = ImageGenerationMapping.ToContent(
-            new EditImageRequest("A fox", [1], 0.3f)
-        );
+        using var content = ImageGenerationMapping.ToContent(new EditImageRequest("A fox", [1]));
 
         // Assert
         var body = JsonNode.Parse(await content.ReadAsStringAsync()).ShouldNotBeNull();
         body["loras"].ShouldNotBeNull().AsArray().ShouldBeEmpty();
+        body["reference_images"].ShouldNotBeNull().AsArray().ShouldBeEmpty();
     }
 
     [Theory]

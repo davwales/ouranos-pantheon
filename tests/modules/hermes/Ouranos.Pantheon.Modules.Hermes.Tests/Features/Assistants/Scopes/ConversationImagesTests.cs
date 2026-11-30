@@ -47,6 +47,28 @@ public sealed class ConversationImagesTests
     }
 
     [Fact]
+    public void FindMentioned_ShouldReturnEachKnownPrefixedRefOnceInOrder()
+    {
+        // Arrange & Act
+        var mentioned = Images.FindMentioned(
+            "Put the owl from IMG_7c9e66 by img_6f9619, img_7c9e66 and img_000000 on a 6f9619 facade"
+        );
+
+        // Assert
+        mentioned.ShouldBe([Owl, Fox]);
+    }
+
+    [Fact]
+    public void ReplaceMentions_ShouldReplaceKnownRefsOnly()
+    {
+        // Arrange & Act
+        var text = Images.ReplaceMentions("img_6f9619 beside img_000000", image => image.Prompt);
+
+        // Assert
+        text.ShouldBe("A fox beside img_000000");
+    }
+
+    [Fact]
     public void Find_ShouldReturnTheImageWithThatId()
     {
         // Arrange & Act & Assert

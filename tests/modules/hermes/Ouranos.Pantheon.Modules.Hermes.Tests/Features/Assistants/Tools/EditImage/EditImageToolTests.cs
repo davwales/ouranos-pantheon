@@ -122,7 +122,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([source]),
-            """{"prompt":" A fox at night ","change":"Moderate","image":null}""",
+            """{"prompt":" A fox at night "}""",
             CancellationToken.None
         );
 
@@ -145,46 +145,11 @@ public sealed class EditImageToolTests
         var request = ReceivedRequest();
         request.Prompt.ShouldBe("A fox at night");
         request.Image.ShouldBe(new byte[] { 9, 9 });
-        request.Strength.ShouldBe(0.55f);
-    }
-
-    [Theory]
-    [InlineData("Subtle", 0.1f)]
-    [InlineData("Moderate", 0.5f)]
-    [InlineData("Strong", 0.9f)]
-    public async Task InvokeAsync_WhenChangeIsGiven_ShouldUseItsConfiguredStrength(
-        string change,
-        float strength
-    )
-    {
-        // Arrange
-        var source = await SaveImageAsync(1, [1]);
-        SetupStream(new ImageGenerationDoneDto("flux"));
-        var tool = CreateTool(
-            new HermesImageGenerationOptions
-            {
-                EditStrengths = new HermesImageEditStrengths
-                {
-                    Subtle = 0.1f,
-                    Moderate = 0.5f,
-                    Strong = 0.9f,
-                },
-            }
-        );
-
-        // Act
-        await tool.InvokeAsync(
-            ContextWith([source]),
-            $$"""{"prompt":"A fox","change":"{{change}}","image":null}""",
-            CancellationToken.None
-        );
-
-        // Assert
-        ReceivedRequest().Strength.ShouldBe(strength);
+        request.ReferenceImages.ShouldNotBeNull().ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenUserAttachedAnImage_ShouldEditItOverTheNamedOne()
+    public async Task InvokeAsync_WhenUserAttachedAnImageTheModelLeftOut_ShouldEditItWithTheNamedAsReference()
     {
         // Arrange
         var first = await SaveImageAsync(1, [1]);
@@ -195,12 +160,90 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second], attached: first),
-            """{"prompt":"A fox","change":"Subtle","image":"img_222222"}""",
+            """{"prompt":"A fox","images":["img_222222"]}""",
             CancellationToken.None
         );
 
         // Assert
-        ReceivedRequest().Image.ShouldBe(new byte[] { 1 });
+        var request = ReceivedRequest();
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldBe([new byte[] { 2 }]);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheModelPlacedTheAttachedImage_ShouldKeepItsOrder()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second], attached: first),
+            """{"prompt":"Add the fox","images":["img_222222","img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedRequest();
+        request.Image.ShouldBe(new byte[] { 2 });
+        request.ReferenceImages.ShouldBe([new byte[] { 1 }]);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenThePromptNamesImages_ShouldSendThemAndNameThemByPosition()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        var third = await SaveImageAsync(3, [3]);
+        SetupStream(
+            new ImageGenerationCompletedDto([7], "image/png", 64, 64, 1),
+            new ImageGenerationDoneDto("flux")
+        );
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([first, second, third]),
+            """{"prompt":"Put the owl from img_333333 next to the fox in IMG_111111","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedRequest();
+        request.Prompt.ShouldBe("Put the owl from image 2 next to the fox in image 1");
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldBe([new byte[] { 3 }]);
+        result.Image.ShouldNotBeNull().AltText.ShouldBe(request.Prompt);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenMoreImagesAreNamedThanTheModelTakes_ShouldSendTheFirst()
+    {
+        // Arrange
+        var images = new List<ConversationImage>();
+        for (var number = 1; number <= EditImageTool.MaxImages + 1; number++)
+        {
+            images.Add(await SaveImageAsync(number, [(byte)number]));
+        }
+
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith(images),
+            JsonSerializer.Serialize(new { prompt = "A fox", images = images.Select(i => i.Ref) }),
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedRequest();
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldNotBeNull().Count.ShouldBe(EditImageTool.MaxImages - 1);
     }
 
     [Theory]
@@ -218,7 +261,7 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second]),
-            $$"""{"prompt":"A fox","change":"Subtle","image":"{{imageRef}}"}""",
+            $$"""{"prompt":"A fox","images":["{{imageRef}}"]}""",
             CancellationToken.None
         );
 
@@ -238,7 +281,7 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second]),
-            """{"prompt":"A fox","change":"Subtle"}""",
+            """{"prompt":"A fox"}""",
             CancellationToken.None
         );
 
@@ -262,14 +305,7 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([first, second]),
-            JsonSerializer.Serialize(
-                new
-                {
-                    prompt = "A fox",
-                    change = "Subtle",
-                    image = imageRef,
-                }
-            ),
+            JsonSerializer.Serialize(new { prompt = "A fox", images = new[] { imageRef } }),
             CancellationToken.None
         );
 
@@ -293,7 +329,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([first, second]),
-            $$"""{"prompt":"A fox","change":"Subtle","image":"{{imageRef}}"}""",
+            $$"""{"prompt":"A fox","images":["{{imageRef}}"]}""",
             CancellationToken.None
         );
 
@@ -314,7 +350,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([]),
-            """{"prompt":"A fox","change":"Subtle"}""",
+            """{"prompt":"A fox"}""",
             CancellationToken.None
         );
 
@@ -334,7 +370,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([purged]),
-            """{"prompt":"A fox","change":"Subtle"}""",
+            """{"prompt":"A fox"}""",
             CancellationToken.None
         );
 
@@ -354,7 +390,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([source]),
-            """{"prompt":"  ","change":"Subtle"}""",
+            """{"prompt":"  "}""",
             CancellationToken.None
         );
 
@@ -375,7 +411,7 @@ public sealed class EditImageToolTests
         // Act
         await tool.InvokeAsync(
             ContextWith([source], loras: [new ImageLora("pixel-art", 0.8f, "pixel art")]),
-            """{"prompt":"A fox","change":"Subtle"}""",
+            """{"prompt":"A fox"}""",
             CancellationToken.None
         );
 
@@ -400,7 +436,7 @@ public sealed class EditImageToolTests
         // Act
         var result = await tool.InvokeAsync(
             ContextWith([source]),
-            """{"prompt":"A fox","change":"Subtle"}""",
+            """{"prompt":"A fox"}""",
             CancellationToken.None
         );
 
@@ -431,7 +467,7 @@ public sealed class EditImageToolTests
     }
 
     [Fact]
-    public void ParametersSchema_ShouldOfferTheNamedChanges()
+    public void ParametersSchema_ShouldAskForAnInstructionAndImageIds()
     {
         // Arrange
         var tool = CreateTool();
@@ -442,16 +478,17 @@ public sealed class EditImageToolTests
         // Assert
         var properties = schema.RootElement.GetProperty("properties");
         properties
-            .GetProperty("change")
-            .GetProperty("enum")
-            .EnumerateArray()
-            .Select(e => e.GetString())
-            .ShouldBe(["Subtle", "Moderate", "Strong"]);
-        properties
             .GetProperty("prompt")
             .GetProperty("description")
             .GetString()
             .ShouldNotBeNull()
-            .ShouldContain("whole image");
+            .ShouldContain("only what to change");
+        properties
+            .GetProperty("images")
+            .GetProperty("items")
+            .GetProperty("type")
+            .GetString()
+            .ShouldBe("string");
+        properties.TryGetProperty("change", out _).ShouldBeFalse();
     }
 }

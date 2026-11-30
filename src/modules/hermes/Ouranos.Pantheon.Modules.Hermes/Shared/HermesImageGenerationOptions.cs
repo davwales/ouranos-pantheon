@@ -7,7 +7,9 @@ public sealed record HermesImageGenerationOptions
     public bool IsEnabled { get; init; } = true;
 
     /// <summary>
-    /// The OuranosMl image model; null uses OuranosMl's default.
+    /// The OuranosMl image model; null uses OuranosMl's default. Editing needs a model that edits
+    /// by instruction (Flux.2): any other redraws the image from the instruction as if it were a
+    /// description.
     /// </summary>
     public string? Model { get; init; }
 
@@ -32,8 +34,6 @@ public sealed record HermesImageGenerationOptions
     public HermesImageSize PortraitSize { get; init; } = new(832, 1216);
 
     public HermesImageSize LandscapeSize { get; init; } = new(1216, 832);
-
-    public HermesImageEditStrengths EditStrengths { get; init; } = new();
 
     public HermesImageAnimationOptions Animation { get; init; } = new();
 }

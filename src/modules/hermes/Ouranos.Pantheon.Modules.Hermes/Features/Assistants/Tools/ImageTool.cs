@@ -82,14 +82,22 @@ public abstract class ImageTool<TArguments>(
         var named = images.FindByRef(name);
         if (named is null)
         {
-            var known =
-                images.Images.Count == 0
-                    ? "there are no images yet"
-                    : $"use one of {string.Join(", ", images.Images.Select(Describe))}";
-            unknownImage = $"\"{name}\" is not an image in this chat; {known}.";
+            unknownImage = UnknownImage(name, images);
         }
 
         return named;
+    }
+
+    /// <summary>
+    /// Tells the model that <paramref name="name"/> is no image in the chat, and which are.
+    /// </summary>
+    protected static string UnknownImage(string name, ConversationImages images)
+    {
+        var known =
+            images.Images.Count == 0
+                ? "there are no images yet"
+                : $"use one of {string.Join(", ", images.Images.Select(Describe))}";
+        return $"\"{name}\" is not an image in this chat; {known}.";
     }
 
     private static string Describe(ConversationImage image)
@@ -102,7 +110,7 @@ public abstract class ImageTool<TArguments>(
     }
 
     // Small models write "None" for an optional string they mean to leave out.
-    private static bool IsOmitted([NotNullWhen(false)] string? imageRef)
+    protected static bool IsOmitted([NotNullWhen(false)] string? imageRef)
     {
         return string.IsNullOrWhiteSpace(imageRef)
             || imageRef.Trim().ToLowerInvariant() is "none" or "null";

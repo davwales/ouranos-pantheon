@@ -1,13 +1,15 @@
 namespace Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Requests;
 
 /// <summary>
-/// Redraws <paramref name="Image"/> from <paramref name="Prompt"/> (img2img). The output keeps the
-/// image's aspect ratio; <paramref name="Strength"/> (0-1) is how far it may move away from it.
+/// Edits <paramref name="Image"/> as <paramref name="Prompt"/> instructs, on an image model that
+/// edits by instruction. <paramref name="ReferenceImages"/> are further images the instruction
+/// can take people, objects or styles from; the prompt names every image by position, with
+/// <paramref name="Image"/> as "image 1". The output keeps the image's aspect ratio.
 /// </summary>
 public sealed record EditImageRequest(
     string Prompt,
     byte[] Image,
-    float Strength,
+    IReadOnlyList<byte[]>? ReferenceImages = null,
     string? Model = null,
     IReadOnlyList<ImageLoraRequest>? Loras = null
 );

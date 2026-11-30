@@ -130,10 +130,10 @@ sequenceDiagram
     UI ->> H: completion request, user message with an image part
     H ->> DB: load prompts of the referenced images
     H ->> H: replay image refs (img_3fa9c2) and the attached prompt
-    H ->> T: invoke (prompt, change, image?)
-    T ->> T: source = attached image, else named ref, else latest image
-    T ->> DB: load the source image
-    T ->> ML: POST /images/edits (image, strength, trigger phrases + prompt, loras, no size)
+    H ->> T: invoke (prompt, images?)
+    T ->> T: images = attached image, named and mentioned refs, else latest image
+    T ->> DB: load the images
+    T ->> ML: POST /images/edits (image, reference images, trigger phrases + instruction, loras, no size)
     ML -->> T: completed (base64 image), done
     T ->> DB: insert generated_images row with source_image_id
     T -->> UI: toolResult event, then image event
