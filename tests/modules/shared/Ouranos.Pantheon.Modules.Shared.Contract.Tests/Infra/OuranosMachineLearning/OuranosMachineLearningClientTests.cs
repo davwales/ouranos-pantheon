@@ -478,7 +478,7 @@ public sealed class OuranosMachineLearningClientTests
 
         // Act
         var events = await CollectAsync(
-            client.StreamImageEditAsync(new EditImageRequest("A fox at night", [1, 2, 3], 0.3f))
+            client.StreamImageEditAsync(new EditImageRequest("A fox at night", [1, 2, 3]))
         );
 
         // Assert
@@ -491,7 +491,7 @@ public sealed class OuranosMachineLearningClientTests
         handler.RequestUri.ShouldBe(new Uri("http://test.com/v1/images/edits"));
         var body = handler.RequestBody.ShouldNotBeNull();
         body["image"]!.GetValue<string>().ShouldBe(Convert.ToBase64String([1, 2, 3]));
-        body["strength"]!.GetValue<float>().ShouldBe(0.3f);
+        body.AsObject().ContainsKey("strength").ShouldBeFalse();
     }
 
     [Fact]
@@ -554,9 +554,7 @@ public sealed class OuranosMachineLearningClientTests
 
         // Act
         var act = () =>
-            CollectAsync(
-                client.StreamImageEditAsync(new EditImageRequest("A fox", [1, 2, 3], 0.5f))
-            );
+            CollectAsync(client.StreamImageEditAsync(new EditImageRequest("A fox", [1, 2, 3])));
 
         // Assert
         var exception = await act.ShouldThrowAsync<OuranosMlRequestException>();

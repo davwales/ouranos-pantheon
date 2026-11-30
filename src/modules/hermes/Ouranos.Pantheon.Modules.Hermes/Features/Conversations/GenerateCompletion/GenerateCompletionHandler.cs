@@ -180,8 +180,8 @@ public sealed class GenerateCompletionHandler
 
     // Earlier tool calls are replayed before the reply that made them so the model can build on
     // what its tools returned; reasoning is not replayed. Images are replayed as their refs, with
-    // the prompt of an image the user attached so the model can revise it. An uploaded photo has
-    // no prompt and the model cannot see it, so it is told to work from the user's words.
+    // the prompt of an image the user attached so the model knows what it shows. An uploaded
+    // photo has no prompt and the model cannot see it, so it is told to work from the user's words.
     internal static List<ResponseInputItemDto> BuildInput(
         IEnumerable<CompletionMessageInput> messages,
         ConversationImages images,

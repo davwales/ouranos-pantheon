@@ -252,8 +252,8 @@ public sealed class OuranosMachineLearningClient : IOuranosMachineLearningClient
     )
     {
         _logger.LogTrace(
-            "Attempting to edit an image at strength {Strength} using model '{Model}'.",
-            payload.Strength,
+            "Attempting to edit an image with {ReferenceCount} reference images using model '{Model}'.",
+            payload.ReferenceImages?.Count ?? 0,
             payload.Model
         );
         cancellationToken.ThrowIfCancellationRequested();

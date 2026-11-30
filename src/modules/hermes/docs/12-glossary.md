@@ -19,7 +19,7 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Uploaded photo** | A photo the user added to a chat (`POST /api/hermes/images`), stored beside generated images with an empty prompt and usable as the source of an image tool |
 | **Image part** | The message part that places a generated image in a reply, or attaches an earlier image or an uploaded photo to a user message |
 | **Image ref** | The short id (`img_3fa9c2`) the model names an image in the chat by, cut from the image's own id so it never changes |
-| **Source image** | The image an edited image was redrawn from (`GeneratedImage.SourceImageId`), shown as "Edited from" in the image dialog |
+| **Source image** | The image an edited image was changed from (`GeneratedImage.SourceImageId`), shown as "Edited from" in the image dialog |
 | **Clip** | A short animation `animate_image` made from an image, stored and shown as an animated image (WebP) rather than a video file |
 | **Edit strength** | How far `edit_image` may move away from its source (0-1), configured per named change: subtle, moderate or strong |
 | **LoRA** | A config for one available LoRA (name, weight, trigger phrase) that a conversation can switch on to restyle its images; reads as unavailable when its LoRA leaves the image server |

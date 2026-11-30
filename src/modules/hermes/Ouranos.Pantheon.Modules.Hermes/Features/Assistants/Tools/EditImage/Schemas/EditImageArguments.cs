@@ -4,13 +4,16 @@ namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage.Sc
 
 public sealed record EditImageArguments(
     [Description(
-        "A detailed visual description in English of the whole image you want, not just the change: "
-            + "start from the image's prompt and revise it."
+        "An instruction in English saying only what to change, such as \"Add a tall man in a grey coat "
+            + "standing beside her\" or \"Make it a snowy night lit by street lamps\". Describe anything new "
+            + "in detail and leave out what stays the same. Name other images by id: \"Add the man from "
+            + "img_3fa9c2\"."
     )]
         string Prompt,
-    ImageChange Change,
     [Description(
-        "The id of the image to change, such as \"img_3fa9c2\"; omit for the image the user attached, or else the latest image."
+        "The ids of the images to use, such as [\"img_3fa9c2\"]: first the image to change, then any "
+            + "images to take people, objects or styles from. Omit for the image the user attached, or "
+            + "else the latest image."
     )]
-        string? Image
+        IReadOnlyList<string>? Images
 );

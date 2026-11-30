@@ -42,7 +42,7 @@ internal static class ImageGenerationMapping
             request.Model,
             N: 1,
             Image: Convert.ToBase64String(request.Image),
-            Strength: request.Strength,
+            ReferenceImages: [.. (request.ReferenceImages ?? []).Select(Convert.ToBase64String)],
             Loras: request.Loras ?? [],
             Stream: true,
             Save: false,

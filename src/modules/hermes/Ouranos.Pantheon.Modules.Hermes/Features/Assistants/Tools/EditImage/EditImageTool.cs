@@ -14,8 +14,9 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Requ
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage;
 
 /// <summary>
-/// Redraws an earlier image from a revised prompt (img2img), keeping its composition. The source
-/// is the image the user attached, else the one the model names, else the latest.
+/// Edits an earlier image as an instruction says, optionally taking people, objects or styles
+/// from other images in the chat. The image to change is the one the user attached, else the
+/// first the model names, else the latest.
 /// </summary>
 public sealed class EditImageTool(
     ILogger<EditImageTool> logger,
@@ -26,6 +27,9 @@ public sealed class EditImageTool(
 {
     public const string ToolName = "edit_image";
 
+    // The image model takes six images at most.
+    public const int MaxImages = 6;
+
     public const string NoSourceOutput =
         $"No image edited: there is no image to edit yet. Use {GenerateImageTool.ToolName} to draw one.";
 
@@ -34,9 +38,10 @@ public sealed class EditImageTool(
     public override string Name => ToolName;
 
     public override string Description => """
-        Change an earlier image while keeping its composition.
+        Edit an earlier image or an uploaded photo by instruction, keeping everything the instruction does not mention.
+        It can add, remove or replace people and things, change the setting, style, lighting or time of day, and put a person or thing from one image into another.
         Use it when the user attaches an image or asks to change, vary or redo an image, or wants more like it.
-        For "more like this", reuse the image's prompt unchanged with change: subtle.
+        For "more like this", call it with the prompt "Show the same subject in the same style in a new pose, angle and moment".
         The image is shown to the user automatically; never add links or markdown images to your reply.
         """;
 
@@ -52,53 +57,85 @@ public sealed class EditImageTool(
             return new AssistantToolResult(EmptyPromptOutput, IsError: true);
         }
 
-        var source = FindSource(context.Images, arguments.Image, out var unknownImage);
-        if (unknownImage is not null)
+        var images = context.Images;
+        var sources = new List<ConversationImage>();
+        foreach (var imageRef in arguments.Images ?? [])
         {
-            return new AssistantToolResult($"No image edited: {unknownImage}", IsError: true);
+            if (IsOmitted(imageRef))
+            {
+                continue;
+            }
+
+            if (images.FindByRef(imageRef) is not { } named)
+            {
+                return new AssistantToolResult(
+                    $"No image edited: {UnknownImage(imageRef, images)}",
+                    IsError: true
+                );
+            }
+
+            sources.Add(named);
         }
 
-        if (source is null)
+        // An image the instruction mentions has to reach the image model even when the model
+        // left it out of the list.
+        sources.AddRange(images.FindMentioned(prompt));
+
+        // The user attached an image to have it edited, so it is the one to change unless the
+        // model placed it itself.
+        if (images.Attached is { } attached && !sources.Contains(attached))
+        {
+            sources.Insert(0, attached);
+        }
+
+        if (sources.Count == 0 && images.Latest is { } latest)
+        {
+            sources.Add(latest);
+        }
+
+        if (sources.Count == 0)
         {
             return new AssistantToolResult(NoSourceOutput, IsError: true);
         }
 
-        var content = await LoadContentAsync(source, cancellationToken);
-        if (content is null)
+        sources = [.. sources.Distinct().Take(MaxImages)];
+        var sourceIds = sources.Select(s => s.Id).ToList();
+
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
+        var contents = await dbContext
+            .GeneratedImages.AsNoTracking()
+            .Where(i => sourceIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Content })
+            .ToDictionaryAsync(i => i.Id, i => i.Content, cancellationToken);
+
+        if (sources.FirstOrDefault(s => !contents.ContainsKey(s.Id)) is { } missing)
         {
             return new AssistantToolResult(
-                $"No image edited: image {source.Ref} is no longer available.",
+                $"No image edited: image {missing.Ref} is no longer available.",
                 IsError: true
             );
         }
 
+        // The image model knows its images only by position.
+        var instruction = images.ReplaceMentions(prompt, image =>
+            sources.IndexOf(image) is var index and >= 0 ? $"image {index + 1}" : image.Ref
+        );
+
         return await DeliverAsync(
             _mlClient.StreamImageEditAsync(
                 new EditImageRequest(
-                    WithTriggerPhrases(prompt, context.ImageLoras),
-                    content,
-                    StrengthFor(arguments.Change),
+                    WithTriggerPhrases(instruction, context.ImageLoras),
+                    contents[sources[0].Id],
+                    [.. sources.Skip(1).Select(s => contents[s.Id])],
                     Options.Model,
                     ToLoraRequests(context.ImageLoras)
                 ),
                 cancellationToken
             ),
-            prompt,
-            source,
+            instruction,
+            sources[0],
             "Edited",
             cancellationToken
         );
-    }
-
-    private float StrengthFor(ImageChange change)
-    {
-        var strengths = Options.EditStrengths;
-        var strength = change switch
-        {
-            ImageChange.Subtle => strengths.Subtle,
-            ImageChange.Strong => strengths.Strong,
-            _ => strengths.Moderate,
-        };
-        return Math.Clamp(strength, 0f, 1f);
     }
 }
