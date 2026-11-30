@@ -495,6 +495,48 @@ public sealed class OuranosMachineLearningClientTests
     }
 
     [Fact]
+    public async Task StreamImageAnimationAsync_WhenStreamCompletes_ShouldYieldTheClipAndPostToAnimations()
+    {
+        // Arrange
+        var content = Convert.ToBase64String([4, 5, 6]);
+        var handler = new RecordingHttpMessageHandler(
+            "text/event-stream",
+            Sse(
+                (
+                    "image_generation.completed",
+                    $$"""{"type":"image_generation.completed","sequence_number":0,"image_index":0,"b64_json":"{{content}}","seed":7,"size":"960x960","output_format":"webp"}"""
+                ),
+                (
+                    "image_generation.done",
+                    """{"type":"image_generation.done","sequence_number":1,"created":1700000000,"model":"wan","count":1}"""
+                )
+            )
+        );
+
+        var client = CreateImageClient(handler);
+
+        // Act
+        var events = await CollectAsync(
+            client.StreamImageAnimationAsync(
+                new AnimateImageRequest("The fox looks around", [1, 2, 3], "wan", 49)
+            )
+        );
+
+        // Assert
+        events.Count.ShouldBe(2);
+        var completed = events[0].ShouldBeOfType<ImageGenerationCompletedDto>();
+        completed.Content.ShouldBe(new byte[] { 4, 5, 6 });
+        completed.MediaType.ShouldBe("image/webp");
+        events[1].ShouldBe(new ImageGenerationDoneDto("wan"));
+
+        handler.RequestUri.ShouldBe(new Uri("http://test.com/v1/images/animations"));
+        var body = handler.RequestBody.ShouldNotBeNull();
+        body["image"]!.GetValue<string>().ShouldBe(Convert.ToBase64String([1, 2, 3]));
+        body["model"]!.GetValue<string>().ShouldBe("wan");
+        body["frames"]!.GetValue<int>().ShouldBe(49);
+    }
+
+    [Fact]
     public async Task StreamImageEditAsync_WhenStreamEndsWithoutDone_ShouldThrow()
     {
         // Arrange

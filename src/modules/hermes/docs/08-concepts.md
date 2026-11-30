@@ -99,6 +99,15 @@ source in `SourceImageId`, without a foreign key, so the dialog can link to it w
 `edit_image` is separate from `generate_image` so tool sets can enable either; both deliver at
 most one image per reply each.
 
+**Animating.** The `animate_image` tool turns an image into a short clip with an OuranosMl
+image-to-video model (`POST /images/animations`). It picks its source like `edit_image`, and
+the model writes only the motion. The clip comes back as an animated WebP, so it is a
+`GeneratedImage` like any other: the same table, endpoints, image part and `<img>` in the
+Interface, with nothing video-specific anywhere. Its stored prompt is the source's prompt plus
+the motion, so a later edit still knows what the picture shows. Animated WebP is large (a few
+megabytes per second of clip), which is why `ImageGeneration:Animation:Frames` defaults to a
+two-second clip. The tool is available only while `ImageGeneration:Animation:Model` is set.
+
 An image can be the whole reply, for example to illustrate a scene the model has already
 described. The tool's output tells the model the user already sees the image and not to
 describe it unless asked, and a reply with an image but no text is saved with empty content;

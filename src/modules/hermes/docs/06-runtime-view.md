@@ -149,5 +149,5 @@ and can step back through the sources.
 **Attach a photo** in the composer works the same way for the user's own picture: the Interface
 redraws it on a canvas (at most 2048 pixels on its longest side, as JPEG, which also drops the
 photo's metadata), uploads it with `POST /api/hermes/images` and attaches the result as the
-same chip. The button shows only while the active tool set enables `edit_image` and public
-mode is off.
+same chip. The button shows only while the active tool set enables `edit_image` or `animate_image` and
+public mode is off. **Animate** on an image sends "Animate this" with the image attached.

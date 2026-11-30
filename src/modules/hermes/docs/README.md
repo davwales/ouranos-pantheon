@@ -35,7 +35,7 @@ down. Platform-wide concepts are described in the
 
 | Neighbour | Channel | Purpose | Code entry point |
 |-----------|---------|---------|------------------|
-| OuranosMl | Outbound HTTP (OpenAI-compatible Responses, model list, streamed `/images/generations` and `/images/edits`, `/images/loras`, `/images/models`) | Chat, compaction, conversation naming, model and LoRA sync, image generation and editing | `Features/Conversations/`, `Features/Models/`, `Features/Loras/`, `Features/Assistants/Tools/` |
+| OuranosMl | Outbound HTTP (OpenAI-compatible Responses, model list, streamed `/images/generations`, `/images/edits` and `/images/animations`, `/images/loras`, `/images/models`) | Chat, compaction, conversation naming, model and LoRA sync, image generation, editing and animation | `Features/Conversations/`, `Features/Models/`, `Features/Loras/`, `Features/Assistants/Tools/` |
 | Flagsmith | Outbound HTTP (via the Shared module's client) | `hermes.public_mode` flag | Read handlers, `Shared/PublicMode/` |
 | Interface | Inbound REST + SSE | Hermes pages under `src/apps/interface/src/app/hermes/` | Every `*Endpoint.cs` |
 
@@ -92,7 +92,9 @@ photo `POST /api/hermes/images` accepts) and `SquareSize`, `PortraitSize` and
 `LandscapeSize` (`Width`/`Height` per orientation; defaults 1024x1024, 832x1216 and
 1216x832, which suit SDXL- and Flux-class models). `EditStrengths` sets the img2img
 strength `edit_image` uses for each change: `Subtle` (0.3), `Moderate` (0.55) and `Strong`
-(0.75).
+(0.75). `Animation` configures `animate_image`: `Model` (an OuranosMl image-to-video model;
+the tool is unavailable while it is unset) and `Frames` (default 49; null uses the model's
+default).
 
 Per-chat model settings live on each model config, not in configuration: system prompt,
 temperature, max tokens, context window and the default tool set. Reasoning effort is a

@@ -47,6 +47,11 @@ public interface IOuranosMachineLearningClient
         CancellationToken cancellationToken = default
     );
 
+    IAsyncEnumerable<ImageGenerationEventDto> StreamImageAnimationAsync(
+        AnimateImageRequest payload,
+        CancellationToken cancellationToken = default
+    );
+
     Task<ImageModelsDto> GetImageModelsAsync(CancellationToken cancellationToken = default);
 
     Task<List<ImageLoraDto>> GetImageLorasAsync(CancellationToken cancellationToken = default);

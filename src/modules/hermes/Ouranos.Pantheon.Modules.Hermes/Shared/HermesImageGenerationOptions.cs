@@ -34,4 +34,6 @@ public sealed record HermesImageGenerationOptions
     public HermesImageSize LandscapeSize { get; init; } = new(1216, 832);
 
     public HermesImageEditStrengths EditStrengths { get; init; } = new();
+
+    public HermesImageAnimationOptions Animation { get; init; } = new();
 }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
@@ -8,7 +9,7 @@ namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Scopes;
 /// numbers are worked out from the history on every turn and never stored, so they stay right
 /// when messages are edited or deleted.
 /// </summary>
-public sealed class ConversationImages
+public sealed partial class ConversationImages
 {
     public static readonly ConversationImages Empty = new([], null, null);
 
@@ -47,4 +48,17 @@ public sealed class ConversationImages
     {
         return imageRef >= 1 && imageRef <= Images.Count ? Images[imageRef - 1] : null;
     }
+
+    /// <summary>
+    /// The image the model named, however it wrote the ref (<c>image 2</c>, <c>2</c>, <c>#2</c>).
+    /// </summary>
+    public ConversationImage? FindByName(string name)
+    {
+        return int.TryParse(RefPattern().Match(name).Value, out var imageRef)
+            ? FindByRef(imageRef)
+            : null;
+    }
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex RefPattern();
 }

@@ -9,6 +9,7 @@ import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode"
 import { ConversationConfigSheet } from "@/app/(hermes)/hermes/components/conversation-config-sheet";
 import { toImagePart } from "@/app/(hermes)/hermes/components/message-parts";
 import {
+  ANIMATE_IMAGE_TOOL,
   EDIT_IMAGE_TOOL,
   toolSetEnables,
 } from "@/app/(hermes)/hermes/components/tool-set-constants";
@@ -247,24 +248,33 @@ export default function ChatInterfaceView({
   ]);
 
   const [toolSetsState] = useApi(() => hermesApi.getAllToolSets());
-  const canEditImages = toolSetEnables(
-    toolSetsState.data?.find((set) => set.id === toolSetId),
-    EDIT_IMAGE_TOOL,
-  );
+  const activeToolSet = toolSetsState.data?.find((set) => set.id === toolSetId);
+  const canEditImages = toolSetEnables(activeToolSet, EDIT_IMAGE_TOOL);
+  const canAnimateImages = toolSetEnables(activeToolSet, ANIMATE_IMAGE_TOOL);
+  // Either tool works from an attached image.
+  const canAttachImages = canEditImages || canAnimateImages;
 
   const imageActions = useMemo((): ImageActions => {
-    const canAct = canEditImages && !isGenerating && !isCompacting;
+    const canAct = !isGenerating && !isCompacting;
     return {
       loadSource,
-      onEdit: canAct ? setAttachedImage : undefined,
-      onMoreLikeThis: canAct
-        ? (image) => {
-            setAttachedImage(null);
-            void addUserMessage("More like this", toImagePart(image));
-          }
-        : undefined,
+      onEdit: canAct && canEditImages ? setAttachedImage : undefined,
+      onMoreLikeThis:
+        canAct && canEditImages
+          ? (image) => {
+              setAttachedImage(null);
+              void addUserMessage("More like this", toImagePart(image));
+            }
+          : undefined,
+      onAnimate:
+        canAct && canAnimateImages
+          ? (image) => {
+              setAttachedImage(null);
+              void addUserMessage("Animate this", toImagePart(image));
+            }
+          : undefined,
     };
-  }, [canEditImages, isGenerating, isCompacting, addUserMessage]);
+  }, [canEditImages, canAnimateImages, isGenerating, isCompacting, addUserMessage]);
 
   const handleAttachPhoto = async (file: File) => {
     setAttachError(null);
@@ -369,9 +379,9 @@ export default function ChatInterfaceView({
             onUpdateMessage={handleUpdateMessage}
             onCancelEdit={handleCancelEdit}
             onStop={stop}
-            attachment={canEditImages ? attachedImage : null}
+            attachment={canAttachImages ? attachedImage : null}
             onRemoveAttachment={() => setAttachedImage(null)}
-            onAttachPhoto={canEditImages && !isPublicMode ? handleAttachPhoto : undefined}
+            onAttachPhoto={canAttachImages && !isPublicMode ? handleAttachPhoto : undefined}
             isAttachingPhoto={isAttachingPhoto}
             className="flex-1"
           />

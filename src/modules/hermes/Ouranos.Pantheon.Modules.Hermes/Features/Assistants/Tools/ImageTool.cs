@@ -61,6 +61,52 @@ public abstract class ImageTool<TArguments>(
     }
 
     /// <summary>
+    /// The image a tool works from: the one the user attached, else the one the model named, else
+    /// the latest. Null when the chat has none, or when the model named an image the chat does
+    /// not have, which <paramref name="unknownImage"/> then explains.
+    /// </summary>
+    protected static ConversationImage? FindSource(
+        ConversationImages images,
+        string? name,
+        out string? unknownImage
+    )
+    {
+        unknownImage = null;
+        if (images.Attached is not null || string.IsNullOrWhiteSpace(name))
+        {
+            return images.Attached ?? images.Latest;
+        }
+
+        var named = images.FindByName(name);
+        if (named is null)
+        {
+            var known =
+                images.Images.Count == 0
+                    ? "there are no images yet"
+                    : $"use one of {string.Join(", ", images.Images.Select(i => $"image {i.Ref}"))}";
+            unknownImage = $"\"{name}\" is not an image in this chat; {known}.";
+        }
+
+        return named;
+    }
+
+    /// <summary>
+    /// The image's bytes, or null once it has been purged.
+    /// </summary>
+    protected async Task<byte[]?> LoadContentAsync(
+        ConversationImage image,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext
+            .GeneratedImages.AsNoTracking()
+            .Where(i => i.Id == image.Id)
+            .Select(i => i.Content)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Consumes an OuranosMl image stream, then stores and returns the image it produced.
     /// </summary>
     protected async Task<AssistantToolResult> DeliverAsync(

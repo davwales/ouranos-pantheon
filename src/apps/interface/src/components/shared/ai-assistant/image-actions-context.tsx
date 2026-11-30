@@ -10,6 +10,7 @@ export type ImageActions = {
   loadSource?: (image: AssistantChatImagePart) => Promise<AssistantChatImagePart | null>;
   onEdit?: (image: AssistantChatImagePart) => void;
   onMoreLikeThis?: (image: AssistantChatImagePart) => void;
+  onAnimate?: (image: AssistantChatImagePart) => void;
 };
 
 export const ImageActionsContext = createContext<ImageActions>({});

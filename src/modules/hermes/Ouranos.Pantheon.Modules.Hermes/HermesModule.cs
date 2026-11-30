@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.AnimateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources;
@@ -83,6 +84,7 @@ public sealed class HermesModule : IPantheonModule
     {
         builder.Services.AddAssistantTool<HermesChatContext, GenerateImageTool>();
         builder.Services.AddAssistantTool<HermesChatContext, EditImageTool>();
+        builder.Services.AddAssistantTool<HermesChatContext, AnimateImageTool>();
         builder.Services.AddScoped<IHermesToolSource, NativeToolSource>();
         builder.Services.AddScoped<ToolSetResolver>();
     }
