@@ -27,7 +27,8 @@ public sealed class GenerateCompletionHandler
     public const string ToolInstructions = "You can call tools. Never name tools in your reply.";
 
     public const string UploadedPhotoHint =
-        "a photo the user uploaded. You cannot see it; work from what the user says about it.";
+        "a photo the user uploaded. You cannot see it, so never describe it or guess what it shows; "
+        + "pass on only the change the user asks for.";
 
     private readonly ILogger<GenerateCompletionHandler> _logger;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;
@@ -181,7 +182,8 @@ public sealed class GenerateCompletionHandler
     // Earlier tool calls are replayed before the reply that made them so the model can build on
     // what its tools returned; reasoning is not replayed. Images are replayed as their refs, with
     // the prompt of an image the user attached so the model knows what it shows. An uploaded
-    // photo has no prompt and the model cannot see it, so it is told to work from the user's words.
+    // photo has no prompt and the model cannot see it, so it is told not to describe it: a guessed
+    // description in an edit instruction makes the image model redraw the photo to match.
     internal static List<ResponseInputItemDto> BuildInput(
         IEnumerable<CompletionMessageInput> messages,
         ConversationImages images,
