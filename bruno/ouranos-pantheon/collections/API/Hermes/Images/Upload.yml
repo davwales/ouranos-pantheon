@@ -1,0 +1,27 @@
+info:
+  name: Upload
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{BASE_URL}}/api/hermes/images"
+  params:
+    - name: ""
+      value: ""
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "content": "iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAdUlEQVR42u3SMQ0AIAwAQSCdEIYwJgShrTMKEAC5l3D5OuYuutcQAAIECBAgQIAACRAgQIAAAQIESIAAAQIECBAgQAIECBAgQIAAAQIkQIAAAQL0WpF9UXAQIECAAAECBEiAAAECBAgQIEACBAgQIECAAP3eAU3xA4Zk8m7cAAAAAElFTkSuQmCC",
+        "width": 96,
+        "height": 64
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

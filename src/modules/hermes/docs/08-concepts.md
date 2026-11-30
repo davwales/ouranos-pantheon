@@ -44,7 +44,8 @@ history by first appearance (`image 1`, `image 2`, ...): an image a tool call sh
 client sends its id with the replayed call) and an image a user message refers to (its image
 parts). A replayed tool output gains ` It is image N.`, and a user message with an image is
 replayed as `[Attached image N: "<prompt>"]` before its text, so the model can revise the
-prompt. Refs are computed on every turn and never stored, so they stay right after messages
+prompt. An uploaded photo has no prompt and the chat model cannot see images, so its
+attachment line says so and tells the model to work from the user's words. Refs are computed on every turn and never stored, so they stay right after messages
 are edited or deleted; images that no longer exist get no number.
 
 ## 8.3 Tool Calling
@@ -102,6 +103,15 @@ An image can be the whole reply, for example to illustrate a scene the model has
 described. The tool's output tells the model the user already sees the image and not to
 describe it unless asked, and a reply with an image but no text is saved with empty content;
 history replay then sends only its tool call.
+
+**Uploads.** `POST /api/hermes/images` stores a photo the user picked as a `GeneratedImage`
+with an empty prompt and model, which is what marks it as uploaded. From there it is an image
+like any other: the user message that attaches it carries an image part, it gets an image ref,
+the image tools can use it as their source and it follows the same lifetime and access rules.
+The body is JSON (`content` as base64, plus `width` and `height`), like OuranosMl's image
+endpoints. The Interface downscales the photo in the browser first, so it sends the size
+rather than Hermes decoding the image; Hermes checks the file signature (PNG, JPEG or WebP,
+the formats OuranosMl edits) and `ImageGeneration:MaxUploadBytes`.
 
 **Lifetime.** An image is kept only while a message part references it, from an assistant
 reply or a user message that attached it, and unsaved chats have no message rows, so their

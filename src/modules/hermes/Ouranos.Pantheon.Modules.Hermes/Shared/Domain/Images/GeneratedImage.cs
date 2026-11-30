@@ -3,6 +3,9 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
 
+/// <summary>
+/// An image in a chat: one a tool drew, or a photo the user uploaded.
+/// </summary>
 public sealed class GeneratedImage : BaseEntity<Id<GeneratedImage>>
 {
     private GeneratedImage(Id<GeneratedImage> id)
@@ -22,6 +25,9 @@ public sealed class GeneratedImage : BaseEntity<Id<GeneratedImage>>
 
     public int Height { get; private set; }
 
+    /// <summary>
+    /// What the image was drawn from. Empty for an uploaded photo, which is how one is told apart.
+    /// </summary>
     public string Prompt { get; private set; }
 
     public string Model { get; private set; }
@@ -63,6 +69,28 @@ public sealed class GeneratedImage : BaseEntity<Id<GeneratedImage>>
             Model = model,
             Seed = seed,
             SourceImageId = sourceImageId,
+        };
+    }
+
+    public static GeneratedImage CreateUploaded(
+        Id<GeneratedImage> id,
+        byte[] content,
+        string mediaType,
+        int width,
+        int height
+    )
+    {
+        Guard.Against.NullOrEmpty(content);
+        Guard.Against.NullOrWhiteSpace(mediaType);
+        Guard.Against.NegativeOrZero(width);
+        Guard.Against.NegativeOrZero(height);
+
+        return new GeneratedImage(id)
+        {
+            Content = content,
+            MediaType = mediaType,
+            Width = width,
+            Height = height,
         };
     }
 }
