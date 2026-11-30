@@ -47,9 +47,8 @@ which is replayed as `[Attached image img_3fa9c2: "<prompt>"]` before its text s
 knows what it shows. An uploaded photo has no prompt and the chat model cannot see images, so
 its attachment line says so and tells the model not to describe it, only to pass on the
 change the user asks for: a guessed description in an edit instruction makes the image model
-redraw the photo to match. On a turn with an attached image `generate_image` is withheld when
-`edit_image` is on offer, because small models otherwise draw a new image. An output
-stored before tools named their image gains ` It is image img_3fa9c2.` on replay. A ref is
+redraw the photo to match. An output stored before tools named their image gains
+` It is image img_3fa9c2.` on replay. A ref is
 matched without its prefix or case, an unknown one fails with the list of refs and prompts to
 pick from, and images that no longer exist have no ref.
 

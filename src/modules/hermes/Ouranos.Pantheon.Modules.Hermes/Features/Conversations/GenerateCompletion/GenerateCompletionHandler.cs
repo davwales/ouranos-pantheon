@@ -27,8 +27,8 @@ public sealed class GenerateCompletionHandler
     public const string ToolInstructions = "You can call tools. Never name tools in your reply.";
 
     public const string UploadedPhotoHint =
-        "a photo the user uploaded. You cannot see it, so never describe it or guess what it shows; "
-        + "pass on only the change the user asks for.";
+        "a photo the user uploaded. You cannot see it, but your image tools can: never describe it or "
+        + "guess what it shows, and pass on only the change the user asks for.";
 
     private readonly ILogger<GenerateCompletionHandler> _logger;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;

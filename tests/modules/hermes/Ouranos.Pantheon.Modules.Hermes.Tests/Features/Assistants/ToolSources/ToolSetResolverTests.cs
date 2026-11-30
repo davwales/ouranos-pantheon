@@ -1,13 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Scopes;
-using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage;
-using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
-using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
@@ -193,70 +190,6 @@ public sealed class ToolSetResolverTests
 
         // Assert
         checkedContext.ShouldBe(_context);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_WhenAnImageIsAttached_ShouldOfferEditingWithoutGenerating()
-    {
-        // Arrange
-        var toolSetId = await SeedToolSetAsync(
-            null,
-            (GenerateImageTool.ToolName, null),
-            (EditImageTool.ToolName, null)
-        );
-        var resolver = CreateResolver(
-            CreateTool(GenerateImageTool.ToolName),
-            CreateTool(EditImageTool.ToolName)
-        );
-
-        // Act
-        var result = await resolver.ResolveAsync(toolSetId, WithAttachedImage());
-
-        // Assert
-        result.Tools.ShouldHaveSingleItem().Name.ShouldBe(EditImageTool.ToolName);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_WhenAnImageIsAttachedWithoutTheEditTool_ShouldKeepGenerating()
-    {
-        // Arrange
-        var toolSetId = await SeedToolSetAsync(null, (GenerateImageTool.ToolName, null));
-        var resolver = CreateResolver(CreateTool(GenerateImageTool.ToolName));
-
-        // Act
-        var result = await resolver.ResolveAsync(toolSetId, WithAttachedImage());
-
-        // Assert
-        result.Tools.ShouldHaveSingleItem().Name.ShouldBe(GenerateImageTool.ToolName);
-    }
-
-    [Fact]
-    public async Task ResolveAsync_WhenNoImageIsAttached_ShouldOfferGeneratingAndEditing()
-    {
-        // Arrange
-        var toolSetId = await SeedToolSetAsync(
-            null,
-            (GenerateImageTool.ToolName, null),
-            (EditImageTool.ToolName, null)
-        );
-        var resolver = CreateResolver(
-            CreateTool(GenerateImageTool.ToolName),
-            CreateTool(EditImageTool.ToolName)
-        );
-
-        // Act
-        var result = await resolver.ResolveAsync(toolSetId, _context);
-
-        // Assert
-        result
-            .Tools.Select(t => t.Name)
-            .ShouldBe([GenerateImageTool.ToolName, EditImageTool.ToolName], ignoreOrder: true);
-    }
-
-    private static HermesChatContext WithAttachedImage()
-    {
-        var image = new ConversationImage(DatabaseExtensions.CreateId<GeneratedImage>(), "");
-        return new HermesChatContext(null, [], new ConversationImages([image], image, image));
     }
 
     private ToolSetResolver CreateResolver(params IAssistantTool<HermesChatContext>[] tools)

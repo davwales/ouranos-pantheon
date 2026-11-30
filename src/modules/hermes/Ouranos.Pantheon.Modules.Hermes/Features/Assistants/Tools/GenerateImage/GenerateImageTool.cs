@@ -27,7 +27,7 @@ public sealed class GenerateImageTool(
 
     public override string Description => """
         Draw a new image of the current scene or subject from scratch.
-        To change an earlier image or reuse a person or thing from one, use edit_image if you have it; otherwise call again with a full revised prompt.
+        Never use it when the user attaches an image or asks to change, add to or remove from an image: that is edit_image, which keeps the rest of the image. Without edit_image, call again with a full revised prompt.
         The image is shown to the user automatically; never add links or markdown images to your reply.
         """;
 

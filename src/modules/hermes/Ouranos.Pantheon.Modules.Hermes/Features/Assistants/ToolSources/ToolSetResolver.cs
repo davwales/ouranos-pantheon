@@ -1,8 +1,6 @@
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.EditImage;
-using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
@@ -70,13 +68,6 @@ public sealed class ToolSetResolver
                 )
                 .Where(t => t.IsAvailable(context)),
         ];
-
-        // Someone who attaches an image wants that image changed; offered both tools, small
-        // models draw a new one instead.
-        if (context.Images.Attached is not null && tools.Any(t => t.Name == EditImageTool.ToolName))
-        {
-            tools.RemoveAll(t => t.Name == GenerateImageTool.ToolName);
-        }
 
         return new ResolvedToolSet(tools, toolSet.Instructions);
     }
