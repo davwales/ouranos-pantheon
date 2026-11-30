@@ -2,8 +2,10 @@ import { type AssistantChatImagePart } from "@/components/shared/ai-assistant/as
 import AutosizeTextarea from "@/components/shared/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { apiUrl } from "@/lib/api-client";
-import { X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import { ChangeEvent, useEffect, useRef } from "react";
+
+const PHOTO_TYPES = "image/png,image/jpeg,image/webp";
 
 export default function ChatInput({
   inputText,
@@ -16,6 +18,8 @@ export default function ChatInput({
   onStop,
   attachment = null,
   onRemoveAttachment,
+  onAttachPhoto,
+  isAttachingPhoto = false,
   className,
   ...props
 }: React.ComponentProps<"form"> & {
@@ -29,8 +33,12 @@ export default function ChatInput({
   onStop?: () => void;
   attachment?: AssistantChatImagePart | null;
   onRemoveAttachment?: () => void;
+  // Left out when the chat cannot use a photo, which hides the button.
+  onAttachPhoto?: (file: File) => void;
+  isAttachingPhoto?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Picking an image to edit moves straight on to describing the change.
   useEffect(() => {
@@ -51,6 +59,15 @@ export default function ChatInput({
 
   const handleInputChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     return onInputChange(event.target.value);
+  };
+
+  const handlePhotoPicked = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Cleared so picking the same photo again still fires a change.
+    event.target.value = "";
+    if (file) {
+      onAttachPhoto?.(file);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -92,7 +109,7 @@ export default function ChatInput({
               className="size-10 shrink-0 rounded object-cover"
             />
             <span className="min-w-0">
-              <span className="block font-medium">Editing image</span>
+              <span className="block font-medium">Attached image</span>
               <span className="line-clamp-1 text-muted-foreground">{attachment.altText}</span>
             </span>
             <Button
@@ -116,6 +133,29 @@ export default function ChatInput({
           className="min-h-16 max-h-64"
         />
       </div>
+      {onAttachPhoto && !isEditing && (
+        <>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept={PHOTO_TYPES}
+            aria-label="Photo to attach"
+            onChange={handlePhotoPicked}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Attach a photo"
+            disabled={isGenerating || isAttachingPhoto}
+            onClick={() => photoInputRef.current?.click()}
+            className="shrink-0"
+          >
+            <ImagePlus aria-hidden />
+          </Button>
+        </>
+      )}
       {isEditing ? (
         <div>
           <Button

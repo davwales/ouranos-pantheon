@@ -33,6 +33,7 @@ import {
   type UpdateConversationInput,
 } from "@/lib/api/hermes";
 import { toMessageInput, useMessageController } from "@/hooks/use-message-controller";
+import { toUploadImageInput } from "@/lib/photo-upload";
 import { Bookmark, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -93,6 +94,8 @@ export default function ChatInterfaceView({
     null,
   );
   const [attachedImage, setAttachedImage] = useState<AssistantChatImagePart | null>(null);
+  const [isAttachingPhoto, setIsAttachingPhoto] = useState(false);
+  const [attachError, setAttachError] = useState<string | null>(null);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [composedSystemPrompt, setComposedSystemPrompt] = useState<
     string | null
@@ -263,6 +266,29 @@ export default function ChatInterfaceView({
     };
   }, [canEditImages, isGenerating, isCompacting, addUserMessage]);
 
+  const handleAttachPhoto = async (file: File) => {
+    setAttachError(null);
+    setIsAttachingPhoto(true);
+    try {
+      const photo = await toUploadImageInput(file);
+      const { imageId } = await hermesApi.uploadImage(photo);
+      setAttachedImage({
+        kind: "image",
+        id: `upload-${imageId}`,
+        callId: "",
+        imageId,
+        url: hermesImagePath(imageId),
+        width: photo.width,
+        height: photo.height,
+        altText: UPLOADED_PHOTO_ALT_TEXT,
+      });
+    } catch {
+      setAttachError("That photo could not be attached. Try a PNG, JPEG or WebP image.");
+    } finally {
+      setIsAttachingPhoto(false);
+    }
+  };
+
   const handleUpdateMessage = () => {
     if (editingMessageIndex === null || !inputText.trim()) return;
     updateMessageContent(editingMessageIndex, inputText);
@@ -320,9 +346,9 @@ export default function ChatInterfaceView({
           className="mb-2"
         />
       </ImageActionsContext.Provider>
-      {generationError && (
+      {(generationError || attachError) && (
         <p role="alert" className="mx-auto w-full max-w-3xl px-2 text-sm text-destructive">
-          {generationError}
+          {generationError || attachError}
         </p>
       )}
 
@@ -345,6 +371,8 @@ export default function ChatInterfaceView({
             onStop={stop}
             attachment={canEditImages ? attachedImage : null}
             onRemoveAttachment={() => setAttachedImage(null)}
+            onAttachPhoto={canEditImages && !isPublicMode ? handleAttachPhoto : undefined}
+            isAttachingPhoto={isAttachingPhoto}
             className="flex-1"
           />
         </div>
@@ -459,6 +487,8 @@ export default function ChatInterfaceView({
     </div>
   );
 }
+
+const UPLOADED_PHOTO_ALT_TEXT = "Uploaded photo";
 
 async function loadSource(image: AssistantChatImagePart): Promise<AssistantChatImagePart | null> {
   const details = await hermesApi.getImageDetails(image.imageId);

@@ -145,3 +145,9 @@ the tool description asks the model to reuse the prompt with `change: subtle`. W
 OuranosMl keeps the source's aspect ratio, and its random seed makes each variation differ.
 The image dialog shows "Edited from" for an edited image (`GET /api/hermes/images/{id}/details`)
 and can step back through the sources.
+
+**Attach a photo** in the composer works the same way for the user's own picture: the Interface
+redraws it on a canvas (at most 2048 pixels on its longest side, as JPEG, which also drops the
+photo's metadata), uploads it with `POST /api/hermes/images` and attaches the result as the
+same chip. The button shows only while the active tool set enables `edit_image` and public
+mode is off.
