@@ -9,5 +9,6 @@ public sealed record UpdateToolSetInput(
     string? Description = null,
     string? Instructions = null,
     List<UpdateToolSetToolInput>? Tools = null,
-    bool IsPublic = true
+    bool IsPublic = true,
+    ToolLimits? Limits = null
 );

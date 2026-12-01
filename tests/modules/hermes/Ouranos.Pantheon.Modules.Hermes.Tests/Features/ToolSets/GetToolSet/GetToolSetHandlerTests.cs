@@ -50,6 +50,7 @@ public sealed class GetToolSetHandlerTests
         result.Description.ShouldBe("Desc");
         result.Instructions.ShouldBe("Instr");
         result.IsPublic.ShouldBeTrue();
+        result.Limits.ShouldBe(ToolLimits.None);
         result.Tools.ShouldBe([
             new GetToolSetToolResponse(ToolSource.Native, "echo", "Be brief.", true),
             new GetToolSetToolResponse(ToolSource.Native, "search", null, false),

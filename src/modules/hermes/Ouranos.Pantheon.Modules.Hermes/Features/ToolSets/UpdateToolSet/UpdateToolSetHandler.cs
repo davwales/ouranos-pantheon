@@ -76,7 +76,8 @@ public sealed class UpdateToolSetHandler
             command.Description,
             command.Instructions,
             tools,
-            command.IsPublic
+            command.IsPublic,
+            command.Limits
         );
 
         await _dbContext.SaveChangesAsync(cancellationToken);

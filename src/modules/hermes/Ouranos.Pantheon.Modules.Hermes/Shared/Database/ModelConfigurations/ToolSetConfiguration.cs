@@ -14,6 +14,10 @@ public sealed class ToolSetConfiguration : IEntityTypeConfiguration<ToolSet>
         builder.Property(s => s.Id).HasIdConversion();
         builder.Property(s => s.Instructions).HasMaxLength(ToolSet.MaxInstructionsLength);
 
+        // Every limit is optional, so the navigation is marked required to always load the record.
+        builder.OwnsOne(s => s.Limits);
+        builder.Navigation(s => s.Limits).IsRequired();
+
         builder
             .HasMany(s => s.Tools)
             .WithOne()

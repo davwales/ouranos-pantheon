@@ -590,10 +590,11 @@ public sealed class AssistantToolLoopTests
         );
     }
 
-    [Fact]
-    public async Task RunAsync_WhenToolRoundsAreExhausted_ShouldOfferNoToolsInTheLastRound()
+    private List<IReadOnlyList<FunctionToolDto>> CaptureTools(
+        IAsyncEnumerable<ResponseStreamChunk> stream,
+        params IAsyncEnumerable<ResponseStreamChunk>[] laterRounds
+    )
     {
-        // Arrange
         var sentTools = new List<IReadOnlyList<FunctionToolDto>>();
 
         _mlClient
@@ -607,19 +608,72 @@ public sealed class AssistantToolLoopTests
                 Arg.Any<ReasoningEffort?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(
-                CreateStream([Call("call-1", """{"query":"a"}""")]),
-                CreateStream([Call("call-2", """{"query":"b"}""")]),
-                CreateStream([Call("call-3", """{"query":"c"}""")])
-            );
+            .Returns(stream, laterRounds);
+
+        return sentTools;
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheModelWantsToolsAfterTheLastToolRound_ShouldSkipThemReportTheLimitAndForceAnAnswer()
+    {
+        // Arrange
+        var sentTools = CaptureTools(
+            CreateStream([Call("call-1", """{"query":"a"}""")]),
+            CreateStream([Call("call-2", """{"query":"b"}""")]),
+            CreateStream([Call("call-3", """{"query":"c"}""")]),
+            CreateStream([new ResponseStreamChunk("Done.", null, null)])
+        );
 
         // Act
         var events = await RunAsync([new LookupTool()], Prompt with { MaxToolRounds = 2 });
 
         // Assert
-        sentTools.Select(t => t.Count).ShouldBe([1, 1, 0]);
-        events.Count(e => e is AssistantToolEvent).ShouldBe(2);
+        sentTools.Select(t => t.Count).ShouldBe([1, 1, 1, 0]);
+        events
+            .OfType<AssistantToolResultEvent>()
+            .Select(e => e.Status)
+            .ShouldBe([
+                AssistantToolStatus.Completed,
+                AssistantToolStatus.Completed,
+                AssistantToolStatus.Skipped,
+            ]);
+        events[^3]
+            .ShouldBeOfType<AssistantToolResultEvent>()
+            .Output.ShouldBe(AssistantToolLoop<TestContext>.OutOfToolRoundsOutput);
+        events[^2].ShouldBe(new AssistantToolLimitEvent(2));
+        events[^1].ShouldBe(new AssistantContentEvent("Done."));
+    }
 
+    [Fact]
+    public async Task RunAsync_WhenTheModelAnswersAfterTheLastToolRound_ShouldNotReportTheLimit()
+    {
+        // Arrange
+        var sentTools = CaptureTools(
+            CreateStream([Call("call-1", """{"query":"a"}""")]),
+            CreateStream([Call("call-2", """{"query":"b"}""")]),
+            CreateStream([new ResponseStreamChunk("Done.", null, null)])
+        );
+
+        // Act
+        var events = await RunAsync([new LookupTool()], Prompt with { MaxToolRounds = 2 });
+
+        // Assert
+        sentTools.Select(t => t.Count).ShouldBe([1, 1, 1]);
+        events.ShouldNotContain(e => e is AssistantToolLimitEvent);
+        events[^1].ShouldBe(new AssistantContentEvent("Done."));
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheModelStillCallsToolsWithNoneOffered_ShouldYieldErrorEvent()
+    {
+        // Arrange
+        CaptureTools(CreateStream([Call("call-1", """{"query":"a"}""")]));
+
+        // Act
+        var events = await RunAsync([new LookupTool()], Prompt with { MaxToolRounds = 1 });
+
+        // Assert
+        events.Count(e => e is AssistantToolEvent).ShouldBe(2);
         events
             .Last()
             .ShouldBe(

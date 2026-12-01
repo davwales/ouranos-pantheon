@@ -21,6 +21,7 @@ public sealed class MessagePartConfiguration : IEntityTypeConfiguration<MessageP
             .HasValue<ReasoningMessagePart>("reasoning")
             .HasValue<TextMessagePart>("text")
             .HasValue<ToolCallMessagePart>("tool_call")
-            .HasValue<ImageMessagePart>("image");
+            .HasValue<ImageMessagePart>("image")
+            .HasValue<ToolLimitMessagePart>("tool_limit");
     }
 }

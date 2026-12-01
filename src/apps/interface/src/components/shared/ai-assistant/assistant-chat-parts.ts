@@ -70,16 +70,23 @@ export type AssistantChatImagePart = {
   altText: string;
 };
 
+export type AssistantChatToolLimitPart = {
+  kind: "toolLimit";
+  id: string;
+  rounds: number;
+};
+
 export type AssistantChatPart =
   | AssistantChatReasoningPart
   | AssistantChatTextPart
   | AssistantChatToolPart
   | AssistantChatActionPart
-  | AssistantChatImagePart;
+  | AssistantChatImagePart
+  | AssistantChatToolLimitPart;
 
 export type StreamedAssistantEvent = Extract<
   AssistantEvent,
-  { $type: "reasoning" | "content" | "tool" | "toolResult" | "action" | "image" }
+  { $type: "reasoning" | "content" | "tool" | "toolResult" | "toolLimit" | "action" | "image" }
 >;
 
 const TOOL_STATUSES: Record<AssistantToolStatus, AssistantChatToolStatus> = {
@@ -170,6 +177,8 @@ export function applyEvent(
           altText: event.image.altText,
         },
       ];
+    case "toolLimit":
+      return [...closeReasoning(parts, now), { kind: "toolLimit", id, rounds: event.rounds }];
     case "toolResult": {
       const index = findCall(parts, event.callId);
       return parts.map((part, i) => {

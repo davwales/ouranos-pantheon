@@ -24,7 +24,12 @@ http:
             "additionalDescription": "Use it whenever the scene changes noticeably."
           }
         ],
-        "isPublic": true
+        "isPublic": true,
+        "limits": {
+          "maxToolRounds": 6,
+          "maxToolCallsPerRound": null,
+          "maxToolOutputCharacters": null
+        }
       }
   auth: inherit
 

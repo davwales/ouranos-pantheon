@@ -46,6 +46,7 @@ export type AssistantEvent =
       isTruncated: boolean;
       durationMs: number;
     }
+  | { $type: "toolLimit"; rounds: number }
   | { $type: "action"; callId: string; name: string; action: unknown }
   | { $type: "image"; callId: string; image: AssistantImage }
   | {

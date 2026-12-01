@@ -68,7 +68,8 @@ public sealed class CreateToolSetHandler
             command.Description,
             command.Instructions,
             tools,
-            command.IsPublic
+            command.IsPublic,
+            command.Limits
         );
 
         await _dbContext.ToolSets.AddAsync(toolSet, cancellationToken);

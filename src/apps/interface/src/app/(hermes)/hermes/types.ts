@@ -1,4 +1,4 @@
-import { type ToolSource } from "@/lib/api/hermes";
+import { type ToolLimits, type ToolSource } from "@/lib/api/hermes";
 
 export type PersonaFormInput = {
   id?: string;
@@ -53,6 +53,7 @@ export type ToolSetFormInput = {
   instructions: string;
   tools: ToolSetToolFormInput[];
   isPublic: boolean;
+  limits: ToolLimits;
 };
 
 export type ConversationConfig = {

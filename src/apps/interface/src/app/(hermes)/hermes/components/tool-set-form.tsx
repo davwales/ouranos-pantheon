@@ -3,6 +3,8 @@
 import {
   MAX_TOOL_ADDITIONAL_DESCRIPTION_LENGTH,
   MAX_TOOL_SET_INSTRUCTIONS_LENGTH,
+  NO_TOOL_LIMITS,
+  TOOL_LIMIT_FIELDS,
   TOOL_SOURCE_LABELS,
   toolKey,
 } from "@/app/(hermes)/hermes/components/tool-set-constants";
@@ -40,6 +42,7 @@ export function toToolSetFormInput(toolSet: ToolSet): ToolSetFormInput {
     description: toolSet.description ?? "",
     instructions: toolSet.instructions ?? "",
     isPublic: toolSet.isPublic,
+    limits: toolSet.limits,
     tools: toolSet.tools.map((t) => ({
       source: t.source,
       name: t.name,
@@ -56,6 +59,7 @@ export function toSaveToolSetInput(input: ToolSetFormInput): SaveToolSetInput {
     description: optional(input.description),
     instructions: optional(input.instructions),
     isPublic: input.isPublic,
+    limits: input.limits,
     tools: input.tools.map((t) => ({
       source: t.source,
       name: t.name,
@@ -105,6 +109,7 @@ export function ToolSetForm({
         instructions: "",
         tools: [],
         isPublic: true,
+        limits: NO_TOOL_LIMITS,
       },
   );
   const [toolSet, setToolSet] = useState<ToolSetFormInput>(baseline);
@@ -124,6 +129,10 @@ export function ToolSetForm({
   const isValid =
     toolSet.name.trim() !== "" &&
     toolSet.instructions.length <= MAX_TOOL_SET_INSTRUCTIONS_LENGTH &&
+    TOOL_LIMIT_FIELDS.every(({ key, min, max }) => {
+      const value = toolSet.limits[key];
+      return value === null || (value >= min && value <= max);
+    }) &&
     toolSet.tools.every(
       (t) =>
         t.additionalDescription.length <= MAX_TOOL_ADDITIONAL_DESCRIPTION_LENGTH,
@@ -227,6 +236,40 @@ export function ToolSetForm({
           className="h-5 w-5 cursor-pointer"
         />
       </div>
+
+      <Separator className="my-4" />
+
+      <Typography variant="h3">Limits</Typography>
+      <Typography variant="muted">
+        How far a reply may go with this set’s tools. Leave a limit blank for its default.
+      </Typography>
+      {TOOL_LIMIT_FIELDS.map(({ key, label, hint, min, max, fallback }) => (
+        <div key={key} className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div>
+            <Typography variant="h4">{label}</Typography>
+            <Typography variant="muted">
+              {hint} {min.toLocaleString()} to {max.toLocaleString()}.
+            </Typography>
+          </div>
+          <Input
+            type="number"
+            aria-label={label}
+            value={toolSet.limits[key] ?? ""}
+            min={min}
+            max={max}
+            step={1}
+            placeholder={`Default (${fallback.toLocaleString()})`}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              const value = parseInt(e.target.value);
+              setToolSet((prev) => ({
+                ...prev,
+                limits: { ...prev.limits, [key]: isNaN(value) ? null : value },
+              }));
+            }}
+            className="w-full"
+          />
+        </div>
+      ))}
 
       <Separator className="my-4" />
 

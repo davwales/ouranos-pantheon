@@ -1,3 +1,5 @@
+using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
+
 namespace Ouranos.Pantheon.Modules.Hermes.Features.ToolSets.UpdateToolSet.Schemas;
 
 public sealed record UpdateToolSetBody(
@@ -5,5 +7,6 @@ public sealed record UpdateToolSetBody(
     string? Description = null,
     string? Instructions = null,
     List<UpdateToolSetToolInput>? Tools = null,
-    bool IsPublic = true
+    bool IsPublic = true,
+    ToolLimits? Limits = null
 );

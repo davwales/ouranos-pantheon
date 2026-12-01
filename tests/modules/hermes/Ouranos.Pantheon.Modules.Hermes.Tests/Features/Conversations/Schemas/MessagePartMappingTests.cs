@@ -28,6 +28,7 @@ public sealed class MessagePartMappingTests
                 32,
                 "A fox"
             ),
+            new ToolLimitMessagePartDto(3),
         };
 
     [Theory]

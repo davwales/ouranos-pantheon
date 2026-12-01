@@ -77,6 +77,38 @@ public sealed class UpdateToolSetHandlerTests
         (await _dbContext.ToolSetTools.CountAsync()).ShouldBe(2);
     }
 
+    [Theory]
+    [InlineData(8)]
+    [InlineData(null)]
+    public async Task Handle_WhenLimitsChange_ShouldSaveThem(int? maxToolRounds)
+    {
+        // Arrange
+        var toolSet = await SeedToolSet(("echo", null));
+        var limits = new ToolLimits(maxToolRounds);
+
+        // Act
+        await _handler.Handle(
+            new UpdateToolSetInput(toolSet.Id, "Research", Limits: limits),
+            CancellationToken.None
+        );
+        await _handler.Handle(
+            new UpdateToolSetInput(
+                toolSet.Id,
+                "Research",
+                Limits: limits with
+                {
+                    MaxToolCallsPerRound = 2,
+                }
+            ),
+            CancellationToken.None
+        );
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.ToolSets.SingleAsync(s => s.Id == toolSet.Id);
+        saved.Limits.ShouldBe(new ToolLimits(maxToolRounds, 2));
+    }
+
     [Fact]
     public async Task Handle_WhenToolsNull_ShouldRemoveAllTools()
     {

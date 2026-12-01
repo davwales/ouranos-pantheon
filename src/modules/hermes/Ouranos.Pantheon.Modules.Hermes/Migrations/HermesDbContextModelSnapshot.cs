@@ -772,6 +772,19 @@ namespace Ouranos.Pantheon.Hermes.Service.Infra.Postgres.Migrations
                     b.HasDiscriminator().HasValue("tool_call");
                 });
 
+            modelBuilder.Entity("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations.ToolLimitMessagePart", b =>
+                {
+                    b.HasBaseType("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations.MessagePart");
+
+                    b.Property<int>("Rounds")
+                        .HasColumnType("integer")
+                        .HasColumnName("rounds");
+
+                    b.ToTable("message_parts", "hermes");
+
+                    b.HasDiscriminator().HasValue("tool_limit");
+                });
+
             modelBuilder.Entity("ConversationLora", b =>
                 {
                     b.HasOne("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations.Conversation", null)
@@ -879,6 +892,39 @@ namespace Ouranos.Pantheon.Hermes.Service.Infra.Postgres.Migrations
                         .HasForeignKey("DefaultToolSetId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_model_configs_tool_sets_default_tool_set_id");
+                });
+
+            modelBuilder.Entity("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets.ToolSet", b =>
+                {
+                    b.OwnsOne("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets.ToolLimits", "Limits", b1 =>
+                        {
+                            b1.Property<Guid>("ToolSetId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<int?>("MaxToolCallsPerRound")
+                                .HasColumnType("integer")
+                                .HasColumnName("limits_max_tool_calls_per_round");
+
+                            b1.Property<int?>("MaxToolOutputCharacters")
+                                .HasColumnType("integer")
+                                .HasColumnName("limits_max_tool_output_characters");
+
+                            b1.Property<int?>("MaxToolRounds")
+                                .HasColumnType("integer")
+                                .HasColumnName("limits_max_tool_rounds");
+
+                            b1.HasKey("ToolSetId");
+
+                            b1.ToTable("tool_sets", "hermes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ToolSetId")
+                                .HasConstraintName("fk_tool_sets_tool_sets_id");
+                        });
+
+                    b.Navigation("Limits")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets.ToolSetTool", b =>

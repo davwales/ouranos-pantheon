@@ -4,6 +4,7 @@ import { ImageBlock } from "@/components/shared/ai-assistant/blocks/image-block"
 import { PendingBlock } from "@/components/shared/ai-assistant/blocks/pending-block";
 import { ReasoningBlock } from "@/components/shared/ai-assistant/blocks/reasoning-block";
 import { TextBlock } from "@/components/shared/ai-assistant/blocks/text-block";
+import { ToolLimitBlock } from "@/components/shared/ai-assistant/blocks/tool-limit-block";
 import {
   ActivityGroup,
   type ActivityPart,
@@ -82,6 +83,8 @@ export function AssistantTurn({
             );
           case "image":
             return <ImageBlock key={block.id} image={block} />;
+          case "toolLimit":
+            return <ToolLimitBlock key={block.id} rounds={block.rounds} />;
           case "action":
             return (
               <ActionBlock
@@ -117,7 +120,7 @@ function isAwaitingModel(last: AssistantChatPart | undefined): boolean {
   if (last.kind === "tool") {
     return last.status !== "running";
   }
-  if (last.kind === "image") {
+  if (last.kind === "image" || last.kind === "toolLimit") {
     return true;
   }
   return last.kind === "action" && last.output !== undefined;

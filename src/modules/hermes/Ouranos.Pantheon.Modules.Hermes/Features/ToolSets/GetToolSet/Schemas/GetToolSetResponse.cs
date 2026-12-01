@@ -9,5 +9,6 @@ public sealed record GetToolSetResponse(
     string? Description,
     string? Instructions,
     List<GetToolSetToolResponse> Tools,
-    bool IsPublic
+    bool IsPublic,
+    ToolLimits Limits
 );

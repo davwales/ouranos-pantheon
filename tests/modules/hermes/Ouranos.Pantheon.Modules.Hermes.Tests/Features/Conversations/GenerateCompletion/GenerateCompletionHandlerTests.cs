@@ -92,7 +92,8 @@ public sealed class GenerateCompletionHandlerTests
 
     private async Task<Id<ToolSet>> SeedToolSetAsync(
         string? instructions = null,
-        string? additionalDescription = null
+        string? additionalDescription = null,
+        ToolLimits? limits = null
     )
     {
         var toolSetId = DatabaseExtensions.CreateId<ToolSet>();
@@ -109,7 +110,8 @@ public sealed class GenerateCompletionHandlerTests
                     "echo",
                     additionalDescription
                 ),
-            ]
+            ],
+            limits: limits
         );
 
         await using var seedContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
@@ -359,6 +361,42 @@ public sealed class GenerateCompletionHandlerTests
         tool.Description.ShouldBe("Echoes text.");
         _sentInstructions.ShouldEndWith($"\n\n{GenerateCompletionHandler.ToolInstructions}");
         events[0].ShouldBe(new AssistantInstructionsEvent(_sentInstructions));
+    }
+
+    [Fact]
+    public async Task Handle_WhenToolSetLimitsToolRounds_ShouldStopAfterThemAndSaveTheLimit()
+    {
+        // Arrange
+        SetupStream(
+            CreateStream([Call("call-1", """{"text":"a"}""")]),
+            CreateStream([Call("call-2", """{"text":"b"}""")]),
+            CreateStream([Text("Done.")])
+        );
+
+        var conversationId = await SeedConversationAsync();
+        var toolSetId = await SeedToolSetAsync(limits: new ToolLimits(MaxToolRounds: 1));
+        var handler = CreateHandler([new EchoTool()]);
+        var command = CreateCommand(toolSetId) with { ConversationId = conversationId };
+
+        // Act
+        var events = await CollectAsync(handler.Handle(command, CancellationToken.None));
+
+        // Assert
+        events.ShouldContain(new AssistantToolLimitEvent(1));
+
+        await using var dbContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var reply = await dbContext
+            .Messages.Include(m => m.Parts)
+            .SingleAsync(m => m.Role == Role.Assistant);
+        reply
+            .Parts.OrderBy(p => p.SortOrder)
+            .Select(p => p.GetType())
+            .ShouldBe([
+                typeof(ToolCallMessagePart),
+                typeof(ToolCallMessagePart),
+                typeof(ToolLimitMessagePart),
+                typeof(TextMessagePart),
+            ]);
     }
 
     [Fact]
@@ -1019,7 +1057,7 @@ public sealed class GenerateCompletionHandlerTests
     public void ComposeInstructions_WhenToolSetHasNoTools_ShouldReturnTheSystemPrompt()
     {
         // Arrange
-        var toolSet = new ResolvedToolSet([], "Use tools wisely.");
+        var toolSet = new ResolvedToolSet([], "Use tools wisely.", ToolLimits.None);
 
         // Act
         var result = GenerateCompletionHandler.ComposeInstructions("Prompt.", toolSet);
@@ -1037,7 +1075,7 @@ public sealed class GenerateCompletionHandlerTests
     )
     {
         // Arrange
-        var toolSet = new ResolvedToolSet([new EchoTool()], instructions);
+        var toolSet = new ResolvedToolSet([new EchoTool()], instructions, ToolLimits.None);
 
         // Act
         var result = GenerateCompletionHandler.ComposeInstructions("Prompt.", toolSet);
@@ -1050,7 +1088,7 @@ public sealed class GenerateCompletionHandlerTests
     public void ComposeInstructions_WhenToolSetHasToolsAndInstructions_ShouldAppendBoth()
     {
         // Arrange
-        var toolSet = new ResolvedToolSet([new EchoTool()], "Use tools wisely.");
+        var toolSet = new ResolvedToolSet([new EchoTool()], "Use tools wisely.", ToolLimits.None);
 
         // Act
         var result = GenerateCompletionHandler.ComposeInstructions("Prompt.", toolSet);

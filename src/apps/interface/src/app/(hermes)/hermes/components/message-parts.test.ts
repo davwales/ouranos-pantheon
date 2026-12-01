@@ -238,4 +238,16 @@ describe("message parts", () => {
     );
     expect(toMessageParts(chatParts)).toEqual(parts);
   });
+
+  it("toChatParts_WhenAReplyRanOutOfToolRounds_ShouldRoundTripTheLimit", () => {
+    // Arrange
+    const parts: MessagePart[] = [{ $type: "toolLimit", rounds: 3 }];
+
+    // Act
+    const chatParts = toChatParts(parts);
+
+    // Assert
+    expect(chatParts).toEqual([{ kind: "toolLimit", id: "part-0", rounds: 3 }]);
+    expect(toMessageParts(chatParts)).toEqual(parts);
+  });
 });

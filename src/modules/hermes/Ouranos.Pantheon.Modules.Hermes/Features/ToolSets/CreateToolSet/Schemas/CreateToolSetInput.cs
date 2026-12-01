@@ -1,3 +1,5 @@
+using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
+
 namespace Ouranos.Pantheon.Modules.Hermes.Features.ToolSets.CreateToolSet.Schemas;
 
 public sealed record CreateToolSetInput(
@@ -5,5 +7,6 @@ public sealed record CreateToolSetInput(
     string? Description = null,
     string? Instructions = null,
     List<CreateToolSetToolInput>? Tools = null,
-    bool IsPublic = true
+    bool IsPublic = true,
+    ToolLimits? Limits = null
 );

@@ -49,7 +49,8 @@ export type MessagePart =
       isTruncated: boolean;
       durationMs?: number | null;
     }
-  | ImageMessagePart;
+  | ImageMessagePart
+  | { $type: "toolLimit"; rounds: number };
 
 export type ImageMessagePart = {
   $type: "image";
@@ -345,8 +346,16 @@ export type ToolSetSummary = {
   isPublic: boolean;
 };
 
+/** A tool set's overrides of the tool loop's limits; null keeps the default. */
+export type ToolLimits = {
+  maxToolRounds: number | null;
+  maxToolCallsPerRound: number | null;
+  maxToolOutputCharacters: number | null;
+};
+
 export type ToolSet = ToolSetSummary & {
   instructions: string | null;
+  limits: ToolLimits;
 };
 
 export type SaveToolSetInput = {
@@ -355,4 +364,5 @@ export type SaveToolSetInput = {
   instructions?: string | null;
   tools: ToolSetToolInput[];
   isPublic: boolean;
+  limits: ToolLimits;
 };

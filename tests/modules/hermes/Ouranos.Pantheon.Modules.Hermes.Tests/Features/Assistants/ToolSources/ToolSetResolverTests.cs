@@ -122,6 +122,7 @@ public sealed class ToolSetResolverTests
 
         // Assert
         result.Instructions.ShouldBe("Use echo.");
+        result.Limits.ShouldBe(ToolLimits.None);
         var tool = result.Tools.ShouldHaveSingleItem();
         tool.Name.ShouldBe("echo");
         tool.Description.ShouldBe("echo description\n\nBe brief.");
