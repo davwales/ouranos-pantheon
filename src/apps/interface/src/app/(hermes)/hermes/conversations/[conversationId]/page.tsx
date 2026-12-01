@@ -153,6 +153,7 @@ export default function ResumeConversationPage() {
         onToolSetChange={settings.setToolSetId}
         initialMessages={saved.messages}
         initialTokenUsage={saved.tokenUsage}
+        hasActiveRun={!isPublicMode && saved.hasActiveRun}
         // Public mode continues a saved conversation as an unsaved copy: without its id, nothing
         // the visitor does is written back.
         conversationId={isPublicMode ? undefined : savedConversationId}

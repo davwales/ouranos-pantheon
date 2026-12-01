@@ -3,6 +3,7 @@ using Flagsmith;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation.Schemas;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Runs;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
@@ -15,11 +16,13 @@ namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation
 public sealed class GetConversationHandler(
     ILogger<GetConversationHandler> logger,
     HermesDbContext dbContext,
-    IFlagsmithClient flagsmith
+    IFlagsmithClient flagsmith,
+    ConversationRuns runs
 ) : IPantheonHandler<GetConversationInput, GetConversationResponse>
 {
     private readonly HermesDbContext _dbContext = Guard.Against.Null(dbContext);
     private readonly IFlagsmithClient _flagsmith = Guard.Against.Null(flagsmith);
+    private readonly ConversationRuns _runs = Guard.Against.Null(runs);
     private readonly ILogger<GetConversationHandler> _logger = Guard.Against.Null(logger);
 
     public async Task<GetConversationResponse> Handle(
@@ -122,7 +125,8 @@ public sealed class GetConversationHandler(
             ],
             tokenUsage,
             conversation.CreatedAt,
-            conversation.UpdatedAt
+            conversation.UpdatedAt,
+            _runs.Find(conversation.Id) is not null
         );
     }
 }

@@ -16,6 +16,9 @@ sequenceDiagram
 
     UI ->> EP: send conversation (persona, model, traits, LoRA ids, active tool set, messages + earlier tool calls)
     EP ->> H: GenerateCompletionInput
+    opt conversation provided
+        H ->> DB: save the user message at the turn's position
+    end
     H ->> R: active tool set id
     R ->> DB: load tool set and its tools
     R -->> H: available tools (with set guidance) + set instructions
@@ -33,14 +36,54 @@ sequenceDiagram
     end
     L -->> UI: usage event
     opt conversation provided
-        H ->> DB: persist latest user message + reply with its ordered parts
+        H ->> DB: save the reply with its ordered parts
     end
     H -->> UI: done
 ```
 
 The server is stateless with respect to chat history: the client sends the whole
-conversation on every request, and the handler persists only the newest turn. A reply that
-ends without text is reported as an `error` event and nothing is persisted.
+conversation on every request, and the handler persists only the newest turn. It saves the
+user message before the reply starts and the reply when the turn ends, also when the turn
+was stopped or failed, as long as the reply has text or an image. `messageCount` (the chat's
+length, the new user message included) is the turn's position: whatever was saved from there
+on is replaced, so a retried turn takes the place of the one it retries.
+
+### Runs
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Interface (first tab)
+    participant B as Interface (reload or other device)
+    participant EP as Hermes endpoints
+    participant RS as ConversationRuns
+    participant H as GenerateCompletionHandler
+
+    A ->> EP: POST completions/stream (conversationId)
+    EP ->> RS: Start (409 if the conversation is already running)
+    RS ->> H: turn in its own service scope, on the run's stop token
+    H -->> RS: events, buffered
+    RS -->> A: events
+    A --x EP: tab closed or connection lost
+    B ->> EP: GET conversations/{id} (hasActiveRun: true)
+    B ->> EP: GET conversations/{id}/run/stream
+    RS -->> B: every event so far, then the live ones
+    opt stop
+        B ->> EP: POST conversations/{id}/run/stop
+        RS ->> H: cancel
+        H ->> H: save what the reply has so far
+    end
+    RS -->> B: stream ends, run forgotten
+```
+
+A saved conversation's turn is a **run** owned by the conversation, not by the request that
+started it. `ConversationRuns` (a singleton) holds at most one run per conversation, runs the
+handler in a service scope of its own, and buffers every event, so the starting request is
+only the first of any number of readers. A disconnect ends a reader, never the turn; only
+the stop endpoint cancels it. The Interface follows a run when a conversation loads with
+`hasActiveRun`, and after a lost connection it reloads the saved messages and follows the
+run again. An unsaved chat has nothing to come back to, so its turn still lives and dies
+with its request and Stop aborts that request.
 
 ## 6.2 Conversation Compaction
 

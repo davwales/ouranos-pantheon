@@ -44,7 +44,8 @@ public sealed class GetConversationEndpointTests
             [],
             null,
             DateTimeOffset.UtcNow,
-            DateTimeOffset.UtcNow
+            DateTimeOffset.UtcNow,
+            false
         );
 
         _bus.InvokeAsync<GetConversationResponse>(Arg.Any<object>(), Arg.Any<CancellationToken>())

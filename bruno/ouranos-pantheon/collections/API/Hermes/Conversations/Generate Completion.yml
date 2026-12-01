@@ -15,6 +15,7 @@ http:
     data: |-
       {
         "conversationId": null,
+        "messageCount": null,
         "conversation": {
           "model": {
             "modelIdentifier": "{{MODEL_IDENTIFIER}}",

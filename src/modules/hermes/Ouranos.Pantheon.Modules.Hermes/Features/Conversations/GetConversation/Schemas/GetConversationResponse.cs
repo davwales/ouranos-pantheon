@@ -20,5 +20,7 @@ public sealed record GetConversationResponse(
     List<GetConversationMessageResponse> Messages,
     GetConversationTokenUsageResponse? TokenUsage,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt
+    DateTimeOffset UpdatedAt,
+    // A reply is being generated right now; follow it with the run stream.
+    bool HasActiveRun
 );

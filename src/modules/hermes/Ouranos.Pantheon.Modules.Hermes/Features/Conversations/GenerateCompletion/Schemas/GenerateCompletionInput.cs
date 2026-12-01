@@ -5,5 +5,8 @@ namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateComplet
 
 public sealed record GenerateCompletionInput(
     ConversationInput Conversation,
-    Id<Conversation>? ConversationId = null
+    Id<Conversation>? ConversationId = null,
+    // How many messages the chat holds, the new user message included. The turn is saved from
+    // that position on, replacing what a retried turn saved there. Null appends to what is saved.
+    int? MessageCount = null
 );

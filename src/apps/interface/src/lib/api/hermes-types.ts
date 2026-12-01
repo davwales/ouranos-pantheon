@@ -132,6 +132,8 @@ export type ConversationInput = {
 export type GenerateCompletionInput = {
   conversation: ConversationInput;
   conversationId?: string;
+  // How many messages the chat holds, the new user message included; the turn is saved from there.
+  messageCount?: number;
 };
 
 export type FolderSummary = {
@@ -212,6 +214,8 @@ export type SavedConversation = {
   } | null;
   createdAt: string;
   updatedAt: string;
+  // A reply is being generated right now; follow it with streamRun.
+  hasActiveRun: boolean;
 };
 
 export type CompactConversationInput = {

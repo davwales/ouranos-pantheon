@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStreamingMessage } from "@/hooks/use-streaming-message";
-import { streamCompletion, streamCompact } from "@/lib/api/hermes";
+import { ApiError } from "@/lib/api-client";
+import { hermesApi, streamCompletion, streamCompact, streamRun } from "@/lib/api/hermes";
 import {
+  type CompletionChunk,
   type ImageMessagePart,
   type MessageInput,
   type ReasoningEffort,
@@ -25,6 +27,7 @@ import {
 import { generateID } from "@/lib/utils";
 
 const FALLBACK_ERROR = "The response could not be generated. Please try again.";
+const LOST_ERROR = "The connection was lost. Reload the page to pick the reply up again.";
 
 /** A message with a client-side id that stays stable while it streams and when it is edited. */
 export type ChatMessage = MessageInput & { clientId: string };
@@ -63,6 +66,8 @@ export function useMessageController(params: {
   activeTraits: TraitFormInput[];
   activeLoras: LoraFormInput[];
   conversationId?: string;
+  /** A reply was being generated when the saved conversation loaded, so the chat follows it. */
+  hasActiveRun?: boolean;
   onTokenUsageChange?: (usage: TokenUsage | null) => void;
   onSystemPromptChange?: (prompt: string | null) => void;
   onMessagesPersist?: (messages: MessageInput[]) => void;
@@ -92,6 +97,7 @@ export function useMessageController(params: {
     activeTraits,
     activeLoras,
     conversationId,
+    hasActiveRun = false,
     onTokenUsageChange,
     onSystemPromptChange,
     onMessagesPersist,
@@ -109,6 +115,7 @@ export function useMessageController(params: {
   const [streamingParts, setStreamingParts] = useState<AssistantChatPart[] | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const isResumingRef = useRef(false);
 
   const { isStreaming: isCompactionStreaming, startStream } = useStreamingMessage();
   const isGenerating = streamingParts !== null || isCompactionStreaming;
@@ -133,10 +140,12 @@ export function useMessageController(params: {
     [],
   );
 
-  const generateCompletion = useCallback(
-    async (currentMessages: ChatMessage[]) => {
-      if (isGenerating) return;
-
+  // Shows one reply as it streams and keeps it once the stream ends. Returns what broke the
+  // stream, if anything did.
+  const followReply = useCallback(
+    async (
+      open: (signal: AbortSignal) => AsyncGenerator<CompletionChunk>,
+    ): Promise<unknown> => {
       const controller = new AbortController();
       abortRef.current = controller;
       const clientId = generateID();
@@ -146,8 +155,109 @@ export function useMessageController(params: {
 
       let parts: AssistantChatPart[] = [];
       let failure: string | null = null;
+      let broken: unknown = null;
       try {
-        const stream = streamCompletion(
+        for await (const event of open(controller.signal)) {
+          switch (event.$type) {
+            case "instructions":
+              onSystemPromptChange?.(event.instructions);
+              break;
+            case "usage": {
+              const usage = {
+                inputTokens: event.inputTokens,
+                outputTokens: event.outputTokens,
+                totalTokens: event.contextTokens,
+              };
+              setTokenUsage(usage);
+              onTokenUsageChange?.(usage);
+              break;
+            }
+            case "error":
+              failure = event.message;
+              break;
+            case "done":
+            case "action":
+              break;
+            default:
+              parts = applyEvent(parts, event, Date.now(), generateID());
+              setStreamingParts(parts);
+          }
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          broken = error;
+          failure = error instanceof Error && error.message ? error.message : FALLBACK_ERROR;
+        }
+      }
+
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+
+      // A reply with neither text nor an image is dropped so the user can retry from their own
+      // message.
+      const finished = finishParts(parts, Date.now());
+      const content = textOf(finished);
+      const isAnswered = content !== "" || finished.some((part) => part.kind === "image");
+
+      setMessages((prev) => {
+        const updated = prev.slice(0, -1);
+        return isAnswered
+          ? [
+              ...updated,
+              { clientId, role: Role.Assistant, content, parts: toMessageParts(finished) },
+            ]
+          : updated;
+      });
+
+      setGenerationError(failure);
+      setStreamingParts(null);
+      return broken;
+    },
+    [onTokenUsageChange, onSystemPromptChange],
+  );
+
+  // A saved conversation's turn runs on the server whether or not anyone is watching. After a
+  // reload or a lost connection the saved messages are the truth again, and a turn that is
+  // still running is followed from its start.
+  const resume = useCallback(async () => {
+    if (!conversationId || isResumingRef.current) return;
+
+    isResumingRef.current = true;
+    try {
+      while (true) {
+        const saved = await hermesApi.getConversation(conversationId);
+        setMessages(saved.messages.map(toChatMessage));
+        setTokenUsage(saved.tokenUsage ?? null);
+        setGenerationError(null);
+
+        if (!saved.hasActiveRun) return;
+
+        const broken = await followReply((signal) => streamRun(conversationId, signal));
+        if (!broken) return;
+      }
+    } catch {
+      setGenerationError(LOST_ERROR);
+    } finally {
+      isResumingRef.current = false;
+    }
+  }, [conversationId, followReply]);
+
+  const resumeRef = useRef(resume);
+  useEffect(() => {
+    resumeRef.current = resume;
+  });
+
+  useEffect(() => {
+    if (hasActiveRun) void resumeRef.current();
+  }, [hasActiveRun]);
+
+  const generateCompletion = useCallback(
+    async (currentMessages: ChatMessage[]) => {
+      if (isGenerating) return;
+
+      const broken = await followReply((signal) =>
+        streamCompletion(
           {
             conversation: {
               model: {
@@ -178,68 +288,24 @@ export function useMessageController(params: {
               loraIds: activeLoras.flatMap((l) => (l.id ? [l.id] : [])),
               toolSetId,
             },
-            ...(conversationId ? { conversationId } : {}),
+            ...(conversationId
+              ? { conversationId, messageCount: currentMessages.length }
+              : {}),
           },
-          controller.signal,
-        );
+          signal,
+        ),
+      );
 
-        for await (const event of stream) {
-          switch (event.$type) {
-            case "instructions":
-              onSystemPromptChange?.(event.instructions);
-              break;
-            case "usage": {
-              const usage = {
-                inputTokens: event.inputTokens,
-                outputTokens: event.outputTokens,
-                totalTokens: event.contextTokens,
-              };
-              setTokenUsage(usage);
-              onTokenUsageChange?.(usage);
-              break;
-            }
-            case "error":
-              failure = event.message;
-              break;
-            case "done":
-            case "action":
-              break;
-            default:
-              parts = applyEvent(parts, event, Date.now(), generateID());
-              setStreamingParts(parts);
-          }
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          failure = error instanceof Error && error.message ? error.message : FALLBACK_ERROR;
-        }
+      // The server answered with an error when it is an ApiError; anything else is the
+      // connection, and the turn is still running.
+      if (broken && !(broken instanceof ApiError)) {
+        await resume();
       }
-
-      if (abortRef.current === controller) {
-        abortRef.current = null;
-      }
-
-      // A reply with neither text nor an image is dropped so the user can retry from their own
-      // message.
-      const finished = finishParts(parts, Date.now());
-      const content = textOf(finished);
-      const isAnswered = content !== "" || finished.some((part) => part.kind === "image");
-
-      setMessages((prev) => {
-        const updated = prev.slice(0, -1);
-        return isAnswered
-          ? [
-              ...updated,
-              { clientId, role: Role.Assistant, content, parts: toMessageParts(finished) },
-            ]
-          : updated;
-      });
-
-      setGenerationError(failure);
-      setStreamingParts(null);
     },
     [
       isGenerating,
+      followReply,
+      resume,
       getMessagesForLlm,
       model,
       reasoningEffort,
@@ -248,14 +314,18 @@ export function useMessageController(params: {
       activeTraits,
       activeLoras,
       conversationId,
-      onTokenUsageChange,
-      onSystemPromptChange,
     ],
   );
 
+  // A saved conversation's turn is stopped on the server, which ends the stream; aborting would
+  // only stop watching it.
   const stop = useCallback(() => {
-    abortRef.current?.abort();
-  }, []);
+    if (conversationId) {
+      hermesApi.stopRun(conversationId).catch(() => abortRef.current?.abort());
+    } else {
+      abortRef.current?.abort();
+    }
+  }, [conversationId]);
 
   const addUserMessage = useCallback(
     async (content: string, image?: ImageMessagePart) => {

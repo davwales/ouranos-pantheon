@@ -1,0 +1,19 @@
+info:
+  name: Stop Run
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{BASE_URL}}/api/hermes/conversations/{{CONVERSATION_ID}}/run/stop"
+  params:
+    - name: ""
+      value: ""
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

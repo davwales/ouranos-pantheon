@@ -1,8 +1,12 @@
+using System.Runtime.CompilerServices;
 using Ardalis.GuardClauses;
 using Flagsmith;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation.Schemas;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Runs;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
@@ -18,6 +22,7 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
 using Ouranos.Pantheon.Tests.Utils.AutoFixture.IdConfiguration;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
+using Wolverine;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 using HermesTrait = Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Traits.Trait;
 using HermesTraitId = Ouranos.Pantheon.Modules.Shared.Contract.Domain.Id<Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Traits.Trait>;
@@ -33,16 +38,78 @@ public sealed class GetConversationHandlerTests
     >();
     private readonly HermesDbContext _dbContext;
     private readonly IFlagsmithClient _flagsmith = Substitute.For<IFlagsmithClient>();
+    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly ConversationRuns _runs;
 
     public GetConversationHandlerTests()
     {
         _fixture.Customize(new IdCustomization());
         _dbContext = DbContextExtensions.Mock<HermesDbContext>();
-        _handler = new GetConversationHandler(_logger, _dbContext, _flagsmith);
+        _runs = new ConversationRuns(
+            Substitute.For<ILogger<ConversationRuns>>(),
+            new ServiceCollection()
+                .AddSingleton(_bus)
+                .BuildServiceProvider()
+                .GetRequiredService<IServiceScopeFactory>()
+        );
+        _handler = new GetConversationHandler(_logger, _dbContext, _flagsmith, _runs);
 
         var flags = Substitute.For<IFlags>();
         flags.IsFeatureEnabled(HermesFeatureFlags.PublicMode).Returns(Task.FromResult(false));
         _flagsmith.GetEnvironmentFlags().Returns(Task.FromResult(flags));
+    }
+
+    [Fact]
+    public async Task Handle_WhenAReplyIsBeingGenerated_ShouldReportTheActiveRun()
+    {
+        // Arrange
+        var persona = Persona.Create(new Id<Persona>(Guid.NewGuid().ToString()), "Mira", "Kind");
+        var modelConfig = ModelConfig.Create(
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            "Model",
+            "model",
+            "Prompt."
+        );
+        var conversation = Conversation.Create(
+            new Id<Conversation>(Guid.NewGuid().ToString()),
+            persona.Id,
+            modelConfig.Id,
+            [],
+            []
+        );
+        await _dbContext.SeedData(persona);
+        await _dbContext.SeedData(modelConfig);
+        await _dbContext.SeedData(conversation);
+
+        var turn = new GenerateCompletionInput(
+            new ConversationInput(
+                new ModelInput("model", "Prompt."),
+                new PersonaInput("A", "B"),
+                []
+            ),
+            conversation.Id
+        );
+        _bus.InvokeAsync<IAsyncEnumerable<AssistantEvent>>(turn, Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(WaitForStopAsync(call.Arg<CancellationToken>())));
+        var run = _runs.Start(conversation.Id, turn);
+
+        // Act
+        var result = await _handler.Handle(
+            new GetConversationInput(conversation.Id),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.HasActiveRun.ShouldBeTrue();
+        run.Stop();
+    }
+
+    private static async IAsyncEnumerable<AssistantEvent> WaitForStopAsync(
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        yield break;
     }
 
     [Fact]
@@ -84,6 +151,7 @@ public sealed class GetConversationHandlerTests
         result.Id.ShouldBe(conversation.Id);
         result.Name.ShouldBe(conversationName);
         result.IsPublic.ShouldBeTrue();
+        result.HasActiveRun.ShouldBeFalse();
 
         result.Persona.Id.ShouldBe(persona.Id);
         result.Persona.Name.ShouldNotBeNull();

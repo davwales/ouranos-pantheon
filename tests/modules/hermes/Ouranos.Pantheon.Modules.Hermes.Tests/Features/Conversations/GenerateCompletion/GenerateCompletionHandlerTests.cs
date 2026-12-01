@@ -149,6 +149,22 @@ public sealed class GenerateCompletionHandlerTests
         }
     }
 
+    // Yields the chunks, then stops the turn the way the user's stop does.
+    private static async IAsyncEnumerable<ResponseStreamChunk> CancelAfter(
+        CancellationTokenSource stop,
+        params ResponseStreamChunk[] chunks
+    )
+    {
+        foreach (var chunk in chunks)
+        {
+            await Task.Yield();
+            yield return chunk;
+        }
+
+        await stop.CancelAsync();
+        stop.Token.ThrowIfCancellationRequested();
+    }
+
     private static ResponseStreamChunk Text(string text)
     {
         return new ResponseStreamChunk(text, null, null);
@@ -895,7 +911,7 @@ public sealed class GenerateCompletionHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenGenerationFails_ShouldStopWithErrorAndPersistNothing()
+    public async Task Handle_WhenGenerationFails_ShouldStopWithErrorAndKeepOnlyTheUserMessage()
     {
         // Arrange
         var conversationId = await SeedConversationAsync();
@@ -921,7 +937,152 @@ public sealed class GenerateCompletionHandlerTests
         events.ShouldNotContain(e => e is AssistantDoneEvent);
 
         await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
-        (await checkContext.Messages.CountAsync()).ShouldBe(0);
+        var saved = await checkContext.Messages.SingleAsync();
+        saved.Role.ShouldBe(Role.User);
+        saved.Content.ShouldBe("Hello");
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheTurnIsStoppedMidReply_ShouldSaveWhatItProduced()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        using var stop = new CancellationTokenSource();
+
+        SetupStream(CancelAfter(stop, Text("Half an ")));
+
+        var command = new GenerateCompletionInput(
+            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+            conversationId
+        );
+
+        // Act
+        await Should.ThrowAsync<OperationCanceledException>(() =>
+            CollectAsync(_handler.Handle(command, stop.Token))
+        );
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
+        saved
+            .Select(m => (m.Role, m.Content, m.SortOrder))
+            .ShouldBe([(Role.User, "Hello", 0), (Role.Assistant, "Half an ", 1)]);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheTurnIsStoppedBeforeAnAnswer_ShouldKeepOnlyTheUserMessage()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        using var stop = new CancellationTokenSource();
+
+        SetupStream(CancelAfter(stop, Reasoning("Thinking")));
+
+        var command = new GenerateCompletionInput(
+            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+            conversationId
+        );
+
+        // Act
+        await Should.ThrowAsync<OperationCanceledException>(() =>
+            CollectAsync(_handler.Handle(command, stop.Token))
+        );
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        (await checkContext.Messages.SingleAsync()).Role.ShouldBe(Role.User);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheUserMessageIsSaved_ShouldBeThereBeforeTheReplyStarts()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        SetupStream(CreateStream([Text("Hi")]));
+
+        var command = new GenerateCompletionInput(
+            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+            conversationId
+        );
+
+        // Act
+        await using var events = _handler
+            .Handle(command, CancellationToken.None)
+            .GetAsyncEnumerator();
+        await events.MoveNextAsync();
+
+        // Assert
+        events.Current.ShouldBeOfType<AssistantInstructionsEvent>();
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        (await checkContext.Messages.SingleAsync()).Content.ShouldBe("Hello");
+    }
+
+    [Fact]
+    public async Task Handle_WhenATurnIsRetried_ShouldReplaceWhatWasSavedFromItsPosition()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        SetupStream(CreateStream([Text("First")]), CreateStream([Text("Second")]));
+
+        var command = new GenerateCompletionInput(
+            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+            conversationId,
+            MessageCount: 1
+        );
+
+        // Act
+        await CollectAsync(_handler.Handle(command, CancellationToken.None));
+        await CollectAsync(_handler.Handle(command, CancellationToken.None));
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
+        saved
+            .Select(m => (m.Role, m.Content, m.SortOrder))
+            .ShouldBe([(Role.User, "Hello", 0), (Role.Assistant, "Second", 1)]);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheChatEndsWithAReply_ShouldSaveOnlyTheNewReplyAfterIt()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        SetupStream(CreateStream([Text("First")]), CreateStream([Text("Again")]));
+
+        await CollectAsync(
+            _handler.Handle(
+                new GenerateCompletionInput(
+                    CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+                    conversationId,
+                    MessageCount: 1
+                ),
+                CancellationToken.None
+            )
+        );
+
+        var command = new GenerateCompletionInput(
+            CreateConversation(
+                null,
+                new CompletionMessageInput("Hello", Role.User),
+                new CompletionMessageInput("First", Role.Assistant)
+            ),
+            conversationId,
+            MessageCount: 2
+        );
+
+        // Act
+        await CollectAsync(_handler.Handle(command, CancellationToken.None));
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
+        saved
+            .Select(m => (m.Role, m.Content, m.SortOrder))
+            .ShouldBe([
+                (Role.User, "Hello", 0),
+                (Role.Assistant, "First", 1),
+                (Role.Assistant, "Again", 2),
+            ]);
     }
 
     [Fact]
