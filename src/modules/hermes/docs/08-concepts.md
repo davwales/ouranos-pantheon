@@ -90,24 +90,26 @@ total token count is the context the last model round filled, not the sum over t
 The `generate_image` tool asks OuranosMl for one image per call and stores it in
 `generated_images`; the reply references it with an image part (`ImageMessagePart`) placed
 after the tool call. The tool delivers at most one image per reply
-(`IsSingleDeliveryPerReply`), because each generation can take minutes. Every call draws from
-scratch; changing an image keeps the rest of it only through `edit_image`.
+(`IsSingleDeliveryPerReply`), because each generation can take minutes. A call without images
+draws the prompt from scratch.
 
-**Editing.** The `edit_image` tool edits an earlier image by instruction through OuranosMl
-(`POST /images/edits`, without `strength`), which hands the image to an edit model (Flux.2)
+**Editing.** A call with images works from them by instruction through OuranosMl
+(`POST /images/edits`, without `strength`), which hands the images to an edit model (Flux.2)
 next to the prompt. The prompt therefore says only what to change ("add a man beside her"),
 and everything else stays; img2img, used before, could not add or remove things without
 redrawing the rest, and needed a description of the whole image, which an uploaded photo
 does not have. `images` lists the refs to use: first the image to change, then up to
 five more to take people, objects or styles from. An image the user attached is the one to
-change unless the model placed it in the list itself, refs the instruction mentions are
-added to the list, and with no refs at all the latest image is edited. The image model knows
+change unless the model placed it in the list itself, and refs the instruction mentions are
+added to the list. The result keeps the first image's shape; the orientation only applies
+when drawing from scratch, because small models fill it in on every call. The image model knows
 its images only by position, so refs in the instruction are rewritten to `image 1`,
 `image 2`, ... before it is sent and stored. The new image records the image it changed in
 `SourceImageId`, without a foreign key, so the dialog can link to it while it exists.
-`edit_image` is separate from `generate_image` so tool sets can enable either; both deliver at
-most one image per reply each. With an image model that cannot edit by instruction, OuranosMl
-falls back to img2img and the instruction is read as a description, so editing needs Flux.2.
+Drawing and editing are one tool because the same request serves both ("a new photo of the
+dog in this picture" is neither a pure edit nor from scratch), and two tools left the model to
+pick the wrong one. With an image model that cannot edit by instruction, OuranosMl falls back
+to img2img and the instruction is read as a description, so editing needs Flux.2.
 
 **Animating.** The `animate_image` tool turns an image into a short clip with an OuranosMl
 image-to-video model (`POST /images/animations`). Its source is the image the user
@@ -168,7 +170,7 @@ because that is likelier a restarting image server than every LoRA being removed
 the public flag; the form prefills them from the catalogue. Configs are never deleted by the
 sync: reads join the catalogue on the identifier and report `isUnavailable` (no longer listed)
 and `isIncompatible`. The conversation settings list the configs whenever the active tool set
-enables `generate_image` or `edit_image`, with the same badges; an unavailable one can only be
+enables `generate_image`, with the same badges; an unavailable one can only be
 switched off. The active ones are saved with the conversation (`conversation_lora`), and the
 completion request sends their ids.
 

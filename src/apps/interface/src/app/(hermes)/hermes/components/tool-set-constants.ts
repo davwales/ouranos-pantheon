@@ -12,7 +12,6 @@ export function toolKey(tool: { source: ToolSource; name: string }): string {
 }
 
 export const GENERATE_IMAGE_TOOL = "generate_image";
-export const EDIT_IMAGE_TOOL = "edit_image";
 export const ANIMATE_IMAGE_TOOL = "animate_image";
 
 export function toolSetEnables(

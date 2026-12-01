@@ -28,7 +28,7 @@ public sealed class GenerateCompletionHandler
 
     public const string UploadedPhotoHint =
         "a photo the user uploaded. You cannot see it, but your image tools can: never describe it or "
-        + "guess what it shows, and pass on only the change the user asks for.";
+        + "guess what it shows, and pass on only what the user asks for.";
 
     private readonly ILogger<GenerateCompletionHandler> _logger;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;

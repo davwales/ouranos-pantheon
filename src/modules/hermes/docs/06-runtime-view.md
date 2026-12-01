@@ -122,7 +122,7 @@ sequenceDiagram
     autonumber
     participant UI as Interface
     participant H as GenerateCompletionHandler
-    participant T as EditImageTool
+    participant T as GenerateImageTool
     participant ML as OuranosMl (/images/edits)
     participant DB as Postgres (schema hermes)
 
@@ -131,7 +131,7 @@ sequenceDiagram
     H ->> DB: load prompts of the referenced images
     H ->> H: replay image refs (img_3fa9c2) and the attached prompt
     H ->> T: invoke (prompt, images?)
-    T ->> T: images = attached image, named and mentioned refs, else latest image
+    T ->> T: images = attached image, listed and mentioned refs
     T ->> DB: load the images
     T ->> ML: POST /images/edits (image, reference images, trigger phrases + instruction, loras, no size)
     ML -->> T: completed (base64 image), done
@@ -141,13 +141,14 @@ sequenceDiagram
 
 **Edit** attaches the image to the composer as a removable chip; the user then describes the
 change. **More like this** sends "More like this" with the image attached straight away, and
-the tool description asks the model to reuse the prompt with `change: subtle`. Without `size`,
-OuranosMl keeps the source's aspect ratio, and its random seed makes each variation differ.
+the tool description gives the model the instruction to use for it. Without `size`, OuranosMl
+keeps the source's aspect ratio, and its random seed makes each variation differ. With no images at all the same tool draws from scratch
+(`POST /images/generations`, above).
 The image dialog shows "Edited from" for an edited image (`GET /api/hermes/images/{id}/details`)
 and can step back through the sources.
 
 **Attach a photo** in the composer works the same way for the user's own picture: the Interface
 redraws it on a canvas (at most 2048 pixels on its longest side, as JPEG, which also drops the
 photo's metadata), uploads it with `POST /api/hermes/images` and attaches the result as the
-same chip. The button shows only while the active tool set enables `edit_image` or `animate_image` and
+same chip. The button shows only while the active tool set enables `generate_image` or `animate_image` and
 public mode is off. **Animate** on an image sends "Animate this" with the image attached.

@@ -8,6 +8,8 @@ using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
+using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
+using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Requests;
@@ -411,7 +413,7 @@ public sealed class GenerateImageToolTests
     }
 
     [Fact]
-    public void ParametersSchema_ShouldDescribeThePrompt()
+    public void ParametersSchema_ShouldAskForAPromptAndImageIds()
     {
         // Arrange
         var tool = CreateTool();
@@ -420,12 +422,18 @@ public sealed class GenerateImageToolTests
         using var schema = JsonDocument.Parse(tool.ParametersSchema.ToString());
 
         // Assert
-        schema
-            .RootElement.GetProperty("properties")
+        var properties = schema.RootElement.GetProperty("properties");
+        properties
             .GetProperty("prompt")
             .GetProperty("description")
             .GetString()
-            .ShouldStartWith("A detailed visual description");
+            .ShouldContain("only what to change");
+        properties
+            .GetProperty("images")
+            .GetProperty("items")
+            .GetProperty("type")
+            .GetString()
+            .ShouldBe("string");
     }
 
     [Fact]
@@ -454,5 +462,363 @@ public sealed class GenerateImageToolTests
                 Arg.Is<GenerateImageRequest>(r => r.Prompt == "pixel art of a fox"),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    private static Id<GeneratedImage> IdFor(int number)
+    {
+        return new Id<GeneratedImage>(
+            $"{number}{number}{number}{number}{number}{number}00-0000-4000-8000-000000000000"
+        );
+    }
+
+    private async Task<ConversationImage> SaveImageAsync(int number, byte[] content)
+    {
+        var image = GeneratedImage.Create(
+            IdFor(number),
+            content,
+            "image/png",
+            64,
+            64,
+            $"Prompt {number}",
+            "flux"
+        );
+        await using var dbContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        await dbContext.GeneratedImages.AddAsync(image);
+        await dbContext.SaveChangesAsync();
+        return new ConversationImage(image.Id, image.Prompt);
+    }
+
+    private static HermesChatContext ContextWith(
+        IReadOnlyList<ConversationImage> images,
+        ConversationImage? attached = null,
+        IReadOnlyList<ImageLora>? loras = null
+    )
+    {
+        return new HermesChatContext(
+            null,
+            loras ?? [],
+            new ConversationImages(images, attached, images.Count > 0 ? images[^1] : null)
+        );
+    }
+
+    private void SetupEditStream(params ImageGenerationEventDto[] events)
+    {
+        _mlClient
+            .StreamImageEditAsync(Arg.Any<EditImageRequest>(), Arg.Any<CancellationToken>())
+            .Returns(_ => ToAsync(events));
+    }
+
+    private EditImageRequest ReceivedEditRequest()
+    {
+        var call = _mlClient
+            .ReceivedCalls()
+            .Single(c => c.GetMethodInfo().Name == nameof(_mlClient.StreamImageEditAsync));
+        return (EditImageRequest)call.GetArguments()[0]!;
+    }
+
+    private void ShouldHaveDrawnFromScratch()
+    {
+        _mlClient
+            .ReceivedCalls()
+            .ShouldHaveSingleItem()
+            .GetMethodInfo()
+            .Name.ShouldBe(nameof(_mlClient.StreamImageGenerationAsync));
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenAnImageIsListed_ShouldEditItAndSaveTheResultWithItsSource()
+    {
+        // Arrange
+        var source = await SaveImageAsync(1, [9, 9]);
+        SetupEditStream(
+            new ImageGenerationCompletedDto([1, 2, 3], "image/png", 832, 1216, 7),
+            new ImageGenerationDoneDto("flux")
+        );
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([source]),
+            """{"prompt":" Make it night ","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        result.IsError.ShouldBeFalse();
+        var image = result.Image.ShouldNotBeNull();
+        result.Output.ShouldBe(
+            $"Edited image img_111111 into image img_{image.Id.Replace("-", "")[..6]}. {GenerateImageTool.ShownOutput}"
+        );
+        image.AltText.ShouldBe("Make it night");
+        image.Width.ShouldBe(832);
+
+        await using var dbContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var saved = dbContext.GeneratedImages.Single(i => i.Id != source.Id);
+        saved.Id.Value.ShouldBe(image.Id);
+        saved.SourceImageId.ShouldBe(source.Id);
+        saved.Prompt.ShouldBe("Make it night");
+        saved.Seed.ShouldBe(7);
+
+        var request = ReceivedEditRequest();
+        request.Prompt.ShouldBe("Make it night");
+        request.Image.ShouldBe(new byte[] { 9, 9 });
+        request.ReferenceImages.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("img_111111")]
+    [InlineData("111111")]
+    [InlineData("image IMG_111111")]
+    public async Task InvokeAsync_WhenAnImageIsListedLoosely_ShouldEditIt(string imageRef)
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second]),
+            $$"""{"prompt":"A fox","images":["{{imageRef}}"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        ReceivedEditRequest().Image.ShouldBe(new byte[] { 1 });
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheUserAttachedAnImage_ShouldEditItWithoutItBeingListed()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second], attached: first),
+            """{"prompt":"The dog surfing a big wave"}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheUserAttachedAnImageTheModelLeftOut_ShouldEditItWithTheListedAsReference()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second], attached: first),
+            """{"prompt":"A fox","images":["img_222222"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldBe([new byte[] { 2 }]);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheModelPlacedTheAttachedImage_ShouldKeepItsOrder()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first, second], attached: first),
+            """{"prompt":"Add the fox","images":["img_222222","img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Image.ShouldBe(new byte[] { 2 });
+        request.ReferenceImages.ShouldBe([new byte[] { 1 }]);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenThePromptNamesImages_ShouldSendThemAndNameThemByPosition()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        var third = await SaveImageAsync(3, [3]);
+        SetupEditStream(
+            new ImageGenerationCompletedDto([7], "image/png", 64, 64, 1),
+            new ImageGenerationDoneDto("flux")
+        );
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([first, second, third]),
+            """{"prompt":"Put the owl from img_333333 next to the fox in IMG_111111","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Prompt.ShouldBe("Put the owl from image 2 next to the fox in image 1");
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldBe([new byte[] { 3 }]);
+        result.Image.ShouldNotBeNull().AltText.ShouldBe(request.Prompt);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenMoreImagesAreListedThanTheModelTakes_ShouldSendTheFirst()
+    {
+        // Arrange
+        var images = new List<ConversationImage>();
+        for (var number = 1; number <= GenerateImageTool.MaxImages + 1; number++)
+        {
+            images.Add(await SaveImageAsync(number, [(byte)number]));
+        }
+
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith(images),
+            JsonSerializer.Serialize(new { prompt = "A fox", images = images.Select(i => i.Ref) }),
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Image.ShouldBe(new byte[] { 1 });
+        request.ReferenceImages.ShouldNotBeNull().Count.ShouldBe(GenerateImageTool.MaxImages - 1);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenNoImageIsListedInAChatWithImages_ShouldDrawFromScratch()
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first]),
+            """{"prompt":"A castle"}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        ShouldHaveDrawnFromScratch();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("None")]
+    [InlineData("null")]
+    public async Task InvokeAsync_WhenImagesAreLeftOutInWords_ShouldDrawFromScratch(
+        string? imageRef
+    )
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([first]),
+            JsonSerializer.Serialize(new { prompt = "A castle", images = new[] { imageRef } }),
+            CancellationToken.None
+        );
+
+        // Assert
+        ShouldHaveDrawnFromScratch();
+    }
+
+    [Theory]
+    [InlineData("img_333333")]
+    [InlineData("image 1")]
+    [InlineData("the fox")]
+    public async Task InvokeAsync_WhenAListedImageIsUnknown_ShouldFailListingTheImages(
+        string imageRef
+    )
+    {
+        // Arrange
+        var first = await SaveImageAsync(1, [1]);
+        var second = await SaveImageAsync(2, [2]);
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([first, second]),
+            $$"""{"prompt":"A fox","images":["{{imageRef}}"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.Output.ShouldStartWith("No image generated: ");
+        result.Output.ShouldContain(
+            "use one of img_111111 (\"Prompt 1\"), img_222222 (\"Prompt 2\")"
+        );
+        _mlClient.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenAListedImageWasPurged_ShouldFail()
+    {
+        // Arrange
+        var purged = new ConversationImage(IdFor(1), "A fox");
+        var tool = CreateTool();
+
+        // Act
+        var result = await tool.InvokeAsync(
+            ContextWith([purged]),
+            """{"prompt":"A fox","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        result.IsError.ShouldBeTrue();
+        result.Output.ShouldBe("No image generated: image img_111111 is no longer available.");
+        _mlClient.ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenLorasAreActiveAndAnImageIsListed_ShouldSendThemAndPrependTheirTriggerPhrases()
+    {
+        // Arrange
+        var source = await SaveImageAsync(1, [1]);
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool();
+
+        // Act
+        await tool.InvokeAsync(
+            ContextWith([source], loras: [new ImageLora("pixel-art", 0.8f, "pixel art")]),
+            """{"prompt":"A fox","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        var request = ReceivedEditRequest();
+        request.Prompt.ShouldBe("pixel art, A fox");
+        request.Loras.ShouldBe([new ImageLoraRequest("pixel-art", 0.8f)]);
     }
 }

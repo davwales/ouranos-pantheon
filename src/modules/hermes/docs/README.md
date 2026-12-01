@@ -90,8 +90,8 @@ compatibility is judged against it), `UnsavedRetention` (default
 24 hours), `MaxPromptLength` (default 1000), `MaxUploadBytes` (default 10 MB, the largest
 photo `POST /api/hermes/images` accepts) and `SquareSize`, `PortraitSize` and
 `LandscapeSize` (`Width`/`Height` per orientation; defaults 1024x1024, 832x1216 and
-1216x832, which suit SDXL- and Flux-class models). `edit_image` needs a model that edits by
-instruction (Flux.2). `Animation` configures `animate_image`: `Model` (an OuranosMl
+1216x832, which suit SDXL- and Flux-class models). Editing with `generate_image` needs a model
+that edits by instruction (Flux.2). `Animation` configures `animate_image`: `Model` (an OuranosMl
 image-to-video model; the tool is unavailable while it is unset) and `Frames` (default 49;
 null uses the model's default).
 
