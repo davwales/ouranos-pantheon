@@ -17,7 +17,15 @@ public sealed class GetToolSetEndpointTests
         // Arrange
         var ct = CancellationToken.None;
         var toolSetId = DatabaseExtensions.CreateId<ToolSet>();
-        var expected = new GetToolSetResponse(toolSetId, "Research", null, null, [], true);
+        var expected = new GetToolSetResponse(
+            toolSetId,
+            "Research",
+            null,
+            null,
+            [],
+            true,
+            ToolLimits.None
+        );
 
         _bus.InvokeAsync<GetToolSetResponse>(Arg.Any<object>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(expected));

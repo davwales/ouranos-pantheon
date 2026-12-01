@@ -48,6 +48,8 @@ export function toChatParts(parts: MessagePart[]): AssistantChatPart[] {
           height: part.height,
           altText: part.altText,
         };
+      case "toolLimit":
+        return { kind: "toolLimit", id, rounds: part.rounds };
     }
   });
 }
@@ -82,6 +84,8 @@ export function toMessageParts(parts: AssistantChatPart[]): MessagePart[] {
             altText: part.altText,
           },
         ];
+      case "toolLimit":
+        return [{ $type: "toolLimit", rounds: part.rounds }];
       case "action":
         return [];
     }

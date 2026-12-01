@@ -26,6 +26,9 @@ public sealed class AssistantToolLoop<TContext>(
     public const string TooManyToolCallsOutput =
         "Skipped: too many tool calls at once; answer with what you have.";
 
+    public const string OutOfToolRoundsOutput =
+        "Skipped: this reply is out of tool calls, so this was not done. Tell the user what is left to do.";
+
     public const string RepeatedCallOutput =
         "Skipped: this reply already has this tool's result; answer the user now.";
 
@@ -67,7 +70,11 @@ public sealed class AssistantToolLoop<TContext>(
 
         for (var round = 0; ; round++)
         {
-            List<FunctionToolDto> offered = round < prompt.MaxToolRounds ? definitions : [];
+            // The round after the last tool round still offers the tools, which tells a finished
+            // reply from one that wants more: its calls are skipped, and the round after that
+            // offers none, so the model has to answer.
+            var isOutOfRounds = round == prompt.MaxToolRounds;
+            List<FunctionToolDto> offered = round <= prompt.MaxToolRounds ? definitions : [];
             var calls = new List<FunctionCallDto>();
 
             await using var stream = _mlClient
@@ -137,7 +144,17 @@ public sealed class AssistantToolLoop<TContext>(
                 AssistantToolStatus status;
                 long durationMs = 0;
 
-                if (executed >= prompt.MaxToolCallsPerRound)
+                if (isOutOfRounds)
+                {
+                    _logger.LogWarning(
+                        "Assistant skipped tool '{name}': the reply used its {max} tool rounds.",
+                        call.Name,
+                        prompt.MaxToolRounds
+                    );
+                    result = new AssistantToolResult(OutOfToolRoundsOutput);
+                    status = AssistantToolStatus.Skipped;
+                }
+                else if (executed >= prompt.MaxToolCallsPerRound)
                 {
                     _logger.LogWarning(
                         "Assistant skipped tool '{name}': more than {max} calls in one round.",
@@ -206,6 +223,11 @@ public sealed class AssistantToolLoop<TContext>(
                 {
                     yield return new AssistantImageEvent(call.CallId, result.Image);
                 }
+            }
+
+            if (isOutOfRounds)
+            {
+                yield return new AssistantToolLimitEvent(prompt.MaxToolRounds);
             }
         }
 

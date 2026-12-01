@@ -83,6 +83,22 @@ public sealed class MessagePartsBuilderTests
     }
 
     [Fact]
+    public void Build_WhenToolRoundsRunOut_ShouldKeepTheLimitInPlace()
+    {
+        // Arrange
+        var builder = new MessagePartsBuilder();
+
+        // Act
+        builder.Apply(new AssistantToolLimitEvent(3));
+        builder.Apply(new AssistantContentEvent("Done."));
+        var parts = builder.Build();
+
+        // Assert
+        parts[0].ShouldBeOfType<ToolLimitMessagePart>().Rounds.ShouldBe(3);
+        parts[1].ShouldBeOfType<TextMessagePart>().Content.ShouldBe("Done.");
+    }
+
+    [Fact]
     public void Build_WhenAToolDeliversAnImage_ShouldPlaceTheImageAfterTheCall()
     {
         // Arrange

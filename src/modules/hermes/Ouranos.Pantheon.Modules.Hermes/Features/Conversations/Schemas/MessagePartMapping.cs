@@ -34,6 +34,10 @@ public static class MessagePartMapping
                 image.Height,
                 image.AltText
             ),
+            ToolLimitMessagePartDto limit => ToolLimitMessagePart.Create(
+                DatabaseExtensions.CreateId<MessagePart>(),
+                limit.Rounds
+            ),
             _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
         };
     }
@@ -59,6 +63,7 @@ public static class MessagePartMapping
                 image.Height,
                 image.AltText
             ),
+            ToolLimitMessagePart limit => new ToolLimitMessagePartDto(limit.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
         };
     }

@@ -1,4 +1,5 @@
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 
@@ -24,6 +25,51 @@ public sealed class ToolSetTests
         toolSet.Instructions.ShouldBe("Instr");
         toolSet.IsPublic.ShouldBeFalse();
         toolSet.Tools.ShouldBe(tools);
+    }
+
+    [Fact]
+    public void Create_WhenLimitsAreGiven_ShouldKeepThem()
+    {
+        // Arrange
+        var limits = new ToolLimits(MaxToolRounds: 8);
+
+        // Act
+        var toolSet = ToolSet.Create(_id, "Research", null, null, [], limits: limits);
+
+        // Assert
+        toolSet.Limits.ShouldBe(limits);
+    }
+
+    [Fact]
+    public void Create_WhenLimitsAreOmitted_ShouldKeepTheDefaults()
+    {
+        // Act
+        var toolSet = ToolSet.Create(_id, "Research", null, null, []);
+
+        // Assert
+        toolSet.Limits.ShouldBe(ToolLimits.None);
+    }
+
+    [Fact]
+    public void Create_WhenALimitIsOutOfRange_ShouldThrowBadRequestException()
+    {
+        // Act & Assert
+        Should.Throw<BadRequestException>(() =>
+            ToolSet.Create(_id, "Research", null, null, [], limits: new ToolLimits(0))
+        );
+    }
+
+    [Fact]
+    public void Update_WhenLimitsChange_ShouldReplaceThem()
+    {
+        // Arrange
+        var toolSet = ToolSet.Create(_id, "Research", null, null, [], limits: new ToolLimits(8));
+
+        // Act
+        toolSet.Update("Research", null, null, [], limits: new ToolLimits(null, 2));
+
+        // Assert
+        toolSet.Limits.ShouldBe(new ToolLimits(null, 2));
     }
 
     [Fact]

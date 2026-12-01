@@ -50,6 +50,9 @@ internal sealed class MessagePartsBuilder
             case AssistantImageEvent image:
                 _drafts.Add(new Draft(DraftKind.Image) { Image = image.Image });
                 break;
+            case AssistantToolLimitEvent limit:
+                _drafts.Add(new Draft(DraftKind.ToolLimit) { Rounds = limit.Rounds });
+                break;
         }
     }
 
@@ -96,6 +99,7 @@ internal sealed class MessagePartsBuilder
                 image.Height,
                 image.AltText
             ),
+            DraftKind.ToolLimit => ToolLimitMessagePart.Create(id, draft.Rounds),
             _ => throw new ArgumentOutOfRangeException(nameof(draft), draft.Kind, null),
         };
     }
@@ -106,6 +110,7 @@ internal sealed class MessagePartsBuilder
         Text,
         ToolCall,
         Image,
+        ToolLimit,
     }
 
     private sealed class Draft(DraftKind kind)
@@ -129,5 +134,7 @@ internal sealed class MessagePartsBuilder
         public long? DurationMs { get; set; }
 
         public AssistantImage? Image { get; init; }
+
+        public int Rounds { get; init; }
     }
 }

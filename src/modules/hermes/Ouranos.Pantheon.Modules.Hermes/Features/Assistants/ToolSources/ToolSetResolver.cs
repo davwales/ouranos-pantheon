@@ -69,6 +69,6 @@ public sealed class ToolSetResolver
                 .Where(t => t.IsAvailable(context)),
         ];
 
-        return new ResolvedToolSet(tools, toolSet.Instructions);
+        return new ResolvedToolSet(tools, toolSet.Instructions, toolSet.Limits);
     }
 }

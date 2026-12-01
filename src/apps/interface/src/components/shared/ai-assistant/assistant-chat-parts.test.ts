@@ -197,4 +197,16 @@ describe("assistant chat parts", () => {
     });
     expect(textOf(parts)).toBe("Here it is.");
   });
+
+  it("applyEvent_WhenToolRoundsRunOut_ShouldAddALimitPart", () => {
+    // Act
+    const parts = run(
+      { $type: "reasoning", content: "One more." },
+      { $type: "toolLimit", rounds: 3 },
+    );
+
+    // Assert
+    expect(parts[0]).toEqual(expect.objectContaining({ kind: "reasoning", endedAt: 100 }));
+    expect(parts[1]).toEqual({ kind: "toolLimit", id: "p1", rounds: 3 });
+  });
 });

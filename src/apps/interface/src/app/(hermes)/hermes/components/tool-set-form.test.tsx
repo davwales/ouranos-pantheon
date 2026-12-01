@@ -2,6 +2,7 @@ import {
   ToolSetForm,
   toSaveToolSetInput,
 } from "@/app/(hermes)/hermes/components/tool-set-form";
+import { NO_TOOL_LIMITS } from "@/app/(hermes)/hermes/components/tool-set-constants";
 import { type ToolSetFormInput } from "@/app/(hermes)/hermes/types";
 import { type AvailableTool } from "@/lib/api/hermes";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -18,6 +19,7 @@ const roleplay: ToolSetFormInput = {
   description: "",
   instructions: "",
   isPublic: true,
+  limits: NO_TOOL_LIMITS,
   tools: [
     {
       source: "Native",
@@ -119,6 +121,57 @@ describe("ToolSetForm", () => {
     ).toBe(true);
   });
 
+  it("WhenALimitIsSet_ShouldSaveItAndLeaveTheOthersAtTheirDefaults", () => {
+    // Arrange
+    const onSave = vi.fn();
+    render(
+      <ToolSetForm availableTools={[generateImage]} initial={roleplay} onSave={onSave} />,
+    );
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Tool rounds"), { target: { value: "8" } });
+    save();
+
+    // Assert
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ limits: { ...NO_TOOL_LIMITS, maxToolRounds: 8 } }),
+    );
+  });
+
+  it("WhenALimitIsCleared_ShouldSaveItAsTheDefault", () => {
+    // Arrange
+    const onSave = vi.fn();
+    render(
+      <ToolSetForm
+        availableTools={[generateImage]}
+        initial={{ ...roleplay, limits: { ...NO_TOOL_LIMITS, maxToolRounds: 8 } }}
+        onSave={onSave}
+      />,
+    );
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Tool rounds"), { target: { value: "" } });
+    save();
+
+    // Assert
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ limits: NO_TOOL_LIMITS }));
+  });
+
+  it("WhenALimitIsOutOfRange_ShouldDisableSave", () => {
+    // Arrange
+    render(
+      <ToolSetForm availableTools={[generateImage]} initial={roleplay} onSave={vi.fn()} />,
+    );
+
+    // Act
+    fireEvent.change(screen.getByLabelText("Tool rounds"), { target: { value: "21" } });
+
+    // Assert
+    expect(
+      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it("WhenNameIsBlank_ShouldDisableSave", () => {
     // Act
     render(<ToolSetForm availableTools={[generateImage]} onSave={vi.fn()} />);
@@ -139,6 +192,7 @@ describe("toSaveToolSetInput", () => {
       description: " ",
       instructions: "",
       isPublic: false,
+      limits: NO_TOOL_LIMITS,
       tools: [
         { source: "Native", name: "generate_image", additionalDescription: " " },
       ],
@@ -153,6 +207,7 @@ describe("toSaveToolSetInput", () => {
       description: null,
       instructions: null,
       isPublic: false,
+      limits: NO_TOOL_LIMITS,
       tools: [
         { source: "Native", name: "generate_image", additionalDescription: null },
       ],

@@ -69,6 +69,22 @@ public sealed class CreateToolSetHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenLimitsAreGiven_ShouldSaveThem()
+    {
+        // Arrange
+        var limits = new ToolLimits(8, null, 6000);
+        var command = new CreateToolSetInput("Research", Limits: limits);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        _dbContext.ChangeTracker.Clear();
+        var saved = await _dbContext.ToolSets.SingleAsync(s => s.Id == result.ToolSetId);
+        saved.Limits.ShouldBe(limits);
+    }
+
+    [Fact]
     public async Task Handle_WhenToolsNull_ShouldCreateEmptyToolSet()
     {
         // Arrange

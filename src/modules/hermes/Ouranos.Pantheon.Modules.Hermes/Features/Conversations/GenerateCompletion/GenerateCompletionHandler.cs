@@ -97,7 +97,12 @@ public sealed class GenerateCompletionHandler
             systemPrompt,
             model.Temperature,
             model.MaxTokens ?? ModelDefaults.MaxTokens,
-            command.Conversation.ReasoningEffort
+            command.Conversation.ReasoningEffort,
+            MaxToolRounds: toolSet.Limits.MaxToolRounds ?? ModelDefaults.MaxToolRounds,
+            MaxToolCallsPerRound: toolSet.Limits.MaxToolCallsPerRound
+                ?? ModelDefaults.MaxToolCallsPerRound,
+            MaxToolOutputCharacters: toolSet.Limits.MaxToolOutputCharacters
+                ?? ModelDefaults.MaxToolOutputCharacters
         );
 
         var reply = new MessagePartsBuilder();

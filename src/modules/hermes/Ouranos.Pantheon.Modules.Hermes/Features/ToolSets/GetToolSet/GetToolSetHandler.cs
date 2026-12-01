@@ -79,7 +79,8 @@ public sealed class GetToolSetHandler : IPantheonHandler<GetToolSetInput, GetToo
                         available.Includes(t.Source, t.Name)
                     )),
             ],
-            toolSet.IsPublic
+            toolSet.IsPublic,
+            toolSet.Limits
         );
     }
 }

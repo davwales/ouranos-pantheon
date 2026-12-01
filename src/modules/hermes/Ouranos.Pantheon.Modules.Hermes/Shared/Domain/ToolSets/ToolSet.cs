@@ -21,6 +21,8 @@ public class ToolSet : BaseEntity<Id<ToolSet>>
 
     public bool IsPublic { get; private set; }
 
+    public ToolLimits Limits { get; private set; } = ToolLimits.None;
+
     public List<ToolSetTool> Tools { get; private set; } = [];
 
     public static ToolSet Create(
@@ -29,7 +31,8 @@ public class ToolSet : BaseEntity<Id<ToolSet>>
         string? description,
         string? instructions,
         IEnumerable<ToolSetTool> tools,
-        bool isPublic = true
+        bool isPublic = true,
+        ToolLimits? limits = null
     )
     {
         Guard.Against.NullOrWhiteSpace(name);
@@ -44,6 +47,7 @@ public class ToolSet : BaseEntity<Id<ToolSet>>
             Description = NormalizeOptional(description),
             Instructions = NormalizeInstructions(instructions),
             IsPublic = isPublic,
+            Limits = (limits ?? ToolLimits.None).Validated(),
             Tools = toolList,
         };
     }
@@ -53,7 +57,8 @@ public class ToolSet : BaseEntity<Id<ToolSet>>
         string? description,
         string? instructions,
         IEnumerable<ToolSetTool> tools,
-        bool isPublic = true
+        bool isPublic = true,
+        ToolLimits? limits = null
     )
     {
         Guard.Against.NullOrWhiteSpace(name);
@@ -66,6 +71,7 @@ public class ToolSet : BaseEntity<Id<ToolSet>>
         Description = NormalizeOptional(description);
         Instructions = NormalizeInstructions(instructions);
         IsPublic = isPublic;
+        Limits = (limits ?? ToolLimits.None).Validated();
 
         MergeTools(toolList);
         Update();

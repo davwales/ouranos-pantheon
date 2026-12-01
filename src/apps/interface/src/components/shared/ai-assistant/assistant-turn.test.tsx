@@ -42,6 +42,19 @@ const HANDLERS = {
 };
 
 describe("AssistantTurn", () => {
+  it("WhenAReplyRanOutOfToolRounds_ShouldSayHowManyItUsed", () => {
+    // Arrange & Act
+    render(
+      <AssistantTurn
+        name="Assistant"
+        parts={[tool("a"), { kind: "toolLimit", id: "l", rounds: 3 }]}
+      />,
+    );
+
+    // Assert
+    expect(screen.getByText("Stopped after 3 tool rounds")).toBeDefined();
+  });
+
   it("WhenStreamingWithNoParts_ShouldShowThatTheAssistantIsThinking", () => {
     // Arrange & Act
     render(<AssistantTurn name="Assistant" parts={[]} isStreaming />);

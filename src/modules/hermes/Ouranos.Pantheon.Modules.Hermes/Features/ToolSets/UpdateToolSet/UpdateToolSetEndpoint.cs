@@ -32,7 +32,8 @@ public static class UpdateToolSetEndpoint
                     body.Description,
                     body.Instructions,
                     body.Tools,
-                    body.IsPublic
+                    body.IsPublic,
+                    body.Limits
                 ),
                 ct
             )

@@ -97,8 +97,8 @@ sequenceDiagram
 ```
 
 Tool rounds are capped (`ModelDefaults.MaxToolRounds`), only the first
-`MaxToolCallsPerRound` calls in a round run, and the last round offers no tools so the model
-has to answer. Every action waits on its card until the user applies or rejects it; the
+`MaxToolCallsPerRound` calls in a round run, and a model that still wants tools after the last
+round gets a final round without them, so it has to answer. Every action waits on its card until the user applies or rejects it; the
 next turn's context carries the result, and the reply's action outcomes in the history tell
 the model what the user decided. The framework is described in
 [Section 8.11](08-crosscutting-concepts.md#ai-assistants).

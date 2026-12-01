@@ -7,6 +7,7 @@ namespace Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
 [JsonDerivedType(typeof(AssistantContentEvent), "content")]
 [JsonDerivedType(typeof(AssistantToolEvent), "tool")]
 [JsonDerivedType(typeof(AssistantToolResultEvent), "toolResult")]
+[JsonDerivedType(typeof(AssistantToolLimitEvent), "toolLimit")]
 [JsonDerivedType(typeof(AssistantActionEvent), "action")]
 [JsonDerivedType(typeof(AssistantImageEvent), "image")]
 [JsonDerivedType(typeof(AssistantUsageEvent), "usage")]

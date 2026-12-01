@@ -10,7 +10,7 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Trait** | A named, reusable system-prompt fragment attached to a conversation and merged with the persona and model config when the system prompt is built |
 | **Conversation** | A chat thread with an LLM using one persona and model config at a chosen reasoning effort; tracks token usage and may sit in a folder |
 | **Message** | An individual message within a conversation (system, user, assistant or summary role) |
-| **Message part** | One ordered piece of a saved message: reasoning, text, a tool call or an image in a reply, or an image a user message refers to |
+| **Message part** | One ordered piece of a saved message: reasoning, text, a tool call, an image or a tool limit note in a reply, or an image a user message refers to |
 | **Tool set** | A named collection of enabled tools, each with optional additional description appended to the tool's own, plus optional instructions appended to the system prompt when its tools are offered |
 | **Tool source** | Where a tool set's tools come from (`ToolSource`); only `Native` exists today |
 | **Native tool** | A tool implemented in Hermes itself and registered in code (today `generate_image` and `animate_image`), as opposed to tools from external sources such as MCP servers |

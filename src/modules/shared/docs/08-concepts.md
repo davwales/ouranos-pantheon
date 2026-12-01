@@ -57,8 +57,10 @@ Each module documents its own assistants and tools in its module docs.
   significant figures to save tokens). Only the system prompt is composed as text.
 - **Tool loop**: the loop is bounded. It streams a round, runs the requested
   tools sequentially, appends each call and its (truncated) output to the input, and streams
-  again, up to `MaxToolRounds` (`ModelDefaults`); the last round offers no tools, so the model
-  must answer. Only the first `MaxToolCallsPerRound` calls in a round run, and a tool marked
+  again, up to `MaxToolRounds` tool rounds (`ModelDefaults`, which a caller can override per
+  prompt). The round after the last tool round still offers the tools: a model that answers is
+  done, and one that calls again has those calls skipped, followed by a `toolLimit` event and
+  one more round without tools, so it must answer. Only the first `MaxToolCallsPerRound` calls in a round run, and a tool marked
   `IsSingleDeliveryPerReply` is skipped once it has returned an action or an image in the
   reply; skipped calls get an output telling the model why, because small models sometimes
   repeat a call many times. A delivered action or image counts as an answer, so a reply may
@@ -94,7 +96,8 @@ Each module documents its own assistants and tools in its module docs.
   `callId`, `name` and the raw JSON `arguments`), `toolResult` (`callId`, `status`
   `Completed | Failed | Skipped`, and the `output` exactly as the model received it, with
   `isTruncated` when it was cut to `MaxToolOutputCharacters`, and `durationMs`, how long the
-  tool ran as timed by the loop, 0 when skipped), `action` (a typed action for
+  tool ran as timed by the loop, 0 when skipped), `toolLimit` (the model wanted more tools
+  after its `rounds` tool rounds ran out), `action` (a typed action for
   the page, with the `callId` that proposed it, sent between the call and its result),
   `image` (an `AssistantImage` a tool returned, with its gateway-relative `url`, size and alt
   text, sent after the call's result; the model never sees it), `usage` (input, output and

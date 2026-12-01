@@ -77,6 +77,11 @@ while another draws only on request, so tool descriptions stay neutral about whe
   An unknown set means no tools rather than a failed reply.
 - When tools are offered, the instructions are the system prompt, then the fixed
   `ToolInstructions` line, then the set's instructions.
+- A set can override the tool loop's limits (`ToolLimits`: tool rounds, calls per round and
+  tool output characters, each within a validated range); a limit left empty keeps the
+  `ModelDefaults` value, which was tuned for the small page-assistant model. A reply that runs
+  out of tool rounds while the model still wants tools gets a `ToolLimitMessagePart`, which the
+  chat shows as "Stopped after N tool rounds", live and after a reload.
 - Deleting a tool set clears it from the models and conversations that used it.
 
 Reasoning effort belongs to the conversation, not the model config, so the user can raise or
