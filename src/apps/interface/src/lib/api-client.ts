@@ -41,7 +41,7 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     const problem = await res.json().catch(() => ({ title: res.statusText }));
     throw new ApiError(res.status, problem.detail ?? problem.title ?? res.statusText);
   }
-  return res.json() as Promise<T>;
+  return res.status === 204 ? (undefined as T) : (res.json() as Promise<T>);
 }
 
 export type PagedResponse<T> = {
@@ -51,20 +51,27 @@ export type PagedResponse<T> = {
   take: number;
 };
 
+/** Streams Server-Sent Events from a POST of `body`, or from a GET when there is no body. */
 export async function* streamSse<T>(
   path: string,
-  body: unknown,
+  body?: unknown,
   signal?: AbortSignal,
 ): AsyncGenerator<T> {
-  const res = await fetch(apiUrl(path), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
+  const res = await fetch(
+    apiUrl(path),
+    body === undefined
+      ? { signal }
+      : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal,
+        },
+  );
 
   if (!res.ok || !res.body) {
-    throw new ApiError(res.status, `Streaming failed: ${res.statusText}`);
+    const problem = await res.json().catch(() => null);
+    throw new ApiError(res.status, problem?.detail ?? `Streaming failed: ${res.statusText}`);
   }
 
   const reader = res.body.getReader();

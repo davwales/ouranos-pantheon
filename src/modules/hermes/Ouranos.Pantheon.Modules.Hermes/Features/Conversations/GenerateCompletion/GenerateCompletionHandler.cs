@@ -61,18 +61,11 @@ public sealed class GenerateCompletionHandler
         _logger.LogTrace("Attempting to handle generate completion query '{@query}'.", command);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (command.ConversationId is not null)
-        {
-            await using var authContext = await _dbContextFactory.CreateDbContextAsync(
-                cancellationToken
-            );
-
-            var conversation = await authContext
-                .Conversations.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == command.ConversationId, cancellationToken);
-
-            Guard.Against.NotFound(command.ConversationId.Value, conversation);
-        }
+        // The user's message is saved before the reply starts, so a reload or another device
+        // shows it while the turn is still running.
+        int? replySortOrder = command.ConversationId is { } conversationId
+            ? await SaveUserMessageAsync(conversationId, command, cancellationToken)
+            : null;
 
         var model = command.Conversation.Model;
 
@@ -108,41 +101,51 @@ public sealed class GenerateCompletionHandler
         var reply = new MessagePartsBuilder();
         AssistantUsageEvent? usage = null;
 
-        await foreach (
-            var assistantEvent in _loop.RunAsync(
-                prompt,
-                instructions,
-                BuildInput(command.Conversation.Messages, images, prompt.MaxToolOutputCharacters),
-                toolSet.Tools,
-                context,
-                cancellationToken
+        try
+        {
+            await foreach (
+                var assistantEvent in _loop.RunAsync(
+                    prompt,
+                    instructions,
+                    BuildInput(
+                        command.Conversation.Messages,
+                        images,
+                        prompt.MaxToolOutputCharacters
+                    ),
+                    toolSet.Tools,
+                    context,
+                    cancellationToken
+                )
             )
-        )
-        {
-            yield return assistantEvent;
-
-            if (assistantEvent is AssistantErrorEvent)
             {
-                yield break;
-            }
+                yield return assistantEvent;
 
-            if (assistantEvent is AssistantUsageEvent usageEvent)
-            {
-                usage = usageEvent;
-            }
+                if (assistantEvent is AssistantErrorEvent)
+                {
+                    yield break;
+                }
 
-            reply.Apply(assistantEvent);
+                if (assistantEvent is AssistantUsageEvent usageEvent)
+                {
+                    usage = usageEvent;
+                }
+
+                reply.Apply(assistantEvent);
+            }
         }
-
-        if (command.ConversationId is not null)
+        finally
         {
-            await PersistTurnAsync(
-                command.ConversationId.Value,
-                command.Conversation.Messages,
-                reply,
-                usage,
-                cancellationToken
-            );
+            // A stopped or failed turn keeps what it produced, as the chat does. The turn's own
+            // token may already be cancelled, so the save does not use it.
+            if (command.ConversationId is not null && replySortOrder is not null)
+            {
+                await SaveReplyAsync(
+                    command.ConversationId.Value,
+                    replySortOrder.Value,
+                    reply,
+                    usage
+                );
+            }
         }
 
         yield return new AssistantDoneEvent();
@@ -343,29 +346,34 @@ public sealed class GenerateCompletionHandler
         }
     }
 
-    private async Task PersistTurnAsync(
+    /// <summary>
+    /// Saves the user message this turn answers and returns the reply's sort order. Whatever was
+    /// saved from the turn's position on is replaced, so a retried turn takes the place of the
+    /// one it retries instead of following it.
+    /// </summary>
+    private async Task<int> SaveUserMessageAsync(
         Id<Conversation> conversationId,
-        List<CompletionMessageInput> messages,
-        MessagePartsBuilder reply,
-        AssistantUsageEvent? usage,
+        GenerateCompletionInput command,
         CancellationToken cancellationToken
     )
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var conversation = await dbContext.Conversations.FirstOrDefaultAsync(
-            c => c.Id == conversationId,
-            cancellationToken
-        );
+        var saved = await dbContext
+            .Conversations.Include(c => c.Messages)
+            .FirstOrDefaultAsync(c => c.Id == conversationId, cancellationToken);
 
-        Guard.Against.NotFound(conversationId, conversation);
+        Guard.Against.NotFound(conversationId, saved);
 
-        var existingCount = await dbContext.Messages.CountAsync(
-            m => m.ConversationId == conversationId,
-            cancellationToken
-        );
+        var userInput = command.Conversation.Messages.LastOrDefault() is { Role: Role.User } last
+            ? last
+            : null;
+        var turnMessages = userInput is null ? 0 : 1;
+        var replySortOrder = command.MessageCount ?? saved.Messages.Count + turnMessages;
+        var turnSortOrder = Guard.Against.Negative(replySortOrder - turnMessages);
 
-        var userInput = messages.LastOrDefault(m => m.Role == Role.User);
+        dbContext.Messages.RemoveRange(saved.Messages.Where(m => m.SortOrder >= turnSortOrder));
+
         if (userInput is not null)
         {
             await dbContext.Messages.AddAsync(
@@ -374,12 +382,36 @@ public sealed class GenerateCompletionHandler
                     conversationId,
                     userInput.Content,
                     Role.User,
-                    existingCount,
+                    turnSortOrder,
                     [.. (userInput.Images ?? []).Select(MessagePartMapping.ToEntity)]
                 ),
                 cancellationToken
             );
         }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return replySortOrder;
+    }
+
+    private async Task SaveReplyAsync(
+        Id<Conversation> conversationId,
+        int sortOrder,
+        MessagePartsBuilder reply,
+        AssistantUsageEvent? usage
+    )
+    {
+        if (!reply.HasAnswer)
+        {
+            return;
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+
+        var conversation = await dbContext.Conversations.FirstOrDefaultAsync(c =>
+            c.Id == conversationId
+        );
+
+        Guard.Against.NotFound(conversationId, conversation);
 
         await dbContext.Messages.AddAsync(
             Message.Create(
@@ -387,10 +419,9 @@ public sealed class GenerateCompletionHandler
                 conversationId,
                 reply.Content,
                 Role.Assistant,
-                existingCount + 1,
+                sortOrder,
                 reply.Build()
-            ),
-            cancellationToken
+            )
         );
 
         // The total tracks how much of the context window the conversation fills, which after a
@@ -404,6 +435,6 @@ public sealed class GenerateCompletionHandler
             );
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync();
     }
 }

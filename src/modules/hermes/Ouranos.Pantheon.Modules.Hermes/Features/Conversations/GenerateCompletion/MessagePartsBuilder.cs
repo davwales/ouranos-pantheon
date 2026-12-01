@@ -19,6 +19,12 @@ internal sealed class MessagePartsBuilder
 
     public string Content => _content.ToString();
 
+    /// <summary>
+    /// Whether the reply has anything to keep. One with neither text nor an image is dropped,
+    /// as the chat client drops it, so the user can retry from their own message.
+    /// </summary>
+    public bool HasAnswer => _content.Length > 0 || _drafts.Exists(d => d.Kind == DraftKind.Image);
+
     public void Apply(AssistantEvent assistantEvent)
     {
         switch (assistantEvent)

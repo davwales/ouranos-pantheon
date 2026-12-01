@@ -6,6 +6,7 @@ are relative to `Ouranos.Pantheon.Modules.Hermes/`.
 | Building block | Responsibility |
 |----------------|----------------|
 | `Features/Conversations/` | Conversation and message persistence; streaming chat replies through the shared assistant tool loop and conversation compaction (SSE) via OuranosMl |
+| `Features/Conversations/Runs/` | `ConversationRuns` and `ConversationRun`: the turns running right now, one per saved conversation, each buffering its events for the completion, run stream and stop endpoints |
 | `Features/Conversations/Schemas/` | Message part contract shared by the slices that read and write messages |
 | `Features/Assistants/Scopes/` | `IConversationScope`, the narrow interface Hermes chat tools are typed to (conversation id, active image LoRAs and the chat's images) |
 | `Features/Assistants/Tools/` | The chat tool catalogue: `GenerateImage` (`generate_image`, which also edits) and `AnimateImage` (`animate_image`), which share `ImageTool` |

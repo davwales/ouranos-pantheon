@@ -57,6 +57,7 @@ export default function ChatInterfaceView({
   conversationFolderId = null,
   initialMessages,
   initialTokenUsage,
+  hasActiveRun = false,
   onConversationSaved,
   onRename,
   onDelete,
@@ -85,6 +86,7 @@ export default function ChatInterfaceView({
     outputTokens: number;
     totalTokens: number;
   } | null;
+  hasActiveRun?: boolean;
   onConversationSaved?: (id: string, name: string) => void;
   onRename?: (name: string) => void;
   onDelete?: () => void;
@@ -128,6 +130,7 @@ export default function ChatInterfaceView({
     activeTraits,
     activeLoras,
     conversationId,
+    hasActiveRun,
     onSystemPromptChange: setComposedSystemPrompt,
     onMessagesPersist: conversationId
       ? (updatedMessages: MessageInput[]) => {

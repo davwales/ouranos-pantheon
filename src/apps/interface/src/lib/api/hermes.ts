@@ -211,6 +211,8 @@ export const hermesApi = {
   updateConversation: (id: string, input: UpdateConversationInput) =>
     api.put<{ id: string }>(`/api/hermes/conversations/${id}`, input),
 
+  stopRun: (id: string) => api.post<void>(`/api/hermes/conversations/${id}/run/stop`),
+
   deleteConversation: (id: string) =>
     api.del<{ id: string }>(`/api/hermes/conversations/${id}`),
 
@@ -245,8 +247,22 @@ export async function* streamCompletion(
     "/api/hermes/conversations/completions/stream",
     {
       conversation: input.conversation,
-      ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      ...(input.conversationId
+        ? { conversationId: input.conversationId, messageCount: input.messageCount }
+        : {}),
     },
+    signal,
+  );
+}
+
+/** Follows the conversation's running turn from its first event; 404 when none is running. */
+export async function* streamRun(
+  conversationId: string,
+  signal?: AbortSignal,
+): AsyncGenerator<CompletionChunk> {
+  yield* streamSse<CompletionChunk>(
+    `/api/hermes/conversations/${conversationId}/run/stream`,
+    undefined,
     signal,
   );
 }

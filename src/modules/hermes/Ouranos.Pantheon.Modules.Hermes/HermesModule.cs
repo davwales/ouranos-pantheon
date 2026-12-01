@@ -13,6 +13,9 @@ using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateConversationName.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetAllConversations;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Runs;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.StopRun;
+using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.StreamRun;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation;
 using Ouranos.Pantheon.Modules.Hermes.Features.Folders.CreateFolder;
 using Ouranos.Pantheon.Modules.Hermes.Features.Folders.DeleteFolder;
@@ -72,7 +75,8 @@ public sealed class HermesModule : IPantheonModule
                 builder.Configuration,
                 typeof(HermesModule).Assembly
             )
-            .AddScoped<IFolderTreeQueryService, FolderTreeQueryService>();
+            .AddScoped<IFolderTreeQueryService, FolderTreeQueryService>()
+            .AddSingleton<ConversationRuns>();
 
         ConfigureAssistantTools(builder);
 
@@ -119,6 +123,8 @@ public sealed class HermesModule : IPantheonModule
         DeleteModelEndpoint.Map(app);
 
         GenerateCompletionEndpoint.Map(app);
+        StreamRunEndpoint.Map(app);
+        StopRunEndpoint.Map(app);
         CompactConversationEndpoint.Map(app);
         GetAllConversationsEndpoint.Map(app);
         GetConversationEndpoint.Map(app);
