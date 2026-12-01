@@ -10,7 +10,7 @@ import { ConversationConfigSheet } from "@/app/(hermes)/hermes/components/conver
 import { toImagePart } from "@/app/(hermes)/hermes/components/message-parts";
 import {
   ANIMATE_IMAGE_TOOL,
-  EDIT_IMAGE_TOOL,
+  GENERATE_IMAGE_TOOL,
   toolSetEnables,
 } from "@/app/(hermes)/hermes/components/tool-set-constants";
 import { type AssistantChatImagePart } from "@/components/shared/ai-assistant/assistant-chat-parts";
@@ -249,7 +249,7 @@ export default function ChatInterfaceView({
 
   const [toolSetsState] = useApi(() => hermesApi.getAllToolSets());
   const activeToolSet = toolSetsState.data?.find((set) => set.id === toolSetId);
-  const canEditImages = toolSetEnables(activeToolSet, EDIT_IMAGE_TOOL);
+  const canEditImages = toolSetEnables(activeToolSet, GENERATE_IMAGE_TOOL);
   const canAnimateImages = toolSetEnables(activeToolSet, ANIMATE_IMAGE_TOOL);
   // Either tool works from an attached image.
   const canAttachImages = canEditImages || canAnimateImages;

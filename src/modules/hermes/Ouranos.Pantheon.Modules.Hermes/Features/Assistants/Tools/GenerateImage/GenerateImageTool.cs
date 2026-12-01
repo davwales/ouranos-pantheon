@@ -12,6 +12,12 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Requ
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 
+/// <summary>
+/// Draws an image. Without images it draws the prompt from scratch; with images it follows the
+/// prompt as an instruction on them, changing the first and taking people, objects or styles
+/// from the rest. An image the user attached is always one of them. The result then keeps the
+/// first image's shape: small models fill in an orientation even when they only edit.
+/// </summary>
 public sealed class GenerateImageTool(
     ILogger<GenerateImageTool> logger,
     IOuranosMachineLearningClient mlClient,
@@ -21,13 +27,18 @@ public sealed class GenerateImageTool(
 {
     public const string ToolName = "generate_image";
 
+    // The image model takes six images at most.
+    public const int MaxImages = 6;
+
     private readonly IOuranosMachineLearningClient _mlClient = Guard.Against.Null(mlClient);
 
     public override string Name => ToolName;
 
     public override string Description => """
-        Draw a new image of the current scene or subject from scratch.
-        Never use it when the user attaches an image or asks to change, add to or remove from an image: that is edit_image, which keeps the rest of the image. Without edit_image, call again with a full revised prompt.
+        Draw an image and show it to the user.
+        Without images it draws the prompt from scratch. With images it works from them: it changes the first image as the prompt instructs, keeping everything the prompt does not mention, and can take people, things or styles from the others.
+        Always list the image when the user asks to change, vary or redo an image, or wants more like it. An image the user attaches is used automatically.
+        For "more like this", use the prompt "Show the same subject in the same style in a new pose, angle and moment".
         The image is shown to the user automatically; never add links or markdown images to your reply.
         """;
 
@@ -43,7 +54,25 @@ public sealed class GenerateImageTool(
             return new AssistantToolResult(EmptyPromptOutput, IsError: true);
         }
 
-        var size = SizeFor(arguments.Orientation ?? ImageOrientation.Square);
+        var sources = FindSources(context.Images, arguments.Images, prompt, out var unknownImage);
+        if (unknownImage is not null)
+        {
+            return new AssistantToolResult($"No image generated: {unknownImage}", IsError: true);
+        }
+
+        return sources.Count == 0
+            ? await DrawAsync(context, prompt, arguments.Orientation, cancellationToken)
+            : await DrawFromAsync(context, prompt, sources, cancellationToken);
+    }
+
+    private async Task<AssistantToolResult> DrawAsync(
+        IConversationScope context,
+        string prompt,
+        ImageOrientation? orientation,
+        CancellationToken cancellationToken
+    )
+    {
+        var size = SizeFor(orientation ?? ImageOrientation.Square);
 
         return await DeliverAsync(
             _mlClient.StreamImageGenerationAsync(
@@ -61,6 +90,96 @@ public sealed class GenerateImageTool(
             change: string.Empty,
             cancellationToken
         );
+    }
+
+    private async Task<AssistantToolResult> DrawFromAsync(
+        IConversationScope context,
+        string prompt,
+        List<ConversationImage> sources,
+        CancellationToken cancellationToken
+    )
+    {
+        var sourceIds = sources.Select(s => s.Id).ToList();
+
+        await using var dbContext = await DbContextFactory.CreateDbContextAsync(cancellationToken);
+        var contents = await dbContext
+            .GeneratedImages.AsNoTracking()
+            .Where(i => sourceIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.Content })
+            .ToDictionaryAsync(i => i.Id, i => i.Content, cancellationToken);
+
+        if (sources.FirstOrDefault(s => !contents.ContainsKey(s.Id)) is { } missing)
+        {
+            return new AssistantToolResult(
+                $"No image generated: image {missing.Ref} is no longer available.",
+                IsError: true
+            );
+        }
+
+        // The image model knows its images only by position.
+        var instruction = context.Images.ReplaceMentions(prompt, image =>
+            sources.IndexOf(image) is var index and >= 0 ? $"image {index + 1}" : image.Ref
+        );
+
+        return await DeliverAsync(
+            _mlClient.StreamImageEditAsync(
+                new EditImageRequest(
+                    WithTriggerPhrases(instruction, context.ImageLoras),
+                    contents[sources[0].Id],
+                    [.. sources.Skip(1).Select(s => contents[s.Id])],
+                    Options.Model,
+                    ToLoraRequests(context.ImageLoras)
+                ),
+                cancellationToken
+            ),
+            instruction,
+            sources[0],
+            "Edited",
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// The images to work from, the one to change first: those the model listed, those the prompt
+    /// mentions and the one the user attached. Empty when the image is drawn from scratch.
+    /// </summary>
+    private static List<ConversationImage> FindSources(
+        ConversationImages images,
+        IReadOnlyList<string>? listed,
+        string prompt,
+        out string? unknownImage
+    )
+    {
+        unknownImage = null;
+        var sources = new List<ConversationImage>();
+        foreach (var imageRef in listed ?? [])
+        {
+            if (IsOmitted(imageRef))
+            {
+                continue;
+            }
+
+            if (images.FindByRef(imageRef) is not { } named)
+            {
+                unknownImage = UnknownImage(imageRef, images);
+                return [];
+            }
+
+            sources.Add(named);
+        }
+
+        // An image the instruction mentions has to reach the image model even when the model
+        // left it out of the list.
+        sources.AddRange(images.FindMentioned(prompt));
+
+        // The user attached an image to have it used, so it is the one to change unless the
+        // model placed it itself.
+        if (images.Attached is { } attached && !sources.Contains(attached))
+        {
+            sources.Insert(0, attached);
+        }
+
+        return [.. sources.Distinct().Take(MaxImages)];
     }
 
     private HermesImageSize SizeFor(ImageOrientation orientation)
