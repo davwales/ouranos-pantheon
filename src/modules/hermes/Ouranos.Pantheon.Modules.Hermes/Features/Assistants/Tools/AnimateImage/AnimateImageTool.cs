@@ -49,6 +49,7 @@ public sealed class AnimateImageTool(
     protected override async ValueTask<AssistantToolResult> ExecuteAsync(
         IConversationScope context,
         AnimateImageArguments arguments,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -92,12 +93,19 @@ public sealed class AnimateImageTool(
 
         return await DeliverAsync(
             _mlClient.StreamImageAnimationAsync(
-                new AnimateImageRequest(motion, content, model, Options.Animation.Frames),
+                new AnimateImageRequest(
+                    motion,
+                    content,
+                    model,
+                    Options.Animation.Frames,
+                    Options.Previews
+                ),
                 cancellationToken
             ),
             prompt,
             source,
             "Animated",
+            progress,
             cancellationToken
         );
     }

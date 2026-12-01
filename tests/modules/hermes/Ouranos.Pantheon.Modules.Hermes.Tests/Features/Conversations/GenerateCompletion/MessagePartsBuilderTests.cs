@@ -83,6 +83,25 @@ public sealed class MessagePartsBuilderTests
     }
 
     [Fact]
+    public void Build_WhenAToolReportsProgress_ShouldNotKeepIt()
+    {
+        // Arrange
+        var builder = new MessagePartsBuilder();
+
+        // Act
+        builder.Apply(new AssistantToolEvent("call-1", "generate_image", "{}"));
+        builder.Apply(
+            new AssistantToolProgressEvent("call-1", new AssistantToolProgress("Generating", 0.5))
+        );
+        builder.Apply(
+            new AssistantToolResultEvent("call-1", AssistantToolStatus.Completed, "Done", false, 0)
+        );
+
+        // Assert
+        builder.Build().ShouldHaveSingleItem().ShouldBeOfType<ToolCallMessagePart>();
+    }
+
+    [Fact]
     public void Build_WhenToolRoundsRunOut_ShouldKeepTheLimitInPlace()
     {
         // Arrange

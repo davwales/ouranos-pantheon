@@ -179,6 +179,7 @@ public sealed class AnimateImageToolTests
         request.Image.ShouldBe(new byte[] { 9, 9 });
         request.Model.ShouldBe(VideoModel);
         request.Frames.ShouldBe(49);
+        request.Previews.ShouldBeFalse();
     }
 
     [Fact]

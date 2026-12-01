@@ -72,6 +72,39 @@ public sealed class AssistantToolLoopTests
         }
     }
 
+    private sealed class SlowTool(params AssistantToolProgress[] updates)
+        : AssistantTool<TestContext, LookupArguments>(Substitute.For<ILogger>())
+    {
+        public override string Name => "lookup";
+
+        public override string Description => "Looks something up slowly.";
+
+        protected override ValueTask<AssistantToolResult> ExecuteAsync(
+            TestContext context,
+            LookupArguments arguments,
+            CancellationToken cancellationToken
+        )
+        {
+            return ValueTask.FromResult(new AssistantToolResult("Found."));
+        }
+
+        protected override async ValueTask<AssistantToolResult> ExecuteAsync(
+            TestContext context,
+            LookupArguments arguments,
+            IProgress<AssistantToolProgress> progress,
+            CancellationToken cancellationToken
+        )
+        {
+            foreach (var update in updates)
+            {
+                await Task.Yield();
+                progress.Report(update);
+            }
+
+            return await ExecuteAsync(context, arguments, cancellationToken);
+        }
+    }
+
     private static async IAsyncEnumerable<ResponseStreamChunk> CreateStream(
         IEnumerable<ResponseStreamChunk> chunks,
         Exception? failAfter = null,
@@ -774,6 +807,29 @@ public sealed class AssistantToolLoopTests
             .OfType<FunctionCallOutputInputItemDto>()
             .Select(output => output.Output)
             .ShouldBe(["Invalid.", "Proposed", AssistantToolLoop<TestContext>.RepeatedCallOutput]);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenAToolReportsProgress_ShouldStreamItBetweenTheCallAndItsResult()
+    {
+        // Arrange
+        var loading = new AssistantToolProgress("Loading");
+        var halfway = new AssistantToolProgress("Working", 0.5, "data:image/png;base64,AA==");
+
+        CaptureInputs(
+            CreateStream([Call("call-1", """{"query":"fox"}""")]),
+            CreateStream([new ResponseStreamChunk("Done.", null, null)])
+        );
+
+        // Act
+        var events = await RunAsync([new SlowTool(loading, halfway)]);
+
+        // Assert
+        events[0].ShouldBeOfType<AssistantToolEvent>();
+        events[1].ShouldBe(new AssistantToolProgressEvent("call-1", loading));
+        events[2].ShouldBe(new AssistantToolProgressEvent("call-1", halfway));
+        events[3].ShouldBeOfType<AssistantToolResultEvent>().Output.ShouldBe("Found.");
+        events[4].ShouldBe(new AssistantContentEvent("Done."));
     }
 
     [Fact]

@@ -9,5 +9,6 @@ public sealed record AnimateImageRequest(
     string Prompt,
     byte[] Image,
     string Model,
-    int? Frames = null
+    int? Frames = null,
+    bool Previews = false
 );

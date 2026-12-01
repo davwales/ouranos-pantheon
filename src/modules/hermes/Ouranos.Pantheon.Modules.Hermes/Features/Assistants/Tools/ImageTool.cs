@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Scopes;
+using Ouranos.Pantheon.Modules.Hermes.Features.Images.UploadImage;
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
@@ -51,6 +52,23 @@ public abstract class ImageTool<TArguments>(
     {
         return Options.IsEnabled;
     }
+
+    // Image tools report progress, so they implement the overload that takes it.
+    protected sealed override ValueTask<AssistantToolResult> ExecuteAsync(
+        IConversationScope context,
+        TArguments arguments,
+        CancellationToken cancellationToken
+    )
+    {
+        return ExecuteAsync(context, arguments, NoProgress, cancellationToken);
+    }
+
+    protected abstract override ValueTask<AssistantToolResult> ExecuteAsync(
+        IConversationScope context,
+        TArguments arguments,
+        IProgress<AssistantToolProgress> progress,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>
     /// The trimmed prompt capped on a word boundary at the configured length, or null when it is
@@ -133,14 +151,16 @@ public abstract class ImageTool<TArguments>(
     }
 
     /// <summary>
-    /// Consumes an OuranosMl image stream, then stores and returns the image it produced.
-    /// <paramref name="change"/> is what was done to <paramref name="source"/>, such as "Edited".
+    /// Consumes an OuranosMl image stream, reporting its progress, then stores and returns the
+    /// image it produced. <paramref name="change"/> is what was done to
+    /// <paramref name="source"/>, such as "Edited".
     /// </summary>
     protected async Task<AssistantToolResult> DeliverAsync(
         IAsyncEnumerable<ImageGenerationEventDto> events,
         string prompt,
         ConversationImage? source,
         string change,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -152,6 +172,18 @@ public abstract class ImageTool<TArguments>(
             {
                 switch (imageEvent)
                 {
+                    case ImageGenerationStatusDto status:
+                        progress.Report(new AssistantToolProgress(Describe(status.Stage)));
+                        break;
+                    case ImageGenerationProgressDto step:
+                        progress.Report(
+                            new AssistantToolProgress(
+                                Describe(ImageGenerationStage.Generating),
+                                step.Fraction,
+                                ToDataUrl(step.Preview)
+                            )
+                        );
+                        break;
                     case ImageGenerationCompletedDto generated:
                         completed = generated;
                         break;
@@ -204,6 +236,26 @@ public abstract class ImageTool<TArguments>(
                 prompt
             )
         );
+    }
+
+    private static string Describe(ImageGenerationStage stage)
+    {
+        return stage switch
+        {
+            ImageGenerationStage.Queued => "Queued",
+            ImageGenerationStage.LoadingModel => "Loading model",
+            ImageGenerationStage.Generating => "Generating",
+            _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null),
+        };
+    }
+
+    // Previews are small and only matter while the tool runs, so they travel inline instead of
+    // being stored.
+    private static string? ToDataUrl(byte[]? preview)
+    {
+        return preview is not null && ImageSignature.MediaTypeOf(preview) is { } mediaType
+            ? $"data:{mediaType};base64,{Convert.ToBase64String(preview)}"
+            : null;
     }
 
     // A LoRA only takes effect when its trigger phrase is in the prompt; it goes first, as LoRA

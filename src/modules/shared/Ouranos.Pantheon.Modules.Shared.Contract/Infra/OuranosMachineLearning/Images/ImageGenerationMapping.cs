@@ -29,7 +29,7 @@ internal static class ImageGenerationMapping
             Loras: request.Loras ?? [],
             Stream: true,
             Save: false,
-            Previews: false
+            request.Previews
         );
 
         return ToJsonContent(body);
@@ -46,7 +46,7 @@ internal static class ImageGenerationMapping
             Loras: request.Loras ?? [],
             Stream: true,
             Save: false,
-            Previews: false
+            request.Previews
         );
 
         return ToJsonContent(body);
@@ -61,7 +61,7 @@ internal static class ImageGenerationMapping
             request.Frames,
             Stream: true,
             Save: false,
-            Previews: false
+            request.Previews
         );
 
         return ToJsonContent(body);
@@ -85,13 +85,19 @@ internal static class ImageGenerationMapping
     }
 
     /// <summary>
-    /// Maps one SSE event; returns null for events Pantheon ignores, such as status and progress,
-    /// and throws for an error event.
+    /// Maps one SSE event; returns null for an event or stage Pantheon does not know, and throws
+    /// for an error event.
     /// </summary>
     public static ImageGenerationEventDto? ToEvent(string eventType, string data)
     {
         return eventType switch
         {
+            ImageGenerationEventTypes.Status => ToStatus(
+                Deserialize<ImageGenerationStatusEvent>(data)
+            ),
+            ImageGenerationEventTypes.Progress => ToProgress(
+                Deserialize<ImageGenerationProgressEvent>(data)
+            ),
             ImageGenerationEventTypes.Completed => ToCompletedImage(
                 Deserialize<ImageGenerationCompletedEvent>(data)
             ),
@@ -160,6 +166,27 @@ internal static class ImageGenerationMapping
     private static OuranosMlRequestException ToException(ImageGenerationErrorEvent error)
     {
         return new OuranosMlRequestException(error.Code, error.Message);
+    }
+
+    private static ImageGenerationStatusDto? ToStatus(ImageGenerationStatusEvent status)
+    {
+        ImageGenerationStage? stage = status.Stage switch
+        {
+            "queued" => ImageGenerationStage.Queued,
+            "loading_model" => ImageGenerationStage.LoadingModel,
+            "generating" => ImageGenerationStage.Generating,
+            _ => null,
+        };
+
+        return stage is null ? null : new ImageGenerationStatusDto(stage.Value);
+    }
+
+    private static ImageGenerationProgressDto ToProgress(ImageGenerationProgressEvent progress)
+    {
+        return new ImageGenerationProgressDto(
+            Math.Clamp(progress.TotalPercent, 0, 1),
+            progress.PreviewB64 is null ? null : Convert.FromBase64String(progress.PreviewB64)
+        );
     }
 
     private static ImageGenerationCompletedDto ToCompletedImage(ImageGenerationCompletedEvent image)

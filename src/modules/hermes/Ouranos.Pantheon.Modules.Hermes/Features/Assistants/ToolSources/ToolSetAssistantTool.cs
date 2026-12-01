@@ -35,4 +35,14 @@ public sealed class ToolSetAssistantTool(
     {
         return _inner.InvokeAsync(context, arguments, cancellationToken);
     }
+
+    public ValueTask<AssistantToolResult> InvokeAsync(
+        HermesChatContext context,
+        string arguments,
+        IProgress<AssistantToolProgress> progress,
+        CancellationToken cancellationToken
+    )
+    {
+        return _inner.InvokeAsync(context, arguments, progress, cancellationToken);
+    }
 }

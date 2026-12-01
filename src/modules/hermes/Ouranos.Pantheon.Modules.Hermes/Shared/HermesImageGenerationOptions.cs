@@ -22,6 +22,12 @@ public sealed record HermesImageGenerationOptions
     public int MaxPromptLength { get; init; } = DefaultMaxPromptLength;
 
     /// <summary>
+    /// Shows the image as it forms while a tool draws it. Each preview is sent to the chat as it
+    /// arrives, so it costs bandwidth on a slow connection.
+    /// </summary>
+    public bool Previews { get; init; }
+
+    /// <summary>
     /// The largest photo a user may upload. The Interface downscales photos before sending them,
     /// so this only has to stop oversized files from other clients.
     /// </summary>

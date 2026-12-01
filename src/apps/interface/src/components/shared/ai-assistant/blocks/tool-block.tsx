@@ -2,6 +2,7 @@
 
 import { BlockHeader } from "@/components/shared/ai-assistant/blocks/block-header";
 import { ToolDetails } from "@/components/shared/ai-assistant/blocks/tool-details";
+import { ToolProgress } from "@/components/shared/ai-assistant/blocks/tool-progress";
 import { type AssistantChatToolPart } from "@/components/shared/ai-assistant/assistant-chat-parts";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Check, CircleSlash, Loader2, SkipForward, X } from "lucide-react";
@@ -28,6 +29,7 @@ export const ToolBlock = memo(function ToolBlock({
         meta={<ToolStatusLabel tool={tool} />}
         className="px-3 py-2 hover:bg-muted/50"
       />
+      {tool.status === "running" && tool.progress && <ToolProgress progress={tool.progress} />}
       <CollapsibleContent id={contentId} className="px-3 pb-3">
         <ToolDetails
           context={context}
@@ -59,7 +61,7 @@ export function ToolStatusIcon({ status }: { status: AssistantChatToolPart["stat
 function ToolStatusLabel({ tool }: { tool: AssistantChatToolPart }) {
   switch (tool.status) {
     case "running":
-      return tool.startedAt === undefined ? "Running…" : <RunningLabel startedAt={tool.startedAt} />;
+      return <RunningLabel stage={tool.progress?.stage ?? "Running"} startedAt={tool.startedAt} />;
     case "completed": {
       const durationMs = toolDurationMs(tool);
       return durationMs === undefined ? (
@@ -80,7 +82,7 @@ function ToolStatusLabel({ tool }: { tool: AssistantChatToolPart }) {
   }
 }
 
-function RunningLabel({ startedAt }: { startedAt: number }) {
+function RunningLabel({ stage, startedAt }: { stage: string; startedAt?: number }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -88,8 +90,8 @@ function RunningLabel({ startedAt }: { startedAt: number }) {
     return () => window.clearInterval(interval);
   }, []);
 
-  const seconds = Math.floor(Math.max(0, now - startedAt) / 1000);
-  return seconds < 1 ? "Running…" : `Running… ${seconds}s`;
+  const seconds = startedAt === undefined ? 0 : Math.floor(Math.max(0, now - startedAt) / 1000);
+  return seconds < 1 ? `${stage}…` : `${stage}… ${seconds}s`;
 }
 
 export function toolDurationMs(tool: AssistantChatToolPart): number | undefined {

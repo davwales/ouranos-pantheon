@@ -45,6 +45,7 @@ public sealed class GenerateImageTool(
     protected override async ValueTask<AssistantToolResult> ExecuteAsync(
         IConversationScope context,
         GenerateImageArguments arguments,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -61,14 +62,15 @@ public sealed class GenerateImageTool(
         }
 
         return sources.Count == 0
-            ? await DrawAsync(context, prompt, arguments.Orientation, cancellationToken)
-            : await DrawFromAsync(context, prompt, sources, cancellationToken);
+            ? await DrawAsync(context, prompt, arguments.Orientation, progress, cancellationToken)
+            : await DrawFromAsync(context, prompt, sources, progress, cancellationToken);
     }
 
     private async Task<AssistantToolResult> DrawAsync(
         IConversationScope context,
         string prompt,
         ImageOrientation? orientation,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -81,13 +83,15 @@ public sealed class GenerateImageTool(
                     size.Width,
                     size.Height,
                     Options.Model,
-                    ToLoraRequests(context.ImageLoras)
+                    ToLoraRequests(context.ImageLoras),
+                    Options.Previews
                 ),
                 cancellationToken
             ),
             prompt,
             source: null,
             change: string.Empty,
+            progress,
             cancellationToken
         );
     }
@@ -96,6 +100,7 @@ public sealed class GenerateImageTool(
         IConversationScope context,
         string prompt,
         List<ConversationImage> sources,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -128,13 +133,15 @@ public sealed class GenerateImageTool(
                     contents[sources[0].Id],
                     [.. sources.Skip(1).Select(s => contents[s.Id])],
                     Options.Model,
-                    ToLoraRequests(context.ImageLoras)
+                    ToLoraRequests(context.ImageLoras),
+                    Options.Previews
                 ),
                 cancellationToken
             ),
             instruction,
             sources[0],
             "Edited",
+            progress,
             cancellationToken
         );
     }

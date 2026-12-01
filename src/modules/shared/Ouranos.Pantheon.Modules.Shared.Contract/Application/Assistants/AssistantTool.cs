@@ -15,6 +15,10 @@ public abstract class AssistantTool<TContext, TArguments>(ILogger logger) : IAss
     public const string InvalidArgumentsOutput =
         "Invalid arguments: call the tool again with arguments that match its schema.";
 
+    // Without a handler, Progress<T> drops what is reported to it.
+    protected static readonly IProgress<AssistantToolProgress> NoProgress =
+        new Progress<AssistantToolProgress>();
+
     private readonly ILogger _logger = Guard.Against.Null(logger);
 
     public abstract string Name { get; }
@@ -30,9 +34,19 @@ public abstract class AssistantTool<TContext, TArguments>(ILogger logger) : IAss
         return true;
     }
 
+    public ValueTask<AssistantToolResult> InvokeAsync(
+        TContext context,
+        string arguments,
+        CancellationToken cancellationToken
+    )
+    {
+        return InvokeAsync(context, arguments, NoProgress, cancellationToken);
+    }
+
     public async ValueTask<AssistantToolResult> InvokeAsync(
         TContext context,
         string arguments,
+        IProgress<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
@@ -59,7 +73,7 @@ public abstract class AssistantTool<TContext, TArguments>(ILogger logger) : IAss
             return new AssistantToolResult(InvalidArgumentsOutput, IsError: true);
         }
 
-        var result = await ExecuteAsync(context, parsed, cancellationToken);
+        var result = await ExecuteAsync(context, parsed, progress, cancellationToken);
 
         _logger.LogDebug("Successfully invoked assistant tool '{name}'.", Name);
         return result;
@@ -70,4 +84,17 @@ public abstract class AssistantTool<TContext, TArguments>(ILogger logger) : IAss
         TArguments arguments,
         CancellationToken cancellationToken
     );
+
+    /// <summary>
+    /// Override instead of the overload above in a tool that reports progress.
+    /// </summary>
+    protected virtual ValueTask<AssistantToolResult> ExecuteAsync(
+        TContext context,
+        TArguments arguments,
+        IProgress<AssistantToolProgress> progress,
+        CancellationToken cancellationToken
+    )
+    {
+        return ExecuteAsync(context, arguments, cancellationToken);
+    }
 }

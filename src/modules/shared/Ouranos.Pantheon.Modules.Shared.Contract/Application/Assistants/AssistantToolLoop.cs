@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
@@ -180,7 +181,21 @@ public sealed class AssistantToolLoop<TContext>(
                 {
                     executed++;
                     var startedAt = _timeProvider.GetTimestamp();
-                    result = await InvokeToolAsync(tool, context, call, cancellationToken);
+                    var progress = Channel.CreateUnbounded<AssistantToolProgress>();
+                    var invocation = InvokeToolAsync(
+                        tool,
+                        context,
+                        call,
+                        progress.Writer,
+                        cancellationToken
+                    );
+
+                    await foreach (var update in progress.Reader.ReadAllAsync(cancellationToken))
+                    {
+                        yield return new AssistantToolProgressEvent(call.CallId, update);
+                    }
+
+                    result = await invocation;
                     durationMs = (long)_timeProvider.GetElapsedTime(startedAt).TotalMilliseconds;
 
                     status = result.IsError
@@ -256,23 +271,34 @@ public sealed class AssistantToolLoop<TContext>(
         IAssistantTool<TContext>? tool,
         TContext context,
         FunctionCallDto call,
+        ChannelWriter<AssistantToolProgress> progress,
         CancellationToken cancellationToken
     )
     {
-        if (tool is null)
-        {
-            _logger.LogWarning("Assistant called unknown tool '{name}'.", call.Name);
-            return new AssistantToolResult($"Unknown tool '{call.Name}'.", IsError: true);
-        }
-
         try
         {
-            return await tool.InvokeAsync(context, call.Arguments, cancellationToken);
+            if (tool is null)
+            {
+                _logger.LogWarning("Assistant called unknown tool '{name}'.", call.Name);
+                return new AssistantToolResult($"Unknown tool '{call.Name}'.", IsError: true);
+            }
+
+            return await tool.InvokeAsync(
+                context,
+                call.Arguments,
+                new ChannelProgress(progress),
+                cancellationToken
+            );
         }
         catch (Exception ex) when (!IsCancellation(ex, cancellationToken))
         {
             _logger.LogError(ex, "Assistant tool '{name}' failed.", call.Name);
             return new AssistantToolResult(ToolFailedOutput, IsError: true);
+        }
+        finally
+        {
+            // Ends the loop's read of the tool's progress, so the result can follow.
+            progress.Complete();
         }
     }
 
@@ -301,6 +327,15 @@ public sealed class AssistantToolLoop<TContext>(
         catch (Exception ex) when (!IsCancellation(ex, cancellationToken))
         {
             return (false, ex);
+        }
+    }
+
+    private sealed class ChannelProgress(ChannelWriter<AssistantToolProgress> writer)
+        : IProgress<AssistantToolProgress>
+    {
+        public void Report(AssistantToolProgress value)
+        {
+            writer.TryWrite(value);
         }
     }
 

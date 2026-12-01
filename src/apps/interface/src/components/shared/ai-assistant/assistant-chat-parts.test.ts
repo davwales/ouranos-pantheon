@@ -198,6 +198,34 @@ describe("assistant chat parts", () => {
     expect(textOf(parts)).toBe("Here it is.");
   });
 
+  it("applyEvent_WhenAToolReportsProgress_ShouldShowTheLatestAndDropItWithTheResult", () => {
+    // Arrange
+    const call = { $type: "tool", callId: "c1", name: "generate_image", arguments: "{}" } as const;
+    const preview = "data:image/png;base64,AA==";
+
+    // Act
+    const running = run(
+      call,
+      { $type: "toolProgress", callId: "c1", progress: { stage: "Generating", fraction: 0.4, previewUrl: preview } },
+      { $type: "toolProgress", callId: "c1", progress: { stage: "Generating", fraction: 0.6, previewUrl: null } },
+    );
+    const settled = applyEvent(
+      running,
+      { $type: "toolResult", callId: "c1", status: "Completed", output: "Done.", isTruncated: false, durationMs: 5 },
+      300,
+      "p3",
+    );
+
+    // Assert
+    expect(running[0]).toEqual(
+      expect.objectContaining({
+        status: "running",
+        progress: { stage: "Generating", fraction: 0.6, previewUrl: preview },
+      }),
+    );
+    expect(settled[0]).toEqual(expect.objectContaining({ status: "completed", progress: undefined }));
+  });
+
   it("applyEvent_WhenToolRoundsRunOut_ShouldAddALimitPart", () => {
     // Act
     const parts = run(

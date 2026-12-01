@@ -140,4 +140,22 @@ public sealed class ToolSetAssistantToolTests
         result.ShouldBeSameAs(expected);
         await _inner.Received(1).InvokeAsync(context, "{}", ct);
     }
+
+    [Fact]
+    public async Task InvokeAsync_WhenProgressIsGiven_ShouldPassItToInner()
+    {
+        // Arrange
+        var context = new HermesChatContext(null, [], ConversationImages.Empty);
+        var expected = new AssistantToolResult("done");
+        var progress = Substitute.For<IProgress<AssistantToolProgress>>();
+        var ct = CancellationToken.None;
+        _inner.InvokeAsync(context, "{}", progress, ct).Returns(ValueTask.FromResult(expected));
+        var tool = new ToolSetAssistantTool(_inner, "Be brief.");
+
+        // Act
+        var result = await tool.InvokeAsync(context, "{}", progress, ct);
+
+        // Assert
+        result.ShouldBeSameAs(expected);
+    }
 }

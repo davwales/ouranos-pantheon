@@ -100,6 +100,8 @@ sequenceDiagram
     T ->> ML: POST /images/generations (trigger phrases + prompt, loras, stream, save=false)
     loop until done
         ML -->> T: status / progress events
+        T -->> L: progress (stage, fraction, preview)
+        L -->> UI: toolProgress event
     end
     ML -->> T: completed (base64 image), done
     T ->> DB: insert generated_images row
@@ -110,10 +112,12 @@ sequenceDiagram
 
 The tool sends the active LoRAs in the typed `loras` field and prepends their trigger phrases to
 the prompt (see [8.5](08-concepts.md#85-image-loras)). The tool streams from OuranosMl so status and progress events keep the connection busy
-through a model load and sampling; it uses only the completed image for now. The model sees
-only the tool's short output text, never the image. Stopping the reply cancels the request,
-OuranosMl interrupts SwarmUI and nothing is stored. While the tool runs, the Interface shows
-the tool block with its elapsed time.
+through a model load and sampling, and reports them as tool progress: the stage (queued,
+loading model, generating), the fraction done and, with `ImageGeneration:Previews` on, the
+image so far as an inline data URL. The model sees only the tool's short output text, never
+the image. Stopping the reply cancels the request, OuranosMl interrupts SwarmUI and nothing
+is stored. While the tool runs, the Interface shows the tool block with its stage, elapsed
+time, a progress bar and the latest preview.
 
 ### Image Editing
 

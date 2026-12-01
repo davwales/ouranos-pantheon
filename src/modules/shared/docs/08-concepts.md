@@ -55,6 +55,9 @@ Each module documents its own assistants and tools in its module docs.
   when there is nothing to return (an unknown id, a disabled feature), and the base serializes
   it as compact JSON (camelCase, nulls omitted, enums as names, decimals rounded to four
   significant figures to save tokens). Only the system prompt is composed as text.
+- **Tool progress**: a long-running tool overrides the `ExecuteAsync` overload that takes an
+  `IProgress<AssistantToolProgress>` and reports to it; the loop forwards each report as a
+  `toolProgress` event while the call runs. Tools that report nothing are unaffected.
 - **Tool loop**: the loop is bounded. It streams a round, runs the requested
   tools sequentially, appends each call and its (truncated) output to the input, and streams
   again, up to `MaxToolRounds` tool rounds (`ModelDefaults`, which a caller can override per
@@ -96,7 +99,9 @@ Each module documents its own assistants and tools in its module docs.
   `callId`, `name` and the raw JSON `arguments`), `toolResult` (`callId`, `status`
   `Completed | Failed | Skipped`, and the `output` exactly as the model received it, with
   `isTruncated` when it was cut to `MaxToolOutputCharacters`, and `durationMs`, how long the
-  tool ran as timed by the loop, 0 when skipped), `toolLimit` (the model wanted more tools
+  tool ran as timed by the loop, 0 when skipped), `toolProgress` (what a running call
+  reports about itself, sent between `tool` and `toolResult` and never stored: a short
+  `stage`, an optional `fraction` from 0 to 1 and an optional `previewUrl`), `toolLimit` (the model wanted more tools
   after its `rounds` tool rounds ran out), `action` (a typed action for
   the page, with the `callId` that proposed it, sent between the call and its result),
   `image` (an `AssistantImage` a tool returned, with its gateway-relative `url`, size and alt
