@@ -401,7 +401,7 @@ public sealed class OuranosMachineLearningClientTests
     }
 
     [Fact]
-    public async Task StreamImageGenerationAsync_WhenStreamCompletes_ShouldYieldTheImageSkipProgressAndSendAnUnsavedStreamedRequest()
+    public async Task StreamImageGenerationAsync_WhenStreamCompletes_ShouldYieldProgressThenTheImageAndSendAnUnsavedStreamedRequest()
     {
         // Arrange
         var content = Convert.ToBase64String([1, 2, 3]);
@@ -435,14 +435,16 @@ public sealed class OuranosMachineLearningClientTests
         );
 
         // Assert
-        events.Count.ShouldBe(2);
-        var completed = events[0].ShouldBeOfType<ImageGenerationCompletedDto>();
+        events.Count.ShouldBe(4);
+        events[0].ShouldBe(new ImageGenerationStatusDto(ImageGenerationStage.Queued));
+        events[1].ShouldBe(new ImageGenerationProgressDto(0.5, null));
+        var completed = events[2].ShouldBeOfType<ImageGenerationCompletedDto>();
         completed.Content.ShouldBe(new byte[] { 1, 2, 3 });
         completed.MediaType.ShouldBe("image/jpeg");
         completed.Width.ShouldBe(832);
         completed.Height.ShouldBe(1216);
         completed.Seed.ShouldBe(42);
-        events[1].ShouldBe(new ImageGenerationDoneDto("flux"));
+        events[3].ShouldBe(new ImageGenerationDoneDto("flux"));
 
         handler.RequestUri.ShouldBe(new Uri("http://test.com/v1/images/generations"));
         var body = handler.RequestBody.ShouldNotBeNull();

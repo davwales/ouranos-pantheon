@@ -20,6 +20,12 @@ export type AssistantMessageInput = {
 
 export type AssistantToolStatus = "Completed" | "Failed" | "Skipped";
 
+export type AssistantToolProgress = {
+  stage: string;
+  fraction: number | null;
+  previewUrl: string | null;
+};
+
 export type AssistantImage = {
   id: string;
   url: string;
@@ -46,6 +52,7 @@ export type AssistantEvent =
       isTruncated: boolean;
       durationMs: number;
     }
+  | { $type: "toolProgress"; callId: string; progress: AssistantToolProgress }
   | { $type: "toolLimit"; rounds: number }
   | { $type: "action"; callId: string; name: string; action: unknown }
   | { $type: "image"; callId: string; image: AssistantImage }

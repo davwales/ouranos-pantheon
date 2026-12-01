@@ -5,5 +5,6 @@ public sealed record GenerateImageRequest(
     int Width,
     int Height,
     string? Model = null,
-    IReadOnlyList<ImageLoraRequest>? Loras = null
+    IReadOnlyList<ImageLoraRequest>? Loras = null,
+    bool Previews = false
 );

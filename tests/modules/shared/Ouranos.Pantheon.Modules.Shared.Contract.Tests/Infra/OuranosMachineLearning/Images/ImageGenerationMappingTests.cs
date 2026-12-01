@@ -176,17 +176,87 @@ public sealed class ImageGenerationMappingTests
             .Type.ShouldBe("invalid_image");
     }
 
-    [Fact]
-    public void ToEvent_WhenEventIsNotNeeded_ShouldReturnNull()
+    [Theory]
+    [InlineData("queued", ImageGenerationStage.Queued)]
+    [InlineData("loading_model", ImageGenerationStage.LoadingModel)]
+    [InlineData("generating", ImageGenerationStage.Generating)]
+    public void ToEvent_WhenTheStageChanges_ShouldReturnTheStage(
+        string stage,
+        ImageGenerationStage expected
+    )
     {
         // Act
         var imageEvent = ImageGenerationMapping.ToEvent(
-            "image_generation.progress",
-            """{"type":"image_generation.progress","total_percent":0.5}"""
+            ImageGenerationEventTypes.Status,
+            $$"""{"type":"image_generation.status","stage":"{{stage}}","waiting_gens":1}"""
         );
 
         // Assert
+        imageEvent.ShouldBe(new ImageGenerationStatusDto(expected));
+    }
+
+    [Fact]
+    public void ToEvent_WhenThereIsProgress_ShouldReturnTheFractionAndPreview()
+    {
+        // Act
+        var imageEvent = ImageGenerationMapping.ToEvent(
+            ImageGenerationEventTypes.Progress,
+            $$"""{"type":"image_generation.progress","percent":0.9,"total_percent":0.5,"preview_b64":"{{Convert.ToBase64String([7, 8])}}"}"""
+        );
+
+        // Assert
+        var progress = imageEvent.ShouldBeOfType<ImageGenerationProgressDto>();
+        progress.Fraction.ShouldBe(0.5);
+        progress.Preview.ShouldBe(new byte[] { 7, 8 });
+    }
+
+    [Fact]
+    public void ToEvent_WhenProgressHasNoPreview_ShouldReturnOnlyTheFraction()
+    {
+        // Act
+        var imageEvent = ImageGenerationMapping.ToEvent(
+            ImageGenerationEventTypes.Progress,
+            """{"type":"image_generation.progress","total_percent":1.2,"preview_b64":null}"""
+        );
+
+        // Assert
+        var progress = imageEvent.ShouldBeOfType<ImageGenerationProgressDto>();
+        progress.Fraction.ShouldBe(1);
+        progress.Preview.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("image_generation.status", """{"stage":"warming_up"}""")]
+    [InlineData("image_generation.other", "{}")]
+    public void ToEvent_WhenTheEventOrStageIsUnknown_ShouldReturnNull(string eventType, string data)
+    {
+        // Act
+        var imageEvent = ImageGenerationMapping.ToEvent(eventType, data);
+
+        // Assert
         imageEvent.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ToContent_WhenPreviewsAreRequested_ShouldAskForThem()
+    {
+        // Act
+        using var generate = ImageGenerationMapping.ToContent(
+            new GenerateImageRequest("A fox", 64, 64, Previews: true)
+        );
+        using var edit = ImageGenerationMapping.ToContent(
+            new EditImageRequest("A fox", [1], Previews: true)
+        );
+        using var animate = ImageGenerationMapping.ToContent(
+            new AnimateImageRequest("It runs", [1], "wan", Previews: true)
+        );
+
+        // Assert
+        foreach (var content in new[] { generate, edit, animate })
+        {
+            var body = JsonNode.Parse(await content.ReadAsStringAsync()).ShouldNotBeNull();
+            body["previews"]!.GetValue<bool>().ShouldBeTrue();
+        }
     }
 
     [Fact]

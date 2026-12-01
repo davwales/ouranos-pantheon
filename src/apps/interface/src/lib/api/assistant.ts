@@ -9,6 +9,7 @@ export type {
   AssistantActionHandler,
   AssistantActionHandlers,
   AssistantActionOutcome,
+  AssistantToolProgress,
   AssistantActionStatus,
   AssistantCompletionInput,
   AssistantEndpoint,

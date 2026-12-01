@@ -1,6 +1,7 @@
 import {
   type AssistantActionStatus,
   type AssistantEvent,
+  type AssistantToolProgress,
   type AssistantToolStatus,
 } from "@/lib/api/assistant";
 
@@ -39,6 +40,7 @@ export type AssistantChatToolPart = {
   name: string;
   arguments: string;
   status: AssistantChatToolStatus;
+  progress?: AssistantToolProgress;
   output?: string;
   isTruncated?: boolean;
   startedAt?: number;
@@ -86,7 +88,17 @@ export type AssistantChatPart =
 
 export type StreamedAssistantEvent = Extract<
   AssistantEvent,
-  { $type: "reasoning" | "content" | "tool" | "toolResult" | "toolLimit" | "action" | "image" }
+  {
+    $type:
+      | "reasoning"
+      | "content"
+      | "tool"
+      | "toolProgress"
+      | "toolResult"
+      | "toolLimit"
+      | "action"
+      | "image";
+  }
 >;
 
 const TOOL_STATUSES: Record<AssistantToolStatus, AssistantChatToolStatus> = {
@@ -177,6 +189,21 @@ export function applyEvent(
           altText: event.image.altText,
         },
       ];
+    case "toolProgress": {
+      const index = findCall(parts, event.callId);
+      return parts.map((part, i) =>
+        i === index && part.kind === "tool"
+          ? {
+              ...part,
+              // A step without a preview keeps showing the last one.
+              progress: {
+                ...event.progress,
+                previewUrl: event.progress.previewUrl ?? part.progress?.previewUrl ?? null,
+              },
+            }
+          : part,
+      );
+    }
     case "toolLimit":
       return [...closeReasoning(parts, now), { kind: "toolLimit", id, rounds: event.rounds }];
     case "toolResult": {
@@ -192,6 +219,7 @@ export function applyEvent(
           return {
             ...part,
             status: TOOL_STATUSES[event.status],
+            progress: undefined,
             output: event.output,
             isTruncated: event.isTruncated,
             endedAt: now,

@@ -23,4 +23,18 @@ public interface IAssistantTool<in TContext>
         string arguments,
         CancellationToken cancellationToken
     );
+
+    /// <summary>
+    /// Invokes the tool while it reports how far it is. Only a tool that reports progress has to
+    /// implement it.
+    /// </summary>
+    ValueTask<AssistantToolResult> InvokeAsync(
+        TContext context,
+        string arguments,
+        IProgress<AssistantToolProgress> progress,
+        CancellationToken cancellationToken
+    )
+    {
+        return InvokeAsync(context, arguments, cancellationToken);
+    }
 }

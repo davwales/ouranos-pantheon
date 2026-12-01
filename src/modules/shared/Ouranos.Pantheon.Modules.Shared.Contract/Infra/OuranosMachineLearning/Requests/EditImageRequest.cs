@@ -11,5 +11,6 @@ public sealed record EditImageRequest(
     byte[] Image,
     IReadOnlyList<byte[]>? ReferenceImages = null,
     string? Model = null,
-    IReadOnlyList<ImageLoraRequest>? Loras = null
+    IReadOnlyList<ImageLoraRequest>? Loras = null,
+    bool Previews = false
 );

@@ -142,6 +142,63 @@ describe("ToolBlock", () => {
     expect(screen.getByText("Waiting for the result…")).toBeInTheDocument();
   });
 
+  it("WhenRunningWithProgress_ShouldShowItsStagePercentageAndPreview", () => {
+    // Arrange & Act
+    render(
+      <ToolBlock
+        tool={{
+          ...TOOL,
+          status: "running",
+          output: undefined,
+          endedAt: undefined,
+          progress: { stage: "Generating", fraction: 0.42, previewUrl: "data:image/png;base64,AA==" },
+        }}
+      />,
+    );
+
+    // Assert
+    expect(screen.getByRole("button", { name: /get_price_history/ })).toHaveTextContent(
+      /^get_price_historyGenerating…/,
+    );
+    expect(screen.getByRole("progressbar", { name: "Generating" })).toBeInTheDocument();
+    expect(screen.getByText("42%")).toBeInTheDocument();
+    expect(screen.getByAltText("Preview of the result so far")).toHaveAttribute(
+      "src",
+      "data:image/png;base64,AA==",
+    );
+  });
+
+  it("WhenRunningWithOnlyAStage_ShouldShowNoBar", () => {
+    // Arrange & Act
+    render(
+      <ToolBlock
+        tool={{
+          ...TOOL,
+          status: "running",
+          output: undefined,
+          endedAt: undefined,
+          progress: { stage: "Loading model", fraction: null, previewUrl: null },
+        }}
+      />,
+    );
+
+    // Assert
+    expect(screen.getByText(/^Loading model…/)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("WhenSettled_ShouldNotShowProgress", () => {
+    // Arrange & Act
+    render(
+      <ToolBlock
+        tool={{ ...TOOL, progress: { stage: "Generating", fraction: 1, previewUrl: null } }}
+      />,
+    );
+
+    // Assert
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
   it.each([
     ["failed", "Failed"],
     ["skipped", "Skipped"],

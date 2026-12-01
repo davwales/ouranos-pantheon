@@ -9,6 +9,7 @@ using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
@@ -820,5 +821,76 @@ public sealed class GenerateImageToolTests
         var request = ReceivedEditRequest();
         request.Prompt.ShouldBe("pixel art, A fox");
         request.Loras.ShouldBe([new ImageLoraRequest("pixel-art", 0.8f)]);
+    }
+
+    private sealed class RecordingProgress : IProgress<AssistantToolProgress>
+    {
+        public List<AssistantToolProgress> Reported { get; } = [];
+
+        public void Report(AssistantToolProgress value)
+        {
+            Reported.Add(value);
+        }
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenOuranosMlReportsProgress_ShouldReportItsStageFractionAndPreview()
+    {
+        // Arrange
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
+        SetupStream(
+            new ImageGenerationStatusDto(ImageGenerationStage.LoadingModel),
+            new ImageGenerationProgressDto(0.25, null),
+            new ImageGenerationProgressDto(0.5, png),
+            new ImageGenerationProgressDto(0.75, [1, 2, 3]),
+            new ImageGenerationCompletedDto([1], "image/png", 64, 64, 1),
+            new ImageGenerationDoneDto("flux")
+        );
+        var tool = CreateTool();
+        var progress = new RecordingProgress();
+
+        // Act
+        await tool.InvokeAsync(Context, """{"prompt":"A fox"}""", progress, CancellationToken.None);
+
+        // Assert
+        progress.Reported.ShouldBe([
+            new AssistantToolProgress("Loading model"),
+            new AssistantToolProgress("Generating", 0.25),
+            new AssistantToolProgress(
+                "Generating",
+                0.5,
+                $"data:image/png;base64,{Convert.ToBase64String(png)}"
+            ),
+            new AssistantToolProgress("Generating", 0.75),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InvokeAsync_ShouldAskForPreviewsWhenTheyAreEnabled(bool previews)
+    {
+        // Arrange
+        var source = await SaveImageAsync(1, [1]);
+        SetupStream(new ImageGenerationDoneDto("flux"));
+        SetupEditStream(new ImageGenerationDoneDto("flux"));
+        var tool = CreateTool(new HermesImageGenerationOptions { Previews = previews });
+
+        // Act
+        await tool.InvokeAsync(Context, """{"prompt":"A fox"}""", CancellationToken.None);
+        await tool.InvokeAsync(
+            ContextWith([source]),
+            """{"prompt":"A fox","images":["img_111111"]}""",
+            CancellationToken.None
+        );
+
+        // Assert
+        _mlClient
+            .Received(1)
+            .StreamImageGenerationAsync(
+                Arg.Is<GenerateImageRequest>(r => r.Previews == previews),
+                Arg.Any<CancellationToken>()
+            );
+        ReceivedEditRequest().Previews.ShouldBe(previews);
     }
 }

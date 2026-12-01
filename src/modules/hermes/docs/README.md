@@ -87,7 +87,8 @@ and the model are set.
 `Ouranos:Hermes:ImageGeneration` (`HermesImageGenerationOptions`): `IsEnabled` (default
 true; off also skips the LoRA sync), `Model` (null uses OuranosMl's default image model; LoRA
 compatibility is judged against it), `UnsavedRetention` (default
-24 hours), `MaxPromptLength` (default 1000), `MaxUploadBytes` (default 10 MB, the largest
+24 hours), `MaxPromptLength` (default 1000), `Previews` (default false; streams the image as
+it forms to the chat while a tool draws it), `MaxUploadBytes` (default 10 MB, the largest
 photo `POST /api/hermes/images` accepts) and `SquareSize`, `PortraitSize` and
 `LandscapeSize` (`Width`/`Height` per orientation; defaults 1024x1024, 832x1216 and
 1216x832, which suit SDXL- and Flux-class models). Editing with `generate_image` needs a model
