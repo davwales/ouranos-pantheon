@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools.GetSignalRankings;
@@ -61,13 +62,13 @@ public sealed class GetSignalRankingsToolTests
     }
 
     [Theory]
-    [InlineData("""{"intent":"Flip","take":3}""", "FlipScore", 3, 0.7)]
-    [InlineData("""{"intent":null,"take":null}""", "OverallScore", 10, 0.5)]
+    [InlineData("""{"intent":"Flip","take":3}""", "FlipScore", 3, "0.7")]
+    [InlineData("""{"intent":null,"take":null}""", "OverallScore", 10, "0.5")]
     public async Task InvokeAsync_ShouldRankByTheIntentsScore(
         string arguments,
         string sortField,
         int take,
-        double score
+        string score
     )
     {
         // Act
@@ -79,7 +80,7 @@ public sealed class GetSignalRankingsToolTests
                 new SignalRankingData(
                     Factory.TwistedBowId,
                     "Twisted bow",
-                    (decimal)score,
+                    decimal.Parse(score, CultureInfo.InvariantCulture),
                     5,
                     1,
                     1450000000,

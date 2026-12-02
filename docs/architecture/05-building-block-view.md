@@ -12,7 +12,7 @@ graph TB
             pages["Module dashboards<br/>(Plutus · Hermes · Hestia)"]
         end
 
-        subgraph gateway["Gateway (ASP.NET Core, .NET 10)"]
+        subgraph gateway["Gateway (ASP.NET Core, .NET 11)"]
             subgraph plutus["Plutus module"]
                 pFeats["Market data & analysis slices"]
             end
