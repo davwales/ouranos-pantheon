@@ -39,5 +39,41 @@ describe("OptimizeForm", () => {
       ),
     );
     expect(onDone).toHaveBeenCalledOnce();
+    expect(
+      vi.mocked(plutusApi.optimizeStrategy).mock.calls[0][1].randomSeed,
+    ).toBeUndefined();
+  });
+
+  it("WhenRandomSeedEntered_ShouldSendIt", async () => {
+    // Arrange
+    vi.mocked(plutusApi.optimizeStrategy).mockClear();
+    vi.mocked(plutusApi.optimizeStrategy).mockResolvedValue({
+      backtestId: "backtest-2",
+    });
+    render(
+      <OptimizeForm
+        strategyId="strategy-1"
+        marketId="market-1"
+        configuration={{ mode: "Swing", inputWeights: [] }}
+        onDone={vi.fn()}
+      />,
+    );
+
+    // Act
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show Advanced Options" }),
+    );
+    const seed = screen.getByPlaceholderText("Random");
+    fireEvent.change(seed, { target: { value: "1234" } });
+    fireEvent.blur(seed);
+    fireEvent.click(screen.getByRole("button", { name: "Start Optimization" }));
+
+    // Assert
+    await waitFor(() =>
+      expect(plutusApi.optimizeStrategy).toHaveBeenCalledWith(
+        "strategy-1",
+        expect.objectContaining({ randomSeed: 1234 }),
+      ),
+    );
   });
 });

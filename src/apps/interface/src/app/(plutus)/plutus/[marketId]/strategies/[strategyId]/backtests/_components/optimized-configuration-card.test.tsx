@@ -21,7 +21,7 @@ vi.mock("@/components/shared/responsive-dialog/responsive-dialog", () => ({
 }));
 
 const results: BacktestResults = {
-  totalReturn: 0,
+  totalReturn: 100,
   totalReturnPercent: 0,
   maxDrawdown: 0,
   maxDrawdownPercent: 0,
@@ -64,5 +64,33 @@ describe("OptimizedConfigurationCard", () => {
     // Assert
     expect(calledBeforeConfirm).toBe(0);
     expect(onApplyToStrategy).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { totalReturn: -5, optimizedConfiguration: null },
+    { totalReturn: -5, optimizedConfiguration: results.optimizedConfiguration },
+  ])("WhenInSampleLost_ShouldSayNoneWasFoundAndHideApply", (stored) => {
+    // Arrange
+    const losing: BacktestResults = {
+      ...results,
+      ...stored,
+      isValidated: false,
+      outSampleResults: { ...results, totalReturnPercent: -0.019 },
+    };
+
+    // Act
+    render(
+      <OptimizedConfigurationCard results={losing} onApplyToStrategy={vi.fn()} />,
+    );
+
+    // Assert
+    expect(
+      screen.getByText("No Profitable Configuration Found"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("-1.90%")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Apply to Strategy" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Not Validated")).not.toBeInTheDocument();
   });
 });

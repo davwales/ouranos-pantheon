@@ -10,15 +10,20 @@ public sealed class ParameterChromosome : IChromosome<double>
     private const double MaxMutationStep = 0.15;
 
     private readonly double[] _genes;
+    private readonly Random _random;
 
-    public ParameterChromosome(ParameterSpace space)
-        : this(space, space.Seed) { }
+    /// <param name="space">The parameters this chromosome holds a value for.</param>
+    /// <param name="random">
+    ///     Drives mutation and crossover and is inherited by offspring; pass a seeded instance
+    ///     to make a search reproducible.
+    /// </param>
+    public ParameterChromosome(ParameterSpace space, Random? random = null)
+        : this(space, Guard.Against.Null(space).Seed, random ?? Random.Shared) { }
 
-    private ParameterChromosome(ParameterSpace space, IEnumerable<double> genes)
+    private ParameterChromosome(ParameterSpace space, IEnumerable<double> genes, Random random)
     {
-        Guard.Against.Null(space);
-
         Space = space;
+        _random = random;
         _genes = [.. genes.Select((gene, i) => space.Parameters[i].Clamp(gene))];
     }
 
@@ -28,14 +33,15 @@ public sealed class ParameterChromosome : IChromosome<double>
 
     public StrategyConfiguration Configuration => Space.Build(_genes);
 
-    public static ParameterChromosome CreateRandom(ParameterSpace space)
+    public static ParameterChromosome CreateRandom(ParameterSpace space, Random? random = null)
     {
         Guard.Against.Null(space);
 
-        var random = Random.Shared;
+        var source = random ?? Random.Shared;
         return new ParameterChromosome(
             space,
-            space.Parameters.Select(p => p.Min + (random.NextDouble() * (p.Max - p.Min)))
+            space.Parameters.Select(p => p.Min + (source.NextDouble() * (p.Max - p.Min))),
+            source
         );
     }
 
@@ -51,18 +57,19 @@ public sealed class ParameterChromosome : IChromosome<double>
             return;
         }
 
-        var random = Random.Shared;
         var probability = Math.Max(mutationRate, 1.0 / free);
         for (var i = 0; i < _genes.Length; i++)
         {
             var parameter = Space.Parameters[i];
-            if (parameter.IsLocked || random.NextDouble() >= probability)
+            if (parameter.IsLocked || _random.NextDouble() >= probability)
             {
                 continue;
             }
 
             var step =
-                ((random.NextDouble() * 2) - 1) * MaxMutationStep * (parameter.Max - parameter.Min);
+                ((_random.NextDouble() * 2) - 1)
+                * MaxMutationStep
+                * (parameter.Max - parameter.Min);
 
             _genes[i] = parameter.Clamp(_genes[i] + step);
         }
@@ -77,10 +84,10 @@ public sealed class ParameterChromosome : IChromosome<double>
             );
         }
 
-        var random = Random.Shared;
         return new ParameterChromosome(
             Space,
-            _genes.Select((gene, i) => random.NextDouble() < 0.5 ? gene : partner._genes[i])
+            _genes.Select((gene, i) => _random.NextDouble() < 0.5 ? gene : partner._genes[i]),
+            _random
         );
     }
 }

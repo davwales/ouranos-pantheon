@@ -34,7 +34,8 @@ public static class OptimizeStrategyEndpoint
             body.OutSampleRatio,
             body.VolumeParticipationRate,
             body.SlippageMultiplier,
-            body.MinTradesPerMonth
+            body.MinTradesPerMonth,
+            body.RandomSeed
         );
         var result = await bus.InvokeAsync<OptimizeStrategyResponse>(input, ct);
         return Results.Accepted($"/api/plutus/backtests/{result.BacktestId}", result);

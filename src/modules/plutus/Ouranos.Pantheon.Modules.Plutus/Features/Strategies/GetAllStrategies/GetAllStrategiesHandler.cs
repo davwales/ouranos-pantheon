@@ -89,6 +89,20 @@ public sealed class GetAllStrategiesHandler
                 LastWinRate = g.OrderByDescending(b => b.CreatedAt)
                     .Select(b => b.Results != null ? b.Results.WinRate : (decimal?)null)
                     .FirstOrDefault(),
+                LastOutSampleReturn = g.OrderByDescending(b => b.CreatedAt)
+                    .Select(b =>
+                        b.Results != null && b.Results.OutSampleResults != null
+                            ? b.Results.OutSampleResults.TotalReturnPercent
+                            : (decimal?)null
+                    )
+                    .FirstOrDefault(),
+                LastOutSampleWinRate = g.OrderByDescending(b => b.CreatedAt)
+                    .Select(b =>
+                        b.Results != null && b.Results.OutSampleResults != null
+                            ? b.Results.OutSampleResults.WinRate
+                            : (decimal?)null
+                    )
+                    .FirstOrDefault(),
                 LastBudget = g.OrderByDescending(b => b.CreatedAt)
                     .Select(b => (decimal?)b.Budget)
                     .FirstOrDefault(),
@@ -100,6 +114,10 @@ public sealed class GetAllStrategiesHandler
             .Select(s =>
             {
                 var summary = backtestSummaries.GetValueOrDefault(s.Id);
+
+                // An optimization's own results are in-sample, the figures its search was fitted
+                // to; only the held-out ones say how the configuration does on unseen data.
+                var isHeldOut = summary?.LastOutSampleReturn is not null;
                 return new GetAllStrategiesResponse(
                     s.Id,
                     s.MarketId,
@@ -108,10 +126,11 @@ public sealed class GetAllStrategiesHandler
                     s.IsActive,
                     s.CreatedAt,
                     summary?.Count ?? 0,
-                    summary?.LastReturn,
-                    summary?.LastWinRate,
+                    isHeldOut ? summary?.LastOutSampleReturn : summary?.LastReturn,
+                    isHeldOut ? summary?.LastOutSampleWinRate : summary?.LastWinRate,
                     summary?.LastBudget,
-                    summary?.LastAt
+                    summary?.LastAt,
+                    isHeldOut
                 );
             })
             .ToList();

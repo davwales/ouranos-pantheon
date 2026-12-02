@@ -4,6 +4,7 @@ import {
   DEFAULT_OUT_SAMPLE_RATIO,
   DEFAULT_SLIPPAGE_MULTIPLIER,
   DEFAULT_VOLUME_PARTICIPATION_RATE,
+  MAX_RANDOM_SEED,
 } from "./execution-constants";
 
 type OptimizeAdvancedOptionsProps = {
@@ -17,6 +18,8 @@ type OptimizeAdvancedOptionsProps = {
   onVolumeParticipationRateChange: (value: number) => void;
   slippageMultiplier: number;
   onSlippageMultiplierChange: (value: number) => void;
+  randomSeed: number | null;
+  onRandomSeedChange: (value: number | null) => void;
 };
 
 export function OptimizeAdvancedOptions({
@@ -30,6 +33,8 @@ export function OptimizeAdvancedOptions({
   onVolumeParticipationRateChange,
   slippageMultiplier,
   onSlippageMultiplierChange,
+  randomSeed,
+  onRandomSeedChange,
 }: OptimizeAdvancedOptionsProps) {
   return (
     <div className="space-y-4 border rounded-lg p-3 bg-muted/30">
@@ -85,6 +90,16 @@ export function OptimizeAdvancedOptions({
         min={0}
         max={1}
         step={0.01}
+      />
+      <NumericInput
+        label="Random Seed"
+        hint="Reuse a past optimization’s seed to reproduce its search; leave empty for a new one"
+        placeholder="Random"
+        value={randomSeed}
+        onChange={onRandomSeedChange}
+        min={0}
+        max={MAX_RANDOM_SEED}
+        step={1}
       />
     </div>
   );

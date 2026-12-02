@@ -80,6 +80,61 @@ public sealed class GetAllStrategiesHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenLatestRunIsABacktest_ShouldReturnItsOwnReturnAndWinRate()
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var strategy = Strategy.Create(marketId, "Test", null, StrategyTestFactory.Swing());
+        var results = new BacktestResults { TotalReturnPercent = 0.04m, WinRate = 0.6m };
+        await _dbContext.Strategies.AddAsync(strategy);
+        await _dbContext.Backtests.AddAsync(CreateBacktest(strategy, 1000m, results));
+        await _dbContext.SaveChangesAsync();
+
+        // Act
+        var result = await _handler.Handle(
+            new GetAllStrategiesInput(marketId),
+            CancellationToken.None
+        );
+
+        // Assert
+        var item = result.Items.ShouldHaveSingleItem();
+        item.LastBacktestReturn.ShouldBe(0.04m);
+        item.LastBacktestWinRate.ShouldBe(0.6m);
+        item.LastBacktestIsHeldOut.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_WhenLatestRunIsAnOptimization_ShouldReturnHeldOutReturnAndWinRate()
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var strategy = Strategy.Create(marketId, "Test", null, StrategyTestFactory.Swing());
+
+        var results = new BacktestResults
+        {
+            TotalReturnPercent = 0.26m,
+            WinRate = 0.7m,
+            OutSampleResults = new BacktestResults { TotalReturnPercent = -0.019m, WinRate = 0.4m },
+        };
+
+        await _dbContext.Strategies.AddAsync(strategy);
+        await _dbContext.Backtests.AddAsync(CreateBacktest(strategy, 1000m, results));
+        await _dbContext.SaveChangesAsync();
+
+        // Act
+        var result = await _handler.Handle(
+            new GetAllStrategiesInput(marketId),
+            CancellationToken.None
+        );
+
+        // Assert
+        var item = result.Items.ShouldHaveSingleItem();
+        item.LastBacktestReturn.ShouldBe(-0.019m);
+        item.LastBacktestWinRate.ShouldBe(0.4m);
+        item.LastBacktestIsHeldOut.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Handle_WhenStrategyHasNoCompletedBacktests_ShouldReturnNullLatestBacktest()
     {
         // Arrange
@@ -137,6 +192,15 @@ public sealed class GetAllStrategiesHandlerTests
 
     private static Backtest CreateBacktest(Strategy strategy, decimal budget, bool completed)
     {
+        return CreateBacktest(strategy, budget, completed ? new BacktestResults() : null);
+    }
+
+    private static Backtest CreateBacktest(
+        Strategy strategy,
+        decimal budget,
+        BacktestResults? results
+    )
+    {
         var backtest = Backtest.Create(
             strategy.Id,
             strategy.MarketId,
@@ -147,10 +211,10 @@ public sealed class GetAllStrategiesHandlerTests
             strategy
         );
 
-        if (completed)
+        if (results is not null)
         {
             backtest.MarkRunning();
-            backtest.Complete(new BacktestResults());
+            backtest.Complete(results);
         }
 
         return backtest;

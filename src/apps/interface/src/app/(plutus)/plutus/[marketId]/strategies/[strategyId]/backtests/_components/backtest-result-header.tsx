@@ -56,6 +56,12 @@ export function BacktestResultHeader({
                 {new Date(backtest.startDate).toLocaleDateString()} -{" "}
                 {new Date(backtest.endDate).toLocaleDateString()}
               </span>
+              {backtest.randomSeed != null && (
+                <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2.5 py-1 text-xs font-medium">
+                  <span className="text-muted-foreground">Seed:</span>
+                  {backtest.randomSeed}
+                </span>
+              )}
               <StatusChip status={backtest.status} />
               <span
                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${

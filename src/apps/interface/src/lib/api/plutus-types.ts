@@ -338,6 +338,7 @@ export type Strategy = {
   lastBacktestWinRate?: number | null;
   lastBacktestBudget?: number | null;
   lastBacktestAt?: string | null;
+  lastBacktestIsHeldOut?: boolean;
 };
 
 export type StrategyDetail = {
@@ -377,6 +378,7 @@ export type BacktestSummary = {
   sharpeRatio?: number | null;
   totalTrades?: number | null;
   createdAt: string;
+  outSampleReturnPercent?: number | null;
 };
 
 export type ActiveBacktest = {
@@ -453,6 +455,7 @@ export type BacktestDetail = {
   errorMessage?: string | null;
   createdAt: string;
   updatedAt: string;
+  randomSeed?: number | null;
 };
 
 export type RunBacktestResponse = {

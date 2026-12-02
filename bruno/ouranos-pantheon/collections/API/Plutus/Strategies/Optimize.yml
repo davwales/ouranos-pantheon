@@ -24,7 +24,8 @@ http:
         "outSampleRatio": 0.15,
         "volumeParticipationRate": null,
         "slippageMultiplier": null,
-        "minTradesPerMonth": 10
+        "minTradesPerMonth": 10,
+        "randomSeed": null
       }
   auth: inherit
 

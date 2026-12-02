@@ -72,6 +72,8 @@ public sealed class OptimizeStrategyHandler
 
         _engines.For(strategy.Configuration).CreateParameterSpace(strategy.Configuration);
 
+        var randomSeed = command.RandomSeed ?? Random.Shared.Next();
+
         var backtest = Backtest.Create(
             command.StrategyId,
             command.MarketId,
@@ -87,7 +89,8 @@ public sealed class OptimizeStrategyHandler
                     command.PopulationSize,
                     command.DrawdownWeight,
                     command.OutSampleRatio,
-                    command.MinTradesPerMonth
+                    command.MinTradesPerMonth,
+                    randomSeed
                 )
             ),
             strategy
@@ -102,6 +105,6 @@ public sealed class OptimizeStrategyHandler
             "Successfully handled optimize strategy command. Backtest ID: '{backtestId}'.",
             backtest.Id
         );
-        return new OptimizeStrategyResponse(backtest.Id);
+        return new OptimizeStrategyResponse(backtest.Id, randomSeed);
     }
 }

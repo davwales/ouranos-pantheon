@@ -6,6 +6,7 @@ import {
   type BacktestSummary,
 } from "@/lib/api/plutus";
 import Link from "next/link";
+import { HeldOutLabel } from "../../../_components/held-out-label";
 import { StatusChip } from "./status-chip";
 
 export function makeBacktestColumns(
@@ -73,12 +74,17 @@ export function makeBacktestColumns(
     {
       id: "totalReturnPercent",
       header: "Return %",
-      accessorFn: (row) => row.totalReturnPercent,
-      cell: ({ getValue }) => {
+      accessorFn: (row) => row.outSampleReturnPercent ?? row.totalReturnPercent,
+      cell: ({ getValue, row }) => {
         const val = getValue<number | null>();
         if (val == null) return "-";
         const color = val >= 0 ? "text-green-600" : "text-red-600";
-        return <span className={color}>{(val * 100).toFixed(2)}%</span>;
+        return (
+          <>
+            <span className={color}>{(val * 100).toFixed(2)}%</span>
+            {row.original.outSampleReturnPercent != null && <HeldOutLabel />}
+          </>
+        );
       },
     },
     {

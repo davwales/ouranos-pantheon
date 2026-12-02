@@ -54,7 +54,8 @@ public sealed class GetBacktestHandler : IPantheonHandler<GetBacktestInput, GetB
             backtest.Positions,
             backtest.ErrorMessage,
             backtest.CreatedAt,
-            backtest.UpdatedAt
+            backtest.UpdatedAt,
+            backtest.RunSettings.Optimization?.RandomSeed
         );
     }
 }

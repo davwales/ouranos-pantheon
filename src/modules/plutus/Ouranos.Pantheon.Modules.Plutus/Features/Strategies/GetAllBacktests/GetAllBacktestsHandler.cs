@@ -74,7 +74,10 @@ public sealed class GetAllBacktestsHandler
                 b.Results != null ? b.Results.WinRate : null,
                 b.Results != null ? b.Results.SharpeRatio : null,
                 b.Results != null ? b.Results.TotalTrades : null,
-                b.CreatedAt
+                b.CreatedAt,
+                b.Results != null && b.Results.OutSampleResults != null
+                    ? b.Results.OutSampleResults.TotalReturnPercent
+                    : null
             ))
             .ToListAsync(cancellationToken);
 

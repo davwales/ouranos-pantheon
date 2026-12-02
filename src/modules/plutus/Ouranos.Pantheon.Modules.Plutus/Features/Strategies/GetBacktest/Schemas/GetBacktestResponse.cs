@@ -21,5 +21,6 @@ public sealed record GetBacktestResponse(
     List<BacktestPosition> Positions,
     string? ErrorMessage,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt
+    DateTimeOffset UpdatedAt,
+    int? RandomSeed = null
 );

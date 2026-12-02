@@ -91,6 +91,47 @@ public sealed class GetAllBacktestsHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenOptimizationCompleted_ShouldReturnItsHeldOutReturn()
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var strategy = Strategy.Create(marketId, "Test", null, StrategyTestFactory.Swing());
+
+        var backtest = Backtest.Create(
+            strategy.Id,
+            marketId,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddDays(30),
+            10000m,
+            new BacktestRunSettings(Optimization: new OptimizationSettings(5, 10))
+        );
+
+        backtest.MarkRunning();
+        backtest.Complete(
+            new BacktestResults
+            {
+                TotalReturnPercent = 0.26m,
+                OutSampleResults = new BacktestResults { TotalReturnPercent = -0.019m },
+            }
+        );
+
+        await _dbContext.Strategies.AddAsync(strategy);
+        await _dbContext.Backtests.AddAsync(backtest);
+        await _dbContext.SaveChangesAsync();
+
+        // Act
+        var result = await _handler.Handle(
+            new GetAllBacktestsInput(strategy.Id, Skip: 0, Take: 10),
+            CancellationToken.None
+        );
+
+        // Assert
+        var item = result.Items.ShouldHaveSingleItem();
+        item.TotalReturnPercent.ShouldBe(0.26m);
+        item.OutSampleReturnPercent.ShouldBe(-0.019m);
+    }
+
+    [Fact]
     public async Task Handle_WhenNoBacktests_ShouldReturnEmptyResponse()
     {
         // Arrange

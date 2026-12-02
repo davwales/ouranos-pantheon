@@ -55,6 +55,7 @@ export function OptimizeForm({
   const [slippageMultiplier, setSlippageMultiplier] = useState(
     DEFAULT_SLIPPAGE_MULTIPLIER,
   );
+  const [randomSeed, setRandomSeed] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +77,7 @@ export function OptimizeForm({
         outSampleRatio,
         volumeParticipationRate,
         slippageMultiplier,
+        randomSeed: randomSeed ?? undefined,
       });
       onDone();
       router.push(
@@ -133,6 +135,8 @@ export function OptimizeForm({
           onVolumeParticipationRateChange={setVolumeParticipationRate}
           slippageMultiplier={slippageMultiplier}
           onSlippageMultiplierChange={setSlippageMultiplier}
+          randomSeed={randomSeed}
+          onRandomSeedChange={setRandomSeed}
         />
       )}
       <Button

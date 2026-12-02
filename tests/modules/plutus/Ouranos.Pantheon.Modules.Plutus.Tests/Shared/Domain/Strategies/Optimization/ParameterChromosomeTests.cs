@@ -34,6 +34,39 @@ public sealed class ParameterChromosomeTests
     }
 
     [Fact]
+    public void Constructor_WhenSpaceIsNull_ShouldThrowArgumentNullException()
+    {
+        // Act
+        var create = () => new ParameterChromosome(null!);
+
+        // Assert
+        create.ShouldThrow<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void CreateRandomMutateAndCrossover_WhenSeeded_ShouldBeReproducible()
+    {
+        // Arrange
+        double[] Evolve(int seed)
+        {
+            var random = new Random(seed);
+            var parent = ParameterChromosome.CreateRandom(_space, random);
+            var child = parent.Crossover(new ParameterChromosome(_space, random));
+            child.Mutate(1);
+            return child.Genes;
+        }
+
+        // Act
+        var first = Evolve(7);
+        var second = Evolve(7);
+        var other = Evolve(8);
+
+        // Assert
+        second.ShouldBe(first);
+        other.ShouldNotBe(first);
+    }
+
+    [Fact]
     public void Genes_ShouldReturnACopy()
     {
         // Arrange

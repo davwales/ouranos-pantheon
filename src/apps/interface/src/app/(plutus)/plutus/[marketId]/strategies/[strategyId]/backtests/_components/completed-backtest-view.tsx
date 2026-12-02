@@ -1,3 +1,4 @@
+import { Typography } from "@/components/shared/typography";
 import {
   type BacktestDetail,
   type BacktestResults,
@@ -42,6 +43,20 @@ export function CompletedBacktestView({
         onRunAgain={onRunAgain}
       />
 
+      {backtest.kind === "Optimization" && (
+        <>
+          <OptimizedConfigurationCard
+            results={results}
+            isApplying={isApplyingConfig}
+            onApplyToStrategy={onApplyToStrategy}
+          />
+          <Typography variant="muted">
+            The metrics and positions below are in-sample: they cover the
+            period the search was fitted to, so they flatter the result.
+          </Typography>
+        </>
+      )}
+
       <BacktestMetricsGrid results={results} />
 
       {backtest.concentration != null && (
@@ -49,14 +64,6 @@ export function CompletedBacktestView({
       )}
 
       <BacktestStatisticsGrid results={results} />
-
-      {results.optimizedConfiguration != null && (
-        <OptimizedConfigurationCard
-          results={results}
-          isApplying={isApplyingConfig}
-          onApplyToStrategy={onApplyToStrategy}
-        />
-      )}
 
       {backtest.positions && backtest.positions.length > 0 && (
         <BacktestPositionsTable positions={backtest.positions} />

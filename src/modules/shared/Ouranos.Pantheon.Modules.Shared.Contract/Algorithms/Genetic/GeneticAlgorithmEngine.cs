@@ -4,10 +4,11 @@ public sealed class GeneticAlgorithmEngine<T>(
     uint populationSize,
     double mutationRate,
     double elitismRate,
-    IReadOnlyCollection<FitnessComponent<T>> fitnessComponents
+    IReadOnlyCollection<FitnessComponent<T>> fitnessComponents,
+    Random? random = null
 ) : IGeneticAlgorithmEngine<T>
 {
-    private readonly Random _random = new();
+    private readonly Random _random = random ?? new Random();
 
     public double EvaluateFitness(IChromosome<T> chromosome)
     {
