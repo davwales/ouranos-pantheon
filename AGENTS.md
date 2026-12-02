@@ -136,6 +136,31 @@ Write every issue and PR from the platform templates in [`docs/templates/`](docs
 - **PR titles:** Conventional Commits, `<type>(<scope>): <summary>`.
 - **Keep them minimal:** a few bullets per section, nothing the diff already shows. Older issues and
   PRs are too verbose to use as examples.
+- **Screenshots for visible UI changes:** a PR that adds or visibly changes UI in
+  `src/apps/interface` includes a **Screenshots** section. A new component or page gets an *After*
+  shot showing it in use (real data, open/expanded state if it's a popover, dialog or menu); a
+  change to existing UI gets *Before* (from `main`) and *After* of the same view at the same
+  viewport. Add a mobile-width shot when the layout differs there. Skip it for changes with no
+  visible effect (refactors, API-only, types).
+
+#### Screenshots
+
+Capture with Playwright against `npm run dev` on its default `:3000` (the only port the gateway's
+CORS allows locally), cropped to the relevant area. The repo is public, so screenshots are too: no
+secrets, tokens or personal data. Images live on the orphan `pr-assets` branch (never on the
+feature branch), one folder per branch; its commits skip the hooks because it holds no code:
+
+```bash
+dir=<scratch>/pr-assets; folder=<branch-name-with-slashes-as-dashes>
+git fetch origin pr-assets && git worktree add -B pr-assets "$dir" origin/pr-assets \
+  || git worktree add --orphan -b pr-assets "$dir"            # first use only
+mkdir -p "$dir/$folder" && cp <shots>.png "$dir/$folder/"
+git -C "$dir" add . && git -C "$dir" commit --no-verify -m "assets: $folder"
+git -C "$dir" push --no-verify origin pr-assets && git worktree remove "$dir"
+```
+
+Reference them in the PR body as
+`https://raw.githubusercontent.com/davwales/ouranos-pantheon/pr-assets/<folder>/<file>.png`.
 
 ## Architecture
 
