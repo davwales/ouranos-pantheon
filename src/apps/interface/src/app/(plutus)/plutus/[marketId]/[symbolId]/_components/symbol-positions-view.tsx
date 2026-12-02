@@ -109,7 +109,7 @@ export function SymbolPositionsView({
         </p>
       ) : (
         <>
-          {(openLoading || !!open.data?.totalCount) && (
+          {(openLoading || open.error || !!open.data?.totalCount) && (
             <div className="mt-4">
               <Typography variant="h4" className="text-muted-foreground mb-2">
                 Open
@@ -118,6 +118,8 @@ export function SymbolPositionsView({
                 columns={openColumns}
                 data={open.data?.items}
                 loading={openLoading}
+                error={open.error}
+                onRetry={open.reexecute}
                 state={openTableState}
                 onStateChange={setOpenTableState}
                 pageInfo={open.pageInfo}
@@ -128,7 +130,7 @@ export function SymbolPositionsView({
             </div>
           )}
 
-          {(closedLoading || !!closed.data?.totalCount) && (
+          {(closedLoading || closed.error || !!closed.data?.totalCount) && (
             <div className="mt-4">
               <Typography variant="h4" className="text-muted-foreground mb-2">
                 Closed
@@ -137,6 +139,8 @@ export function SymbolPositionsView({
                 columns={closedColumns}
                 data={closed.data?.items}
                 loading={closedLoading}
+                error={closed.error}
+                onRetry={closed.reexecute}
                 state={closedTableState}
                 onStateChange={setClosedTableState}
                 pageInfo={closed.pageInfo}

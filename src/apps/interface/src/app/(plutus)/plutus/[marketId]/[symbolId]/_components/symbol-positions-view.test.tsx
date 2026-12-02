@@ -14,12 +14,16 @@ vi.mock(
   () => ({
     default: ({
       loading,
+      error,
+      onRetry,
       data,
       state,
       onStateChange,
       pageInfo,
     }: {
       loading?: boolean;
+      error?: Error;
+      onRetry?: () => void;
       data?: Position[];
       state?: DataTableState;
       onStateChange?: (state: DataTableState) => void;
@@ -27,6 +31,8 @@ vi.mock(
     }) =>
       loading ? (
         <div>Loading table</div>
+      ) : error ? (
+        <button onClick={onRetry}>{`Retry ${error.message}`}</button>
       ) : (
         <div>
           <span>{`${data?.length ?? 0} of ${pageInfo?.totalCount ?? 0}`}</span>
@@ -97,6 +103,23 @@ describe("SymbolPositionsView", () => {
     renderView();
 
     // Assert
+    expect(
+      await screen.findByText("No positions for this symbol."),
+    ).toBeTruthy();
+  });
+
+  it("WhenLoadFails_ShouldShowRetryableErrorInsteadOfNothing", async () => {
+    // Arrange
+    vi.mocked(plutusApi.getAllPositions).mockRejectedValue(new Error("boom"));
+    renderView();
+    const retries = await screen.findAllByText("Retry boom");
+    vi.mocked(plutusApi.getAllPositions).mockResolvedValue(page(0));
+
+    // Act
+    retries.forEach((retry) => fireEvent.click(retry));
+
+    // Assert
+    expect(retries).toHaveLength(2);
     expect(
       await screen.findByText("No positions for this symbol."),
     ).toBeTruthy();
