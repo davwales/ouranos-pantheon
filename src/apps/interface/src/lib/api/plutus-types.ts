@@ -477,9 +477,27 @@ export type StrategyRecommendation = {
 
 export type PositionLimit = "Budget" | "Liquidity" | "BuyLimit";
 
+export type RecommendationGate =
+  | "NoQuote"
+  | "Illiquid"
+  | "NoSignal"
+  | "BelowThreshold"
+  | "BelowMargin"
+  | "MaxPositions"
+  | "InsufficientBudget"
+  | "OrderLimit";
+
+export type RecommendationRejection = {
+  gate: RecommendationGate;
+  count: number;
+};
+
 export type GetRecommendationsResponse = {
   recommendations: StrategyRecommendation[];
   volumeParticipationRate: number;
+  symbolsConsidered: number;
+  /** Symbols each gate removed; with the recommendations they add up to `symbolsConsidered`. */
+  rejections: RecommendationRejection[];
 };
 
 export type PositionSide = "Buy" | "Sell";

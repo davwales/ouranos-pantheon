@@ -117,7 +117,7 @@ public sealed class SwingEngine(
     ///     Scores today's partial trading against the last days of signal history, then picks and
     ///     sizes symbols exactly as the simulator would on its next day with nothing held.
     /// </summary>
-    protected override async Task<IReadOnlyList<StrategyRecommendation>> RecommendAsync(
+    protected override async Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         SwingConfiguration configuration,
         decimal budget,
@@ -146,20 +146,26 @@ public sealed class SwingEngine(
 
         var inputs = SwingScoring.ScoreInputs(signals, firstDay, decisionDay)[decisionDay];
 
-        var candidates = market
-            .Symbols.Where(s => inputs.TryGetValue(s.Id, out var i) && i.IsEligible)
-            .Select(s =>
-                (
-                    Symbol: s,
-                    Score: SwingScoring.Combine(inputs[s.Id].Scores, configuration.InputWeights)
-                )
-            )
-            .Where(s => s.Score.HasValue)
-            .Select(s => new SwingCandidate(
-                s.Symbol,
-                s.Score.GetValueOrDefault(),
-                inputs[s.Symbol.Id].Price
-            ));
+        var tally = new RecommendationTally();
+        var candidates = new List<SwingCandidate>();
+
+        foreach (var symbol in market.Symbols)
+        {
+            if (!inputs.TryGetValue(symbol.Id, out var symbolInputs) || !symbolInputs.IsEligible)
+            {
+                tally.Reject(RecommendationGate.Illiquid);
+                continue;
+            }
+
+            var score = SwingScoring.Combine(symbolInputs.Scores, configuration.InputWeights);
+            if (score is null)
+            {
+                tally.Reject(RecommendationGate.NoSignal);
+                continue;
+            }
+
+            candidates.Add(new SwingCandidate(symbol, score.Value, symbolInputs.Price));
+        }
 
         var entries = SwingSimulator.PlanEntries(
             candidates,
@@ -180,13 +186,18 @@ public sealed class SwingEngine(
                     _options.LimitWindowsPerDay,
                     _options.MinFillFraction
                 );
-                return size.Volume < 1
-                    ? null
-                    : new SwingEntry(candidate, size.Volume, candidate.Price, size.LimitedBy);
-            }
+                if (size.Volume < 1)
+                {
+                    tally.Reject(GateFor(size.LimitedBy));
+                    return null;
+                }
+
+                return new SwingEntry(candidate, size.Volume, candidate.Price, size.LimitedBy);
+            },
+            tally
         );
 
-        return
+        List<StrategyRecommendation> recommendations =
         [
             .. entries.Select(entry =>
             {
@@ -205,6 +216,18 @@ public sealed class SwingEngine(
                 );
             }),
         ];
+
+        return new RecommendationSet(recommendations, market.Symbols.Count, tally.Rejections);
+    }
+
+    private static RecommendationGate GateFor(PositionLimit limitedBy)
+    {
+        return limitedBy switch
+        {
+            PositionLimit.Liquidity => RecommendationGate.Illiquid,
+            PositionLimit.BuyLimit => RecommendationGate.OrderLimit,
+            _ => RecommendationGate.InsufficientBudget,
+        };
     }
 
     private static string Rationale(

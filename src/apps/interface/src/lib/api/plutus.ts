@@ -48,6 +48,8 @@ export type {
   CancelBacktestResponse,
   RestartBacktestResponse,
   StrategyRecommendation,
+  RecommendationGate,
+  RecommendationRejection,
   GetRecommendationsResponse,
   PositionSide,
   PositionStatus,

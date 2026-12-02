@@ -1,3 +1,4 @@
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
 
@@ -255,6 +256,45 @@ public sealed class FlipSimulatorTests
         // Assert
         orders.Select(o => o.Quantity).ShouldBe([10m, 5m]);
         orders.Sum(o => o.Quantity * o.Candidate.Quote.Bid).ShouldBeLessThanOrEqualTo(1_500m);
+    }
+
+    [Fact]
+    public void PlanOrders_WhenTallying_ShouldCountRejectionsWithoutChangingTheOrders()
+    {
+        // Arrange
+        var candidates = Candidates(100m, 100m, 100m, 100m);
+        var tally = new RecommendationTally();
+
+        // Act
+        var orders = FlipSimulator
+            .PlanOrders(candidates, 2, 1_000m, 1_500m, _ => 0m, tally)
+            .ToList();
+
+        // Assert
+        orders.ShouldBe(FlipSimulator.PlanOrders(candidates, 2, 1_000m, 1_500m, _ => 0m).ToList());
+        orders.Select(o => o.Quantity).ShouldBe([10m, 5m]);
+        tally.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.MaxPositions, 2),
+        ]);
+    }
+
+    [Fact]
+    public void PlanOrders_WhenTallyingAndCashRunsOut_ShouldCountInsufficientBudget()
+    {
+        // Arrange
+        var candidates = Candidates(100m, 100m, 100m);
+        var tally = new RecommendationTally();
+
+        // Act
+        var orders = FlipSimulator
+            .PlanOrders(candidates, 8, 1_000m, 1_000m, _ => 0m, tally)
+            .ToList();
+
+        // Assert
+        orders.ShouldHaveSingleItem().Quantity.ShouldBe(10m);
+        tally.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.InsufficientBudget, 2),
+        ]);
     }
 
     private static List<FlipCandidate> Candidates(params decimal[] expectedUnits)

@@ -46,7 +46,7 @@ public abstract class StrategyEngine<TConfiguration, TData> : IStrategyEngine
         return CreateParameterSpace(Cast(seed)).Lock(seed.LockedParameters);
     }
 
-    Task<IReadOnlyList<StrategyRecommendation>> IStrategyEngine.RecommendAsync(
+    Task<RecommendationSet> IStrategyEngine.RecommendAsync(
         Id<Market> marketId,
         StrategyConfiguration configuration,
         decimal budget,
@@ -79,7 +79,7 @@ public abstract class StrategyEngine<TConfiguration, TData> : IStrategyEngine
 
     protected abstract ParameterSpace CreateParameterSpace(TConfiguration seed);
 
-    protected abstract Task<IReadOnlyList<StrategyRecommendation>> RecommendAsync(
+    protected abstract Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         TConfiguration configuration,
         decimal budget,

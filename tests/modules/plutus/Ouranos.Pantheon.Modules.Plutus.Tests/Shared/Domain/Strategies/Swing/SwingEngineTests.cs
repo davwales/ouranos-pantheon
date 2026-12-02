@@ -304,13 +304,15 @@ public sealed class SwingEngineTests
         );
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            _market.Id,
-            configuration,
-            1000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                _market.Id,
+                configuration,
+                1000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         recommendations.Select(r => r.SymbolName).ShouldBe(["A", "B"]);
@@ -339,13 +341,15 @@ public sealed class SwingEngineTests
         );
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            _market.Id,
-            configuration,
-            1000m,
-            0.0002m,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                _market.Id,
+                configuration,
+                1000m,
+                0.0002m,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         var recommendation = recommendations.ShouldHaveSingleItem();
@@ -370,13 +374,15 @@ public sealed class SwingEngineTests
         );
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            _market.Id,
-            configuration,
-            1000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                _market.Id,
+                configuration,
+                1000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         recommendations.ShouldHaveSingleItem().SymbolName.ShouldBe("A");
@@ -391,13 +397,15 @@ public sealed class SwingEngineTests
         ArrangeRecentHistory([a]);
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            _market.Id,
-            StrategyTestFactory.Swing(),
-            1000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                _market.Id,
+                StrategyTestFactory.Swing(),
+                1000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         var recommendation = recommendations.ShouldHaveSingleItem();
@@ -420,16 +428,82 @@ public sealed class SwingEngineTests
             .Returns(SwingMarketData.FromRaw(_market, [], []));
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
+        var recommendations = (
+            await _engine.RecommendAsync(
+                _market.Id,
+                StrategyTestFactory.Swing(),
+                1000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
+
+        // Assert
+        recommendations.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RecommendAsync_ShouldReportHowManySymbolsEachGateRemoved()
+    {
+        // Arrange
+        var a = SwingTestData.CreateSymbol(_market, "A");
+        var b = SwingTestData.CreateSymbol(_market, "B");
+        var weak = SwingTestData.CreateSymbol(_market, "Weak");
+        var unscored = SwingTestData.CreateSymbol(_market, "Unscored");
+        var capped = SwingTestData.CreateSymbol(_market, "Capped", limit: 0m);
+        _scores[a.Id] = 0.9m;
+        _scores[b.Id] = 0.6m;
+        _scores[weak.Id] = 0.2m;
+        _scores[capped.Id] = 0.95m;
+        ArrangeRecentHistory([a, b, weak, unscored, capped]);
+
+        var configuration = new SwingConfiguration(
+            StrategyTestFactory.DefaultWeights(),
+            BuyThreshold: 0.3m,
+            MaxPositions: 1,
+            MaxPositionPercent: 0.5m
+        );
+
+        // Act
+        var result = await _engine.RecommendAsync(
             _market.Id,
-            StrategyTestFactory.Swing(),
+            configuration,
             1000m,
             BacktestDataOptions.DefaultVolumeParticipationRate,
             CancellationToken.None
         );
 
         // Assert
-        recommendations.ShouldBeEmpty();
+        result.Recommendations.ShouldHaveSingleItem().SymbolName.ShouldBe("A");
+        result.SymbolsConsidered.ShouldBe(5);
+        result.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.NoSignal, 1),
+            new RecommendationRejection(RecommendationGate.BelowThreshold, 1),
+            new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+            new RecommendationRejection(RecommendationGate.OrderLimit, 1),
+        ]);
+    }
+
+    [Fact]
+    public async Task RecommendAsync_WhenParticipationLeavesLessThanOneUnit_ShouldCountTheSymbolAsIlliquid()
+    {
+        // Arrange
+        var a = SwingTestData.CreateSymbol(_market, "A");
+        _scores[a.Id] = 0.9m;
+        ArrangeRecentHistory([a]);
+
+        // Act
+        var result = await _engine.RecommendAsync(
+            _market.Id,
+            StrategyTestFactory.Swing(),
+            1000m,
+            0.000001m,
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Recommendations.ShouldBeEmpty();
+        result.Rejections.ShouldBe([new RecommendationRejection(RecommendationGate.Illiquid, 1)]);
     }
 
     private void ArrangeRecentHistory(IReadOnlyList<Symbol> symbols)

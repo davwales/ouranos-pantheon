@@ -73,14 +73,21 @@ public sealed class FlipSimulator
         int freeOrders,
         decimal positionBudget,
         decimal cash,
-        Func<FlipSeries, decimal> heldCost
+        Func<FlipSeries, decimal> heldCost,
+        RecommendationTally? tally = null
     )
     {
         foreach (var candidate in candidates)
         {
             if (freeOrders <= 0)
             {
-                yield break;
+                if (tally is null)
+                {
+                    yield break;
+                }
+
+                tally.Reject(RecommendationGate.MaxPositions);
+                continue;
             }
 
             var bid = candidate.Quote.Bid;
@@ -95,6 +102,7 @@ public sealed class FlipSimulator
             );
             if (quantity <= 0)
             {
+                tally?.Reject(RecommendationGate.InsufficientBudget);
                 continue;
             }
 

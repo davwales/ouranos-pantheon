@@ -23,12 +23,16 @@ public sealed class GetRecommendationsHandlerTests
     {
         _swingEngine = new FakeStrategyEngine(StrategyMode.Swing)
         {
-            Recommendations = [Recommendation("swing")],
+            Recommendations = new([Recommendation("swing")], 1, []),
         };
 
         _flipEngine = new FakeStrategyEngine(StrategyMode.Flip)
         {
-            Recommendations = [Recommendation("flip-1"), Recommendation("flip-2")],
+            Recommendations = new(
+                [Recommendation("flip-1"), Recommendation("flip-2")],
+                40,
+                [new RecommendationRejection(RecommendationGate.BelowMargin, 38)]
+            ),
         };
 
         _handler = new GetRecommendationsHandler(
@@ -138,6 +142,25 @@ public sealed class GetRecommendationsHandlerTests
         result.Recommendations.ShouldHaveSingleItem().SymbolId.ShouldBe("swing");
         _swingEngine.RecommendCalls.ShouldHaveSingleItem().Budget.ShouldBe(1000m);
         _flipEngine.RecommendCalls.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_ShouldReturnTheSymbolsConsideredAndRejections()
+    {
+        // Arrange
+        var strategy = await SeedStrategyAsync(new FlipConfiguration());
+
+        // Act
+        var result = await _handler.Handle(
+            new GetRecommendationsInput(strategy.Id, strategy.MarketId, 1000m),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.SymbolsConsidered.ShouldBe(40);
+        result.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.BelowMargin, 38),
+        ]);
     }
 
     [Fact]

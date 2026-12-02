@@ -108,9 +108,16 @@ and out-of-sample periods are profitable.
 ## Recommendations
 
 Recommendations ask the same engine what its simulator would buy right now with the budget
-and nothing held (`SwingSimulator.PlanEntries`, `FlipSimulator.PlanOffers`), so live picks
+and nothing held (`SwingSimulator.PlanEntries`, `FlipSimulator.PlanOrders`), so live picks
 are ranked and sized exactly as in backtests. Swing recommendations score today's partial
 trading against signals reconstructed the same way as in a backtest. Orders are capped at the
 volume participation rate of the strategy's latest completed backtest or optimization (the
 default rate when it has none), or at the `volumeParticipationRate` the caller passes, and the
 response reports the rate used.
+
+The response also explains what was left out: the number of symbols considered and, per
+`RecommendationGate`, how many the gate removed (no quote, illiquid, no signal, below the buy
+threshold, below the minimum margin, positions full, insufficient budget, order limit). A
+symbol is counted once, at the first gate it fails, so the counts and the recommendations add
+up to the symbols considered. The planning methods take an optional `RecommendationTally`
+for this; simulators pass none, so backtests are unaffected.
