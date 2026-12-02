@@ -24,7 +24,7 @@ graph TB
             end
             subgraph shared["Shared (two assemblies)"]
                 kernel["Shared.Contract kernel:<br/>abstractions · websockets · ML client · GA engine"]
-                sFeats["Shared module: health · TickerQ store ·<br/>observability · Flagsmith / RabbitMq wiring"]
+                sFeats["Shared module: health · scheduler ·<br/>observability · Flagsmith / RabbitMq wiring"]
             end
         end
     end
@@ -53,9 +53,9 @@ private static readonly IReadOnlyList<IPantheonModule> Modules =
 
 - `AddOuranosCore(builder.Configuration, Modules)`: configures Serilog, REST conventions,
   Flagsmith, observability, Wolverine (with handler discovery across **all** module
-  assemblies and each module's `ConfigureWolverine` hook), TickerQ, caching, and shared
+  assemblies and each module's `ConfigureWolverine` hook), the Quartz.NET scheduler, caching, and shared
   health checks; then calls `Build` on every module.
-- `UseOuranosCore(app, Modules)`: migrates the TickerQ store, maps every module's
+- `UseOuranosCore(app, Modules)`: maps the Quartz dashboard and every module's
   endpoints (`MapEndpoints`), and runs each module's async configuration (`Configure`).
 
 Adding a domain means adding a module and one line to this array; nothing else in the
@@ -104,7 +104,7 @@ when a module is added, renamed or removed.
 | **Plutus** | Market data ingestion, signals, forecasts, strategies and backtests for FFXIV, OSRS and US equities | EF Core + TimescaleDB, schema `plutus` | [Plutus docs](../../src/modules/plutus/docs/README.md) |
 | **Hermes** | Chat over locally hosted LLMs: conversations, personas, traits, models | EF Core, schema `hermes` | [Hermes docs](../../src/modules/hermes/docs/README.md) |
 | **Hestia** | Event-sourced recipes, recipe import, shopping list | Marten (events + documents) | [Hestia docs](../../src/modules/hestia/docs/README.md) |
-| **Shared** | The shared kernel (`Shared.Contract`) and the Shared module that composes the host | EF Core, Shared and TickerQ stores | [Shared docs](../../src/modules/shared/docs/README.md) |
+| **Shared** | The shared kernel (`Shared.Contract`) and the Shared module that composes the host | EF Core, Shared store, Quartz job store | [Shared docs](../../src/modules/shared/docs/README.md) |
 
 ## 5.4 Tests
 

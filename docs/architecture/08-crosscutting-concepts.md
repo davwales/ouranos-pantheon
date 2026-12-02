@@ -61,7 +61,8 @@ every module follows; how a module applies them is documented by that module (se
   documented by the module.
 - **`PostgresModule`**: `AddCorePostgresModule<TContext>()` / `ApplyCorePostgresMigrations<TContext>()`
   provide the shared DAL registration/migration path so modules stay consistent.
-- TickerQ's operational store is a separate context, migrated centrally in `UseOuranosCore`.
+- The Quartz job store has no EF context: Quartz provisions its `scheduler.qrtz_*` tables at
+  startup; `SharedDbContext` migrations only create and drop the `scheduler` schema.
 
 ## 8.4 Messaging (Wolverine + RabbitMQ)
 
@@ -85,11 +86,16 @@ their DLQs only see infrastructure faults.
 All messages today are module-internal async flows; no message crosses module boundaries.
 A message that did would be a platform-level contract and documented here.
 
-## 8.5 Scheduling (TickerQ)
+## 8.5 Scheduling (Quartz.NET)
 
-In-process scheduler with EF Core store and dashboard at `/tickerq/dashboard`
-([Section 6.1](06-runtime-view.md#61-scheduled-jobs)). Each module lists its own jobs in its
-module README.
+In-process Quartz.NET scheduler with a Postgres job store and dashboard at `/quartz`
+([ADR 0014](../adr/0014-quartz-for-scheduling.md),
+[Section 6.1](06-runtime-view.md#61-scheduled-jobs)). Modules implement `IScheduledJob`
+(`Shared.Contract`, `Application/Scheduling/`) and register it with `AddScheduledJob<TJob>()`;
+they never reference Quartz. The Shared module (`Infra/Scheduling/`) turns each registration
+into a job and a UTC cron trigger, runs it in its own DI scope and disallows overlapping runs
+of the same job. A run missed during downtime fires once on startup; jobs no longer declared
+are pruned. Each module lists its own jobs in its module README.
 
 ## 8.6 Errors and Validation
 
@@ -222,7 +228,7 @@ documents its own assistants and their tools. The runtime flow is
 ## 8.12 Health Checks
 
 Registered centrally in `AddOuranosCore`: Postgres, RabbitMQ, OuranosMl, WebSocket state,
-and TickerQ, run in parallel behind a single `GET /health` endpoint. The checks implement
+and the scheduler, run in parallel behind a single `GET /health` endpoint. The checks implement
 the Shared module's own `IHealthCheck` interface, not the
 `Microsoft.Extensions.Diagnostics.HealthChecks` one.
 
@@ -251,13 +257,13 @@ Tracing:
 
 | Aspect | Configuration |
 |--------|---------------|
-| Sources | ASP.NET Core (excludes `/health` and `/tickerq`), HttpClient, Npgsql, ActivitySources `Wolverine`, `Marten`, `TickerQ` (official `TickerQ.Instrumentation.OpenTelemetry` package), and `Ouranos.Pantheon.WebSockets` (shared `WebSocketTelemetry`) |
+| Sources | ASP.NET Core (excludes `/health` and `/quartz`), HttpClient, Npgsql, ActivitySources `Wolverine`, `Marten`, `Quartz` (emitted natively by Quartz 4, no instrumentation package), and `Ouranos.Pantheon.WebSockets` (shared `WebSocketTelemetry`) |
 | Sampling | `RootSpanExclusionSampler` → `ParentBasedSampler` → `TraceIdRatioBasedSampler`: root spans (no parent) named in `Ouranos:Observability:ExcludedRootSpanNames` (default `postgresql`, `CONNECT *`, `wolverine_node_assignments`, `rabbitmq connect`; trailing `*` = prefix) are dropped so background infrastructure work starts no traces; ratio from `Ouranos:Observability:SamplingRatio` (default 1.0) governs everything else |
 | Resource | `service.name` from `ObservabilityOptions.ServiceName`, `deployment.environment.name` from the host environment |
 | Exporter | OTLP to `Ouranos:Observability:OtlpEndpoint` over `grpc` (default) or `http/protobuf` (`Ouranos:Observability:OtlpProtocol`) (production: the Grafana stack's Alloy receiver); skipped when unset and `OTEL_EXPORTER_OTLP_ENDPOINT` is not present |
 
 Wolverine injects/extracts trace context on RabbitMQ envelopes, so a request trace spans
-HTTP → message publish → consumer handler → database calls. TickerQ job executions are
+HTTP → message publish → consumer handler → database calls. Quartz job executions are
 root spans wrapping their own HTTP/DB work. WebSocket loaders emit `websocket connect` /
 `websocket disconnect` spans and one `websocket message` consumer span per received
 message (deserialize + dispatch, tagged with host/message type/size); the message span

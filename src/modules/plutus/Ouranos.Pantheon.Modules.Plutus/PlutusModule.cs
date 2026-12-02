@@ -17,6 +17,7 @@ using Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools.GetSignals;
 using Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools.GetSymbol;
 using Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools.SetExplorerView;
 using Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders;
+using Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Osrs;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.ForecastGenerator;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetAllForecasts;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetForecastEfficacy;
@@ -40,6 +41,7 @@ using Ouranos.Pantheon.Modules.Plutus.Features.Recipes.UpdateRecipe;
 using Ouranos.Pantheon.Modules.Plutus.Features.Signals.GetSignalRankings;
 using Ouranos.Pantheon.Modules.Plutus.Features.Signals.GetSymbolSignalHistory;
 using Ouranos.Pantheon.Modules.Plutus.Features.Signals.GetSymbolSignals;
+using Ouranos.Pantheon.Modules.Plutus.Features.Signals.SymbolSignalCalculate;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.CancelBacktest;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.CreateStrategy;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.DeleteStrategy;
@@ -81,6 +83,7 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Swing;
 using Ouranos.Pantheon.Modules.Shared.Contract;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres;
 using Wolverine;
@@ -118,6 +121,11 @@ public sealed class PlutusModule : IPantheonModule
         ConfigureSignalComputers(builder);
         ConfigureStrategyEngines(builder);
         ConfigureAssistantTools(builder);
+        builder
+            .Services.AddScheduledJob<OsrsDataLoaderJob>()
+            .AddScheduledJob<SymbolSignalCalculateJob>()
+            .AddScheduledJob<ForecastGeneratorJob>();
+
         return builder;
     }
 

@@ -85,7 +85,6 @@ dotnet ef migrations add <Name> \
 | `PlutusDbContext` | `Modules.Plutus` | `Migrations/` |
 | `HermesDbContext` | `Modules.Hermes` | `Migrations/` |
 | `SharedDbContext` | `Modules.Shared` | `Migrations/Shared/` (pass `--output-dir Migrations/Shared`) |
-| `TickerQDbContext` | `Modules.Shared` | `Migrations/TickerQ/` (pass `--output-dir Migrations/TickerQ`) |
 
 Hestia has no EF context: its data lives in Marten. Keep EF migrations schema-only and fast - see [Heavy Data Fixes](#heavy-data-fixes).
 
@@ -218,7 +217,7 @@ All in `Ouranos.Pantheon.Modules.Shared.Contract` unless noted.
   → consumer worker → PostgreSQL/TimescaleDB → REST API → Next.js frontend
 - **Long-running jobs over RabbitMQ:** Plutus `RunBacktestMessage` / `OptimizeStrategyMessage`
   (endpoints return 202 Accepted with a `backtestId`) and Hestia `ImportRecipeRequested`
-- **Scheduled jobs:** TickerQ (Shared, Hermes, Plutus)
+- **Scheduled jobs:** Quartz.NET (Shared, Hermes, Hestia, Plutus)
 
 ### Infrastructure Dependencies
 
@@ -227,7 +226,7 @@ All in `Ouranos.Pantheon.Modules.Shared.Contract` unless noted.
 - **RabbitMQ** - via Wolverine
 - **Flagsmith** - feature flags
 - **OuranosMl** - external ML inference service (OpenAI-compatible Responses API)
-- **TickerQ** - scheduled jobs
+- **Quartz.NET** - scheduled jobs (Postgres job store, dashboard at `/quartz`)
 - **`MongoDB.Bson`** - used only by the FFXIV data loader to decode the Universalis WebSocket feed.
   There is no MongoDB server.
 

@@ -8,13 +8,18 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database.Functions;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Forecasts;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.ForecastGenerator;
 
-public sealed class ForecastGeneratorJob
+public sealed class ForecastGeneratorJob : IScheduledJob
 {
+    public static string Name => "ForecastGenerator";
+
+    /// <summary>Daily at midnight UTC.</summary>
+    public static string CronExpression => "0 0 0 * * ?";
+
     private readonly ILogger<ForecastGeneratorJob> _logger;
     private readonly PlutusDbContext _dbContext;
     private readonly IForecastModelClient _forecastModelClient;
@@ -38,8 +43,7 @@ public sealed class ForecastGeneratorJob
         _options = options;
     }
 
-    [TickerFunction("ForecastGenerator", "0 0 0 * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken ct)
+    public async Task Execute(CancellationToken ct)
     {
         _logger.LogTrace("Starting forecast generation.");
         ct.ThrowIfCancellationRequested();

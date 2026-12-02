@@ -8,14 +8,19 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.DataLoaders;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Utilities;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Osrs;
 
-public sealed class OsrsDataLoaderJob
+public sealed class OsrsDataLoaderJob : IScheduledJob
 {
+    public static string Name => nameof(OsrsDataLoaderJob);
+
+    /// <summary>Every five minutes.</summary>
+    public static string CronExpression => "0 0/5 * * * ?";
+
     private static readonly IEnumerable<TimeSpan> StaleDataRetryDelays = Enumerable.Repeat(
         TimeSpan.FromSeconds(5),
         6
@@ -51,8 +56,7 @@ public sealed class OsrsDataLoaderJob
         _options = options;
     }
 
-    [TickerFunction(nameof(OsrsDataLoaderJob), "0 */5 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken cancellationToken)
+    public async Task Execute(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Starting OSRS price load.");
         cancellationToken.ThrowIfCancellationRequested();

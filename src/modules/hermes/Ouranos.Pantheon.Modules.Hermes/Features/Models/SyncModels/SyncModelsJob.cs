@@ -3,15 +3,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.AvailableModels;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Models.SyncModels;
 
-public sealed class SyncModelsJob
+public sealed class SyncModelsJob : IScheduledJob
 {
+    public static string Name => nameof(SyncModelsJob);
+
+    /// <summary>Hourly, on the hour.</summary>
+    public static string CronExpression => "0 0 * * * ?";
+
     private readonly ILogger<SyncModelsJob> _logger;
     private readonly IOuranosMachineLearningClient _mlClient;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;
@@ -31,8 +36,7 @@ public sealed class SyncModelsJob
         _dbContextFactory = dbContextFactory;
     }
 
-    [TickerFunction(nameof(SyncModelsJob), "0 0 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken cancellationToken)
+    public async Task Execute(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Starting model sync from Ouranos ML.");
         cancellationToken.ThrowIfCancellationRequested();

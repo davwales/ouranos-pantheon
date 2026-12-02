@@ -68,7 +68,7 @@ Full architecture documentation following the [arc42](https://arc42.org) templat
 | Frontend      | Next.js, React, TypeScript, Tailwind CSS, Zustand           |
 | Data          | PostgreSQL (TimescaleDB)                                    |
 | Messaging     | RabbitMQ, Wolverine                                         |
-| Scheduling    | TickerQ                                                     |
+| Scheduling    | Quartz.NET                                                  |
 | Feature flags | Flagsmith                                                   |
 | Observability | Serilog, OpenTelemetry                                      |
 

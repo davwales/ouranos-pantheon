@@ -48,5 +48,5 @@ Draft scenarios, each concrete and verifiable against the running system:
 | S3 | Q4 | **Backtest responsiveness** | An HTTP backtest or optimization submission returns 202 in < 1 s; the computation proceeds asynchronously with persisted progress visible in `GET /backtests/{id}` |
 | S4 | Q2 | **Query consistency** | List endpoints share the same paging/sorting/filter contract (exceptions in [8.2](08-crosscutting-concepts.md#82-application-patterns)) |
 | S5 | Q3 | **Regression safety** | CI rejects any change dropping line coverage below 85% |
-| S6 | Q3 | **Dependency health visibility** | All critical dependencies (Postgres, RabbitMQ, OuranosMl, WebSocket connectivity, TickerQ) are observable via health checks |
+| S6 | Q3 | **Dependency health visibility** | All critical dependencies (Postgres, RabbitMQ, OuranosMl, WebSocket connectivity, scheduled jobs) are observable via health checks |
 | S7 | Q4 | **Dashboard aggregates at volume** | Market overview and volume heatmap stay interactive at production trade volumes while a page polls them: repeat requests within the cache TTL are served without touching Postgres ([ADR 0010](../adr/0010-server-side-output-caching-for-dashboard-aggregates.md)) |

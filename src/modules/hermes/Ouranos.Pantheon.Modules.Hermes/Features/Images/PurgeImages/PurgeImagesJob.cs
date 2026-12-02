@@ -6,7 +6,7 @@ using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Images;
-using TickerQ.Utilities.Base;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Images.PurgeImages;
 
@@ -19,16 +19,20 @@ public sealed class PurgeImagesJob(
     ILogger<PurgeImagesJob> logger,
     IDbContextFactory<HermesDbContext> dbContextFactory,
     IOptions<HermesOptions> options
-)
+) : IScheduledJob
 {
+    public static string Name => nameof(PurgeImagesJob);
+
+    /// <summary>Hourly, at quarter past.</summary>
+    public static string CronExpression => "0 15 * * * ?";
+
     private readonly ILogger<PurgeImagesJob> _logger = Guard.Against.Null(logger);
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory = Guard.Against.Null(
         dbContextFactory
     );
     private readonly IOptions<HermesOptions> _options = Guard.Against.Null(options);
 
-    [TickerFunction(nameof(PurgeImagesJob), "0 15 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken cancellationToken)
+    public async Task Execute(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Starting purge of unreferenced generated images.");
         cancellationToken.ThrowIfCancellationRequested();

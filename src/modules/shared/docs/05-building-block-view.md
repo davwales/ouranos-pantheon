@@ -10,7 +10,7 @@ Referenced by every module. It holds no domain logic.
 |----------------|----------------|
 | `IPantheonModule.cs` | The module contract: `Build`, `Configure`, optional `MapEndpoints` and `ConfigureWolverine` |
 | `Domain/` | `Id<T>`, `BaseEntity`, `BaseEventSourcedEntity`, `IDomainEvent`, `OperationResult<T>` |
-| `Application/` | Handler markers (`IPantheonHandler`, `IPantheonStreamHandler`), the common query contract (paging, sorting, filtering), and the AI assistant framework (`AssistantToolLoop<TContext>`, `PantheonAssistant<TContext>`, `AssistantTool<TContext, TArguments>`) |
+| `Application/` | Handler markers (`IPantheonHandler`, `IPantheonStreamHandler`), the scheduled-job contract (`IScheduledJob`, `AddScheduledJob<TJob>()`), the common query contract (paging, sorting, filtering), and the AI assistant framework (`AssistantToolLoop<TContext>`, `PantheonAssistant<TContext>`, `AssistantTool<TContext, TArguments>`) |
 | `API/` | `SseWriter` and `MapAssistant` (`AssistantEndpointExtensions`) |
 | `WebSockets/` | `WebSocketWorker` infrastructure: listener registry, reconnecting client, serializers, health state, telemetry |
 | `Infra/OuranosMachineLearning/` | The OuranosMl client and the global model defaults (`ModelDefaults`) |
@@ -27,11 +27,12 @@ The first entry in the gateway's module array, referenced only by the gateway.
 | `API/ExceptionHandlers/` | Maps `InvalidFilterException` to 400 ProblemDetails |
 | `Infra/RabbitMq/` | RabbitMQ option wiring |
 | `Features/FeatureFlags/` | `GET /api/feature-flags`: every flag's state, so the Interface can follow the same flags as the gateway |
-| `Features/Health/` | The health endpoint and its checks (Postgres, RabbitMQ, OuranosMl, WebSocket, TickerQ) |
+| `Features/Health/` | The health endpoint and its checks (Postgres, RabbitMQ, OuranosMl, WebSocket, scheduler) |
+| `Infra/Scheduling/` | Quartz.NET registration (`AddOuranosScheduling`, Postgres job store), the dashboard at `/quartz` (`MapOuranosScheduling`), and `ScheduledJobAdapter<TJob>`, which runs each `IScheduledJob` in its own DI scope without overlapping runs |
 | `Infra/Observability/` | OpenTelemetry tracing and metrics registration |
 | `Infra/Flagsmith/` | Flagsmith client registration |
 | `Infra/Postgres/Notifications/` | Notification entities and the `NotificationSender` job |
-| `Migrations/` | `SharedDbContext` and TickerQ store migrations |
+| `Migrations/` | `SharedDbContext` migrations (including the `scheduler` schema) |
 
 ## 5.3 Interface Components
 

@@ -12,7 +12,7 @@ decision record under [`docs/adr/`](../adr/README.md).
 | **Schema-per-module on one PostgreSQL instance** | Extensibility (Q1) + simplicity (Q3): modules cannot leak into each other's data, yet there is only one database to run | [0003](../adr/0003-schema-per-module-database-isolation.md) |
 | **Polyglot persistence on one engine**: TimescaleDB hypertables/continuous aggregates for time-series (Plutus), Marten event sourcing for Hestia recipes | Each module picks the persistence style its domain needs without adding infrastructure (Q3); aggregates keep large trade reads cheap (Q4) | [0004](../adr/0004-polyglot-persistence-on-postgresql.md) |
 | **Message-driven ingestion & async work**: Wolverine + RabbitMQ with per-message exchanges, queues, and DLQs | Durability and back-pressure for high-volume trade data; 202-accept-then-poll for long-running backtests, optimizations, and recipe imports | [0005](../adr/0005-wolverine-rabbitmq-for-async-pipelines.md) |
-| **In-process scheduling via TickerQ** | Simplicity (Q3): recurring jobs live with the code and keep their state in the same Postgres | [0006](../adr/0006-tickerq-for-scheduling.md) |
+| **In-process scheduling via Quartz.NET** | Simplicity (Q3): recurring jobs live with the code and keep their state in the same Postgres | [0014](../adr/0014-quartz-for-scheduling.md) |
 | **Self-hosted AI inference (OuranosMl) behind one client** | All three modules get LLM/ML capability through a single OuranosMl dependency; no cloud AI cost or lock-in | [0007](../adr/0007-self-hosted-llm-inference-via-ouranosml.md) |
 | **No authentication, trusted-network posture** | Simplicity (Q3) for a single-user, private-network system | [0008](../adr/0008-no-authentication-single-user.md) |
 | **Server-side output caching for hot dashboard aggregates** | Responsiveness (Q4): repeated reads of expensive aggregate endpoints collapse into one computation per TTL window instead of one Postgres scan per request | [0010](../adr/0010-server-side-output-caching-for-dashboard-aggregates.md) |
@@ -47,7 +47,7 @@ graph LR
 
 The crossed lines are the system's most important structural rule: **domain modules do
 not reference each other**. They share only the `Shared.Contract` kernel. The Shared
-*module* is a separate assembly that plugs in core infrastructure (health, TickerQ store,
+*module* is a separate assembly that plugs in core infrastructure (health, scheduler,
 observability, Flagsmith); only the gateway references it
 ([Section 5.3](05-building-block-view.md#53-blackboxes-modules)).
 

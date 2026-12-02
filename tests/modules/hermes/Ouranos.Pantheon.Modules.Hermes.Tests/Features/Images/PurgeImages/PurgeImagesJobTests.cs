@@ -140,9 +140,7 @@ public sealed class PurgeImagesJobTests
         await cts.CancelAsync();
 
         // Act
-        var act = () =>
-            CreateJob()
-                .Execute(Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(), cts.Token);
+        var act = () => CreateJob().Execute(cts.Token);
 
         // Assert
         await act.ShouldThrowAsync<OperationCanceledException>();

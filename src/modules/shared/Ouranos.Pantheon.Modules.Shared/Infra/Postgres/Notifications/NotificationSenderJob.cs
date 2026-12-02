@@ -3,13 +3,18 @@ using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Domain.Notifications;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Shared.Infra.Postgres.Notifications;
 
-public sealed class NotificationSenderJob
+public sealed class NotificationSenderJob : IScheduledJob
 {
+    public static string Name => "NotificationSender";
+
+    /// <summary>Every minute.</summary>
+    public static string CronExpression => "0 * * * * ?";
+
     private readonly ILogger<NotificationSenderJob> _logger;
     private readonly IDbContextFactory<SharedDbContext> _dbContextFactory;
     private readonly NotificationOptions _options;
@@ -35,8 +40,7 @@ public sealed class NotificationSenderJob
         );
     }
 
-    [TickerFunction("NotificationSender", "0 * * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken ct)
+    public async Task Execute(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         _logger.LogTrace("Starting notification sender job.");

@@ -6,7 +6,6 @@ using Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Osrs.Models;
 using Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.DataLoaders;
-using TickerQ.Utilities.Base;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Tests.Features.DataLoaders.Osrs;
@@ -21,7 +20,6 @@ public sealed class OsrsDataLoaderJobTests
     private readonly IDbContextFactory<PlutusDbContext> _factory = Substitute.For<
         IDbContextFactory<PlutusDbContext>
     >();
-    private readonly TickerFunctionContext _context = new();
     private readonly string _dbName = Guid.NewGuid().ToString();
 
     private OsrsDataLoaderJob CreateJob(bool isEnabled = true)
@@ -71,7 +69,7 @@ public sealed class OsrsDataLoaderJobTests
         var job = CreateJob(isEnabled: false);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await _wikiClient.DidNotReceive().GetPrices(Arg.Any<CancellationToken>());
@@ -118,7 +116,7 @@ public sealed class OsrsDataLoaderJobTests
         var job = CreateJob();
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await _queue
@@ -178,7 +176,7 @@ public sealed class OsrsDataLoaderJobTests
         var job = CreateJob();
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await _queue

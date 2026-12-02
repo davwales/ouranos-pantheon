@@ -9,9 +9,10 @@ module; see the module table in [Section 5.3](05-building-block-view.md#53-black
 
 ## 6.1 Scheduled Jobs
 
-Recurring work is coordinated by TickerQ jobs, all in-process, with an EF Core-backed store
-and a dashboard at `/tickerq/dashboard` that lists every job by its TickerQ function name.
-A module declares its jobs with `[TickerFunction]` in its own feature slices and lists them
+Recurring work is coordinated by Quartz.NET, all in-process, with a Postgres job store and a
+dashboard at `/quartz` that lists every job by its name. A module declares its jobs by
+implementing `IScheduledJob` (static `Name` and `CronExpression`) in its own feature slices,
+registers them with `AddScheduledJob<TJob>()` and lists them
 under "Scheduled Jobs" in its module README; nothing at platform level changes when a job is
 added.
 
@@ -106,9 +107,9 @@ the model what the user decided. The framework is described in
 ## 6.5 Observability at Runtime
 
 Health is exposed via centrally registered checks (Postgres, RabbitMQ, OuranosMl, WebSocket
-connectivity, TickerQ). Structured Serilog logs flow to Loki in production. OpenTelemetry
+connectivity, scheduled jobs). Structured Serilog logs flow to Loki in production. OpenTelemetry
 traces and metrics cover the full request and background-process surface - HTTP,
-Wolverine messaging, TickerQ jobs, websocket loaders, database calls, and the .NET
+Wolverine messaging, Quartz jobs, websocket loaders, database calls, and the .NET
 runtime - exported over OTLP to the Grafana stack
 ([Section 8.14](08-crosscutting-concepts.md#814-observability-opentelemetry),
 [ADR 0009](../adr/0009-opentelemetry-observability-via-otlp.md)).

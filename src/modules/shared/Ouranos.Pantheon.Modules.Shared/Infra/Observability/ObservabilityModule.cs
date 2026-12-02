@@ -8,6 +8,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Ouranos.Pantheon.Modules.Shared.Contract.WebSockets;
+using Ouranos.Pantheon.Modules.Shared.Infra.Scheduling;
+using Quartz.Diagnostics;
 
 namespace Ouranos.Pantheon.Modules.Shared.Infra.Observability;
 
@@ -17,7 +19,6 @@ public static class ObservabilityModule
     private const string WolverineMeterName = "Wolverine*";
     private const string MartenActivitySource = "Marten";
     private const string MartenMeterName = "Marten";
-    private const string TickerQActivitySource = "TickerQ";
     private const string NpgsqlMeterName = "Npgsql";
     private const string EfCoreMeterName = "Microsoft.EntityFrameworkCore";
     private const string KestrelMeterName = "Microsoft.AspNetCore.Server.Kestrel";
@@ -25,7 +26,11 @@ public static class ObservabilityModule
     private const string HttpProtobufProtocol = "http/protobuf";
     private const string DeploymentEnvironmentNameAttribute = "deployment.environment.name";
 
-    private static readonly List<string> ExcludedPathSegments = ["/health", "/tickerq"];
+    private static readonly List<string> ExcludedPathSegments =
+    [
+        "/health",
+        SchedulingExtensions.DashboardPath,
+    ];
 
     public static IServiceCollection AddCoreObservabilityModule(
         this IServiceCollection services,
@@ -72,7 +77,7 @@ public static class ObservabilityModule
                     .AddNpgsql()
                     .AddSource(WolverineActivitySource)
                     .AddSource(MartenActivitySource)
-                    .AddSource(TickerQActivitySource)
+                    .AddSource(QuartzInstrumentation.ActivitySourceName)
                     .AddSource(WebSocketTelemetry.ActivitySourceName)
                     .SetSampler(
                         new RootSpanExclusionSampler(
@@ -94,6 +99,7 @@ public static class ObservabilityModule
                     .AddMeter(NpgsqlMeterName)
                     .AddMeter(EfCoreMeterName)
                     .AddMeter(KestrelMeterName)
+                    .AddMeter(QuartzInstrumentation.MeterName)
                     .AddMeter(WebSocketTelemetry.MeterName);
             });
 

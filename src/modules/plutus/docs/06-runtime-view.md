@@ -44,7 +44,7 @@ query-time aggregation.
 ```mermaid
 sequenceDiagram
     autonumber
-    participant T as TickerQ
+    participant T as Quartz
     participant J as SymbolSignalCalculateJob
     participant SC as Signal computers
     participant DB as TimescaleDB
@@ -65,9 +65,9 @@ joining forecast records to realized daily prices.
 Day one of a forecast is the UTC day it was generated. Every read (the forecast endpoints and,
 through them, the assistant tools) goes through `ForecastQueries.WhereCurrentPerSymbol`: the
 latest forecast per symbol, dropped once `Forecasting:NumPredictions` days have passed since it
-was generated, and returned with its generation time so clients can show its age. TickerQ does
-not rerun occurrences missed while the host was down, so the job logs a warning when the previous
-run is older than yesterday's.
+was generated, and returned with its generation time so clients can show its age. Quartz fires
+a run missed while the host was down only once, so the job logs a warning when the previous run is
+older than yesterday's.
 
 ## 6.3 Symbol Analyst
 

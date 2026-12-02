@@ -32,9 +32,9 @@ updates:
         patterns:
           - "WolverineFx*"
           - "Marten"
-      tickerq:
+      quartz:
         patterns:
-          - "TickerQ*"
+          - "Quartz*"
       dotnet-platform:
         patterns:
           - "Microsoft.EntityFrameworkCore*"
@@ -61,7 +61,7 @@ updates:
           - "dotnet-reportgenerator-globaltool"
           - "WolverineFx*"
           - "Marten"
-          - "TickerQ*"
+          - "Quartz*"
           - "Microsoft.EntityFrameworkCore*"
           - "Microsoft.Extensions.*"
           - "Npgsql*"

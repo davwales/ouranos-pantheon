@@ -23,9 +23,9 @@ in the [platform documentation](../../../../docs/architecture/README.md), mainly
 ## Responsibilities
 
 - Provide the kernel abstractions and generic infrastructure modules build on
-- Compose the host: Serilog, REST conventions, Wolverine and RabbitMQ, TickerQ, caching,
+- Compose the host: Serilog, REST conventions, Wolverine and RabbitMQ, Quartz.NET, caching,
   observability, Flagsmith, health checks (`AddOuranosCore` / `UseOuranosCore`)
-- Expose `GET /health`, `GET /api/feature-flags` and the TickerQ dashboard
+- Expose `GET /health`, `GET /api/feature-flags` and the Quartz dashboard
 - Hold notification entities and their dispatch job
 
 ## Context
@@ -35,15 +35,15 @@ in the [platform documentation](../../../../docs/architecture/README.md), mainly
 | OuranosMl | Outbound HTTP (OpenAI-compatible) | Client used by every module | Shared.Contract: `Infra/OuranosMachineLearning/` |
 | Flagsmith | Outbound HTTP | Feature-flag client | Shared: `Infra/Flagsmith/` |
 | Grafana Alloy | Outbound gRPC (OTLP) | Trace and metric export | Shared: `Infra/Observability/` |
-| PostgreSQL | TCP (Npgsql) | Persistence core, TickerQ store, notifications | Shared.Contract: `Infra/Postgres/` |
+| PostgreSQL | TCP (Npgsql) | Persistence core, Quartz job store, notifications | Shared.Contract: `Infra/Postgres/` |
 | RabbitMQ | AMQP | Wolverine transport and error policy | Shared: `API/Extensions/CoreExtensions.cs` |
 
 ## Provided Interfaces
 
 - **REST**: `GET /health` (unprefixed; 503 when any check is Unhealthy, otherwise 200 with the
   same per-check report); `GET /api/feature-flags` (every flag's enabled state, keyed by name,
-  as handlers see it: Flagsmith's flags over the configured `DefaultFlags`); TickerQ dashboard
-  at `/tickerq/dashboard`.
+  as handlers see it: Flagsmith's flags over the configured `DefaultFlags`); Quartz dashboard
+  at `/quartz`.
 - **Kernel API** for modules: see the [building block view](05-building-block-view.md).
 - **Messages**: none.
 
@@ -55,8 +55,9 @@ in the [platform documentation](../../../../docs/architecture/README.md), mainly
 
 ## Persistence
 
-Schema for `SharedDbContext` (notifications) and the separate `TickerQDbContext` store,
-both migrated centrally in `UseOuranosCore`.
+Schema for `SharedDbContext` (notifications, plus the `scheduler` schema), migrated in
+`SharedModule.Configure`. Quartz provisions its `scheduler.qrtz_*` tables itself at startup and
+keeps job execution history there.
 
 ## Configuration
 
