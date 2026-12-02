@@ -720,6 +720,32 @@ public sealed class SwingSimulatorTests
         entries.ShouldHaveSingleItem().Candidate.Symbol.Name.ShouldBe("B");
     }
 
+    [Fact]
+    public void PlanEntries_WhenTallying_ShouldCountRejectionsWithoutChangingTheEntries()
+    {
+        // Arrange
+        var candidates = Candidates(("A", 0.9m), ("B", 0.5m), ("C", 0.4m), ("D", 0.2m));
+        var configuration = Configuration(buyThreshold: 0.3m, maxPositions: 2);
+        var tally = new RecommendationTally();
+
+        // Act
+        var entries = SwingSimulator
+            .PlanEntries(candidates, configuration, _ => false, 0, 1000m, SizeAll, tally)
+            .ToList();
+
+        // Assert
+        var untallied = SwingSimulator
+            .PlanEntries(candidates, configuration, _ => false, 0, 1000m, SizeAll)
+            .ToList();
+
+        entries.ShouldBe(untallied);
+        entries.Select(e => e.Candidate.Symbol.Name).ShouldBe(["A", "B"]);
+        tally.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.BelowThreshold, 1),
+            new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+        ]);
+    }
+
     private List<SwingCandidate> Candidates(params (string Name, decimal Score)[] candidates)
     {
         return

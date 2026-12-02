@@ -222,13 +222,15 @@ public sealed class FlipEngineTests
         var configuration = new FlipConfiguration(MaxPositionPercent: 0.25m);
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            MarketId,
-            configuration,
-            10_000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                MarketId,
+                configuration,
+                10_000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         recommendations.Select(r => r.SymbolName).ShouldBe(["Wide", "Medium", "Narrow"]);
@@ -251,20 +253,24 @@ public sealed class FlipEngineTests
         var configuration = new FlipConfiguration(MaxPositionPercent: 1m);
 
         // Act
-        var full = await _engine.RecommendAsync(
-            MarketId,
-            configuration,
-            1_000_000m,
-            1m,
-            CancellationToken.None
-        );
-        var capped = await _engine.RecommendAsync(
-            MarketId,
-            configuration,
-            1_000_000m,
-            0.01m,
-            CancellationToken.None
-        );
+        var full = (
+            await _engine.RecommendAsync(
+                MarketId,
+                configuration,
+                1_000_000m,
+                1m,
+                CancellationToken.None
+            )
+        ).Recommendations;
+        var capped = (
+            await _engine.RecommendAsync(
+                MarketId,
+                configuration,
+                1_000_000m,
+                0.01m,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         var cappedVolume = capped.ShouldHaveSingleItem().SuggestedVolume;
@@ -285,13 +291,15 @@ public sealed class FlipEngineTests
         var configuration = new FlipConfiguration(MaxPositionPercent: 0.5m);
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            MarketId,
-            configuration,
-            10_000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                MarketId,
+                configuration,
+                10_000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         recommendations.Count.ShouldBe(2);
@@ -312,13 +320,15 @@ public sealed class FlipEngineTests
         var configuration = new FlipConfiguration(MaxOpenOrders: 3, MaxPositionPercent: 0.1m);
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            MarketId,
-            configuration,
-            10_000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                MarketId,
+                configuration,
+                10_000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         recommendations.Count.ShouldBe(3);
@@ -331,13 +341,15 @@ public sealed class FlipEngineTests
         ArrangeData(FlipTestData.Bouncing(200, 100f, 130f, buyLimit: 10m));
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
-            MarketId,
-            new FlipConfiguration(),
-            1_000_000m,
-            BacktestDataOptions.DefaultVolumeParticipationRate,
-            CancellationToken.None
-        );
+        var recommendations = (
+            await _engine.RecommendAsync(
+                MarketId,
+                new FlipConfiguration(),
+                1_000_000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
 
         // Assert
         var recommendation = recommendations.ShouldHaveSingleItem();
@@ -352,16 +364,47 @@ public sealed class FlipEngineTests
         ArrangeData(FlipTestData.Bouncing(200, 100f, 101f));
 
         // Act
-        var recommendations = await _engine.RecommendAsync(
+        var recommendations = (
+            await _engine.RecommendAsync(
+                MarketId,
+                new FlipConfiguration(),
+                10_000m,
+                BacktestDataOptions.DefaultVolumeParticipationRate,
+                CancellationToken.None
+            )
+        ).Recommendations;
+
+        // Assert
+        recommendations.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RecommendAsync_ShouldReportHowManySymbolsEachGateRemoved()
+    {
+        // Arrange
+        ArrangeData(
+            FlipTestData.Bouncing(200, 100f, 101f, name: "Thin"),
+            FlipTestData.Bouncing(200, 100f, 130f, name: "A"),
+            FlipTestData.Bouncing(200, 100f, 125f, name: "B"),
+            FlipTestData.Bouncing(200, 100f, 120f, name: "C")
+        );
+
+        // Act
+        var result = await _engine.RecommendAsync(
             MarketId,
-            new FlipConfiguration(),
+            new FlipConfiguration(MaxOpenOrders: 2, MaxPositionPercent: 0.5m),
             10_000m,
             BacktestDataOptions.DefaultVolumeParticipationRate,
             CancellationToken.None
         );
 
         // Assert
-        recommendations.ShouldBeEmpty();
+        result.Recommendations.Select(r => r.SymbolName).ShouldBe(["A", "B"]);
+        result.SymbolsConsidered.ShouldBe(4);
+        result.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.BelowMargin, 1),
+            new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+        ]);
     }
 
     private void ArrangeData(params FlipSeries[] series)

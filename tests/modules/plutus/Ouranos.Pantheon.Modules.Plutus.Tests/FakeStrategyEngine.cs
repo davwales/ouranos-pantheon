@@ -30,7 +30,7 @@ internal sealed class FakeStrategyEngine(StrategyMode mode = StrategyMode.Flip) 
         SimulationResult
     > OnSimulate { get; init; } = (_, settings) => Profitable(settings, 1);
 
-    public IReadOnlyList<StrategyRecommendation> Recommendations { get; init; } = [];
+    public RecommendationSet Recommendations { get; init; } = new([], 0, []);
 
     public List<(
         Id<Market> MarketId,
@@ -93,7 +93,7 @@ internal sealed class FakeStrategyEngine(StrategyMode mode = StrategyMode.Flip) 
         ).Lock(seed.LockedParameters);
     }
 
-    public Task<IReadOnlyList<StrategyRecommendation>> RecommendAsync(
+    public Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         StrategyConfiguration configuration,
         decimal budget,

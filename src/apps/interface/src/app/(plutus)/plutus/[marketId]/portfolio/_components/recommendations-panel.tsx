@@ -4,6 +4,7 @@ import ResponsiveDataTable from "@/components/shared/responsive-data-table/respo
 import { Typography } from "@/components/shared/typography";
 import { useApi } from "@/hooks/use-api";
 import {
+  type RecommendationRejection,
   type Strategy,
   type StrategyRecommendation,
   plutusApi,
@@ -13,6 +14,7 @@ import {
   makeFlipRecommendationColumns,
   makeSwingRecommendationColumns,
 } from "./recommendation-columns";
+import { RecommendationRejections } from "./recommendation-rejections";
 import { RecommendationSummary } from "./recommendation-summary";
 import { RecommendationsToolbar } from "./recommendations-toolbar";
 
@@ -25,6 +27,8 @@ type RecommendationsResultState =
       data: StrategyRecommendation[];
       budget: number;
       volumeParticipationRate: number;
+      symbolsConsidered: number;
+      rejections: RecommendationRejection[];
     }
   | { status: "error"; error: Error };
 
@@ -100,6 +104,8 @@ function ActiveRecommendationsPanel({
         budget: submittedBudget,
         recommendations: result.recommendations,
         volumeParticipationRate: result.volumeParticipationRate,
+        symbolsConsidered: result.symbolsConsidered,
+        rejections: result.rejections,
       };
     },
     [strategyId, marketId, submittedBudget],
@@ -118,6 +124,8 @@ function ActiveRecommendationsPanel({
             data: apiState.data.recommendations,
             budget: apiState.data.budget,
             volumeParticipationRate: apiState.data.volumeParticipationRate,
+            symbolsConsidered: apiState.data.symbolsConsidered,
+            rejections: apiState.data.rejections,
           }
         : { status: "loading" };
 
@@ -194,9 +202,15 @@ function RecommendationsResult({
 
   if (state.status === "success" && recommendations.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Nothing meets this strategy’s criteria right now.
-      </p>
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">
+          Nothing meets this strategy’s criteria right now.
+        </p>
+        <RecommendationRejections
+          symbolsConsidered={state.symbolsConsidered}
+          rejections={state.rejections}
+        />
+      </div>
     );
   }
 
@@ -207,6 +221,12 @@ function RecommendationsResult({
           recommendations={recommendations}
           budget={state.budget}
           volumeParticipationRate={state.volumeParticipationRate}
+        />
+      )}
+      {state.status === "success" && (
+        <RecommendationRejections
+          symbolsConsidered={state.symbolsConsidered}
+          rejections={state.rejections}
         />
       )}
       <ResponsiveDataTable

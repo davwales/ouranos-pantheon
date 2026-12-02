@@ -52,7 +52,7 @@ public sealed class GetRecommendationsHandler(
             ?? await LatestCompletedParticipationRateAsync(strategy.Id, cancellationToken)
             ?? BacktestDataOptions.DefaultVolumeParticipationRate;
 
-        var recommendations = await _engines
+        var result = await _engines
             .For(strategy.Configuration)
             .RecommendAsync(
                 strategy.MarketId,
@@ -64,9 +64,14 @@ public sealed class GetRecommendationsHandler(
 
         _logger.LogDebug(
             "Successfully handled get recommendations request. {count} recommendations.",
-            recommendations.Count
+            result.Recommendations.Count
         );
-        return new GetRecommendationsResponse(recommendations, participationRate);
+        return new GetRecommendationsResponse(
+            result.Recommendations,
+            participationRate,
+            result.SymbolsConsidered,
+            result.Rejections
+        );
     }
 
     private async Task<decimal?> LatestCompletedParticipationRateAsync(

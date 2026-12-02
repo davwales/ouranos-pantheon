@@ -1,3 +1,4 @@
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Tests.Shared.Domain.Strategies.Flip;
@@ -179,5 +180,33 @@ public sealed class FlipQuoterTests
         ranked.Select(c => c.Quote.Series.Name).ShouldBe(["Large", "Small"]);
         ranked[0]
             .ExpectedProfit.ShouldBe(ranked[0].Quote.NetMargin * 100m * ranked[0].ExpectedUnits);
+    }
+
+    [Fact]
+    public void Rank_WhenTallying_ShouldCountRejectionsWithoutChangingTheRanking()
+    {
+        // Arrange
+        var unpaired = FlipTestData.Series(10, i =>
+            i % 2 == 0 ? new FlipBar(110f, 10f, 100f, 10f) : default
+        );
+        var thin = FlipTestData.Bouncing(10, 100f, 101f, name: "Thin");
+        var quiet = FlipTestData.Bouncing(10, 100f, 120f, volume: 0.1f, name: "Quiet");
+        var small = FlipTestData.Bouncing(10, 100f, 120f, volume: 10f, name: "Small");
+        var large = FlipTestData.Bouncing(10, 100f, 120f, volume: 1000f, name: "Large");
+        FlipSeries[] series = [unpaired, thin, quiet, small, large];
+        var tally = new RecommendationTally();
+
+        // Act
+        var ranked = FlipQuoter.Rank(series, 8, Configuration, FlipTestData.OsrsRules, 0.1m, tally);
+
+        // Assert
+        var untallied = FlipQuoter.Rank(series, 8, Configuration, FlipTestData.OsrsRules, 0.1m);
+        ranked.ShouldBe(untallied);
+        ranked.Select(c => c.Quote.Series.Name).ShouldBe(["Large", "Small"]);
+        tally.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.NoQuote, 1),
+            new RecommendationRejection(RecommendationGate.Illiquid, 1),
+            new RecommendationRejection(RecommendationGate.BelowMargin, 1),
+        ]);
     }
 }

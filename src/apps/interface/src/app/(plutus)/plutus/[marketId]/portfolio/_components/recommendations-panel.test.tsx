@@ -1,5 +1,5 @@
 import { type Strategy, plutusApi } from "@/lib/api/plutus";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RecommendationsPanel } from "./recommendations-panel";
 
@@ -53,7 +53,9 @@ describe("RecommendationsPanel", () => {
     vi.mocked(plutusApi.getRecommendations).mockResolvedValue({
       recommendations: [],
       volumeParticipationRate: 0.1,
-    } as unknown as Awaited<ReturnType<typeof plutusApi.getRecommendations>>);
+      symbolsConsidered: 0,
+      rejections: [],
+    });
   });
 
   it("WhenRendered_ShouldGenerateForLatestBacktestedActiveStrategy", async () => {
@@ -91,6 +93,29 @@ describe("RecommendationsPanel", () => {
       }),
     );
     expect(plutusApi.getRecommendations).toHaveBeenCalledTimes(1);
+  });
+
+  it("WhenNothingIsRecommended_ShouldSayWhichGatesRemovedTheSymbols", async () => {
+    // Arrange
+    vi.mocked(plutusApi.getRecommendations).mockResolvedValue({
+      recommendations: [],
+      volumeParticipationRate: 0.1,
+      symbolsConsidered: 412,
+      rejections: [
+        { gate: "Illiquid", count: 14 },
+        { gate: "BelowMargin", count: 398 },
+      ],
+    });
+
+    // Act
+    renderPanel([strategy({ id: "flip", name: "Flip" })]);
+
+    // Assert
+    expect(
+      await screen.findByText(
+        "412 symbols considered: 398 below the minimum margin, 14 too thinly traded",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("WhenNoBacktests_ShouldGenerateForFirstActiveStrategyWithDefaultBudget", async () => {

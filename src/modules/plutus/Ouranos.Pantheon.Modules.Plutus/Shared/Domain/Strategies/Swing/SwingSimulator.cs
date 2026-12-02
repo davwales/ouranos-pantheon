@@ -68,7 +68,9 @@ public sealed class SwingSimulator
     /// <summary>
     ///     Walks <paramref name="candidates" /> best first and sizes each from the cash still
     ///     unspent, stopping at the position limit. Shared by the simulator and live
-    ///     recommendations so both pick and size symbols the same way.
+    ///     recommendations so both pick and size symbols the same way. A <paramref name="tally" />
+    ///     counts candidates below the threshold or past the position limit; <paramref name="size" />
+    ///     accounts for the ones it turns down.
     /// </summary>
     public static IEnumerable<SwingEntry> PlanEntries(
         IEnumerable<SwingCandidate> candidates,
@@ -76,7 +78,8 @@ public sealed class SwingSimulator
         Func<Id<Symbol>, bool> isHeld,
         int heldCount,
         decimal cash,
-        Func<SwingCandidate, decimal, SwingEntry?> size
+        Func<SwingCandidate, decimal, SwingEntry?> size,
+        RecommendationTally? tally = null
     )
     {
         var buyThreshold = configuration.BuyThreshold ?? 0m;
@@ -84,14 +87,20 @@ public sealed class SwingSimulator
         var positionShare = Math.Min(configuration.MaxPositionPercent ?? 1m, 1m);
 
         var ranked = candidates
-            .Where(c => c.Score > buyThreshold && !isHeld(c.Symbol.Id))
+            .Where(c => !isHeld(c.Symbol.Id) && ClearsThreshold(c))
             .OrderByDescending(c => c.Score);
 
         foreach (var candidate in ranked)
         {
             if (heldCount >= maxPositions)
             {
-                yield break;
+                if (tally is null)
+                {
+                    yield break;
+                }
+
+                tally.Reject(RecommendationGate.MaxPositions);
+                continue;
             }
 
             var entry = size(candidate, cash * positionShare);
@@ -103,6 +112,17 @@ public sealed class SwingSimulator
             cash -= entry.Cost;
             heldCount++;
             yield return entry;
+        }
+
+        bool ClearsThreshold(SwingCandidate candidate)
+        {
+            if (candidate.Score > buyThreshold)
+            {
+                return true;
+            }
+
+            tally?.Reject(RecommendationGate.BelowThreshold);
+            return false;
         }
     }
 

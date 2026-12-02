@@ -122,7 +122,8 @@ public static class FlipQuoter
         int endHour,
         FlipConfiguration configuration,
         MarketRules rules,
-        decimal participationRate
+        decimal participationRate,
+        RecommendationTally? tally = null
     )
     {
         var candidates = new List<FlipCandidate>();
@@ -131,12 +132,16 @@ public static class FlipQuoter
             var quote = Quote(s, endHour, configuration, rules);
             if (quote is null || quote.NetMargin < configuration.MinMargin)
             {
+                tally?.Reject(
+                    quote is null ? RecommendationGate.NoQuote : RecommendationGate.BelowMargin
+                );
                 continue;
             }
 
             var units = ExpectedUnits(quote, endHour, configuration, participationRate);
             if (units < 1)
             {
+                tally?.Reject(RecommendationGate.Illiquid);
                 continue;
             }
 

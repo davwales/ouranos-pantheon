@@ -121,7 +121,7 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
     }
 
     /// <summary>One buy order per free order slot, ranked and sized as the simulator would at a check-in now.</summary>
-    protected override async Task<IReadOnlyList<StrategyRecommendation>> RecommendAsync(
+    protected override async Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         FlipConfiguration configuration,
         decimal budget,
@@ -139,13 +139,15 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
         );
 
         var endHour = LastCompleteHour(data);
+        var tally = new RecommendationTally();
 
         var candidates = FlipQuoter.Rank(
             data.Series,
             endHour,
             configuration,
             data.Rules,
-            participationRate
+            participationRate,
+            tally
         );
 
         var positionBudget = budget * configuration.MaxPositionPercent;
@@ -158,7 +160,8 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
                 configuration.MaxOpenOrders,
                 positionBudget,
                 budget,
-                _ => 0m
+                _ => 0m,
+                tally
             )
         )
         {
@@ -198,6 +201,6 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
             );
         }
 
-        return recommendations;
+        return new RecommendationSet(recommendations, data.Series.Count, tally.Rejections);
     }
 }

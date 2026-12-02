@@ -38,9 +38,10 @@ public interface IStrategyEngine
 
     /// <summary>
     ///     What the strategy would buy right now with <paramref name="budget" /> and nothing held,
-    ///     each order capped at <paramref name="participationRate" /> of the symbol's volume.
+    ///     each order capped at <paramref name="participationRate" /> of the symbol's volume, and
+    ///     how many symbols each gate removed on the way.
     /// </summary>
-    Task<IReadOnlyList<StrategyRecommendation>> RecommendAsync(
+    Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         StrategyConfiguration configuration,
         decimal budget,
