@@ -8,6 +8,11 @@ public interface IGeneticAlgorithmEngineBuilder<T>
 
     IGeneticAlgorithmEngineBuilder<T> SetPopulationSize(uint populationSize);
 
+    /// <summary>
+    /// Sets the source of randomness for parent selection, so a seeded run can be reproduced.
+    /// </summary>
+    IGeneticAlgorithmEngineBuilder<T> SetRandom(Random random);
+
     IGeneticAlgorithmEngineBuilder<T> AddFitnessComponent(
         Func<IChromosome<T>, double> fitnessFunction
     );

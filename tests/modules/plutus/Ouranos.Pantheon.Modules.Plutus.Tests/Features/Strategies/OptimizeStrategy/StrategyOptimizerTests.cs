@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.OptimizeStrategy;
+using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
@@ -32,10 +33,34 @@ public sealed class StrategyOptimizerTests
         );
     }
 
+    private static SimulationResult HoldHoursDriven(
+        StrategyConfiguration configuration,
+        SimulationSettings settings
+    )
+    {
+        var flip = (FlipConfiguration)configuration;
+        return FakeStrategyEngine.Profitable(
+            settings,
+            flip.MaxOpenOrders,
+            1m + (flip.MaxHoldHours % 11)
+        );
+    }
+
+    private Task<BacktestOutcome> OptimizeSeededAsync(FakeStrategyEngine engine, int randomSeed)
+    {
+        return _optimizer.OptimizeAsync(
+            engine,
+            engine.Data,
+            CreateBacktest(randomSeed: randomSeed),
+            new RecordingRunMonitor()
+        );
+    }
+
     private static Backtest CreateBacktest(
         FlipConfiguration? seed = null,
         int generations = 4,
-        int populationSize = 8
+        int populationSize = 8,
+        int? randomSeed = null
     )
     {
         var marketId = new Id<Market>(Guid.NewGuid().ToString());
@@ -60,7 +85,8 @@ public sealed class StrategyOptimizerTests
                     generations,
                     populationSize,
                     OutSampleRatio: 0.2,
-                    MinTradesPerMonth: 0
+                    MinTradesPerMonth: 0,
+                    RandomSeed: randomSeed
                 )
             ),
             strategy
@@ -119,7 +145,47 @@ public sealed class StrategyOptimizerTests
     }
 
     [Fact]
-    public async Task OptimizeAsync_WhenEveryConfigurationLoses_ShouldNotValidate()
+    public async Task OptimizeAsync_WhenRunTwiceWithTheSameSeed_ShouldFindTheSameConfiguration()
+    {
+        // Arrange
+        var first = new FakeStrategyEngine { OnSimulate = HoldHoursDriven };
+        var second = new FakeStrategyEngine { OnSimulate = HoldHoursDriven };
+
+        // Act
+        var firstOutcome = await OptimizeSeededAsync(first, 42);
+        var secondOutcome = await OptimizeSeededAsync(second, 42);
+
+        // Assert
+        secondOutcome.Results.OptimizedConfiguration.ShouldBe(
+            firstOutcome.Results.OptimizedConfiguration
+        );
+        first.SimulatedConfigurations.Distinct().Count().ShouldBeGreaterThan(8);
+        second
+            .SimulatedConfigurations.ToHashSet()
+            .SetEquals(first.SimulatedConfigurations)
+            .ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task OptimizeAsync_WhenSeedsDiffer_ShouldExploreDifferentConfigurations()
+    {
+        // Arrange
+        var first = new FakeStrategyEngine { OnSimulate = HoldHoursDriven };
+        var second = new FakeStrategyEngine { OnSimulate = HoldHoursDriven };
+
+        // Act
+        await OptimizeSeededAsync(first, 1);
+        await OptimizeSeededAsync(second, 2);
+
+        // Assert
+        second
+            .SimulatedConfigurations.ToHashSet()
+            .SetEquals(first.SimulatedConfigurations)
+            .ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task OptimizeAsync_WhenEveryConfigurationLoses_ShouldNotValidateOrOfferAConfiguration()
     {
         // Arrange
         var engine = new FakeStrategyEngine
@@ -141,6 +207,7 @@ public sealed class StrategyOptimizerTests
         outcome.Results.IsValidated.ShouldBeFalse();
         outcome.Results.OutSampleResults.ShouldNotBeNull();
         outcome.Results.TotalReturn.ShouldBeLessThan(0m);
+        outcome.Results.OptimizedConfiguration.ShouldBeNull();
     }
 
     [Fact]

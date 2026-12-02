@@ -74,6 +74,29 @@ public sealed class GeneticAlgorithmBuilderTests
     }
 
     [Fact]
+    public void SetRandom_ShouldSetRandom()
+    {
+        // Arrange
+        var random = new Random(1);
+
+        // Act
+        _builder.SetRandom(random);
+
+        // Assert
+        _builder.Random.ShouldBeSameAs(random);
+    }
+
+    [Fact]
+    public void SetRandom_WhenNull_ShouldThrowArgumentNullException()
+    {
+        // Act
+        var set = () => _builder.SetRandom(null!);
+
+        // Assert
+        set.ShouldThrow<ArgumentNullException>();
+    }
+
+    [Fact]
     public void Build_WhenNoFitnessComponentProvided_ShouldThrowInvalidOperationException()
     {
         // Act

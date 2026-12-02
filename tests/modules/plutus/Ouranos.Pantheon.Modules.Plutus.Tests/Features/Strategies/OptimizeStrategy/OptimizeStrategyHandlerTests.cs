@@ -68,7 +68,8 @@ public sealed class OptimizeStrategyHandlerTests
             0.25,
             0.15m,
             0.08m,
-            4
+            4,
+            1234
         );
 
         // Act
@@ -77,6 +78,7 @@ public sealed class OptimizeStrategyHandlerTests
         // Assert
         result.ShouldBeOfType<OptimizeStrategyResponse>();
         result.BacktestId.ShouldNotBe(default);
+        result.RandomSeed.ShouldBe(1234);
 
         await using var verifyContext = await _dbContextFactory.CreateDbContextAsync();
         var backtest = await verifyContext.Backtests.FindAsync(result.BacktestId);
@@ -84,14 +86,18 @@ public sealed class OptimizeStrategyHandlerTests
         backtest.Status.ShouldBe(BacktestStatus.Pending);
         backtest.Kind.ShouldBe(BacktestKind.Optimization);
         backtest.RunSettings.ShouldBe(
-            new BacktestRunSettings(0.15m, 0.08m, new OptimizationSettings(10, 5, 0.3, 0.25, 4))
+            new BacktestRunSettings(
+                0.15m,
+                0.08m,
+                new OptimizationSettings(10, 5, 0.3, 0.25, 4, 1234)
+            )
         );
         await _bus.Received(1)
             .PublishAsync(Arg.Is<OptimizeStrategyMessage>(m => m.BacktestId == result.BacktestId));
     }
 
     [Fact]
-    public async Task Handle_WhenMarketFrictionOmitted_ShouldPersistDefaults()
+    public async Task Handle_WhenOptionalSettingsOmitted_ShouldPersistDefaultsAndAGeneratedSeed()
     {
         // Arrange
         await using var setupContext = await _dbContextFactory.CreateDbContextAsync();
@@ -127,7 +133,9 @@ public sealed class OptimizeStrategyHandlerTests
         backtest.RunSettings.SlippageMultiplier.ShouldBe(
             BacktestDataOptions.DefaultSlippageMultiplier
         );
-        backtest.RunSettings.Optimization.ShouldBe(new OptimizationSettings(30, 50, 0.5, 0.2, 10));
+        backtest.RunSettings.Optimization.ShouldBe(
+            new OptimizationSettings(30, 50, 0.5, 0.2, 10, result.RandomSeed)
+        );
     }
 
     [Theory]

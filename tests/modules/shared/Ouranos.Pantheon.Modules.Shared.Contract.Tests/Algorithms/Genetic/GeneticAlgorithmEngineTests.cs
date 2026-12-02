@@ -75,4 +75,28 @@ public sealed class GeneticAlgorithmEngineTests
         // Assert
         actualChromosome.ShouldBeOneOf(population);
     }
+
+    [Fact]
+    public void Evolve_WhenRandomProvided_ShouldSelectParentsWithIt()
+    {
+        // Arrange
+        const int populationSize = 3;
+        var random = Substitute.ForPartsOf<Random>();
+        var engine = new GeneticAlgorithmEngine<bool>(
+            populationSize,
+            0.01,
+            0,
+            [new FitnessComponent<bool>(1, _ => 1)],
+            random
+        );
+        var population = new Fixture()
+            .CreateMany<TestChromosome>(populationSize)
+            .ToArray<IChromosome<bool>>();
+
+        // Act
+        engine.Evolve(population, 1);
+
+        // Assert
+        random.Received().Next(populationSize);
+    }
 }

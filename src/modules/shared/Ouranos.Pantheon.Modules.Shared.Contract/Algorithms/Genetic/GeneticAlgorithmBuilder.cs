@@ -12,6 +12,8 @@ public sealed class GeneticAlgorithmBuilder<T> : IGeneticAlgorithmEngineBuilder<
 
     public uint PopulationSize { get; private set; } = 100;
 
+    public Random? Random { get; private set; }
+
     public IReadOnlyList<FitnessComponent<T>> FitnessComponents => _fitnessComponents;
 
     public IGeneticAlgorithmEngineBuilder<T> SetElitismRate(double elitismRate)
@@ -75,8 +77,15 @@ public sealed class GeneticAlgorithmBuilder<T> : IGeneticAlgorithmEngineBuilder<
             PopulationSize,
             MutationRate,
             ElitismRate,
-            allComponents
+            allComponents,
+            Random
         );
+    }
+
+    public IGeneticAlgorithmEngineBuilder<T> SetRandom(Random random)
+    {
+        Random = Guard.Against.Null(random);
+        return this;
     }
 
     public IGeneticAlgorithmEngineBuilder<T> SetPopulationSize(uint populationSize)

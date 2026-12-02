@@ -71,6 +71,42 @@ public sealed class GetBacktestHandlerTests
         result.ProgressMessage.ShouldBeNull();
         result.Results.ShouldBeNull();
         result.ErrorMessage.ShouldBeNull();
+        result.RandomSeed.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Handle_WhenOptimization_ShouldReturnItsRandomSeed()
+    {
+        // Arrange
+        var strategy = Strategy.Create(
+            _fixture.Create<Id<Market>>(),
+            "Test Strategy",
+            null,
+            StrategyTestFactory.Swing()
+        );
+
+        var backtest = Backtest.Create(
+            strategy.Id,
+            strategy.MarketId,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddDays(30),
+            10000m,
+            new BacktestRunSettings(Optimization: new OptimizationSettings(5, 10, RandomSeed: 77))
+        );
+
+        await _dbContext.Strategies.AddAsync(strategy);
+        await _dbContext.Backtests.AddAsync(backtest);
+        await _dbContext.SaveChangesAsync();
+
+        // Act
+        var result = await _handler.Handle(
+            new GetBacktestInput(backtest.Id),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Kind.ShouldBe(BacktestKind.Optimization);
+        result.RandomSeed.ShouldBe(77);
     }
 
     [Fact]

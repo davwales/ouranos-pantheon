@@ -23,57 +23,58 @@ export function OptimizedConfigurationCard({
   onApplyToStrategy?: () => void;
 }) {
   const outSample = results.outSampleResults;
+  // Optimizations stored before losing winners stopped being offered still carry one.
+  const configuration =
+    results.totalReturn > 0 ? results.optimizedConfiguration : null;
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <CardTitle>Optimized Configuration</CardTitle>
+            <CardTitle>
+              {configuration
+                ? "Optimized Configuration"
+                : "No Profitable Configuration Found"}
+            </CardTitle>
             <CardDescription>
-              These parameters were found by the genetic algorithm optimizer
+              {configuration
+                ? "These parameters were found by the genetic algorithm optimizer"
+                : "The best configuration the search found lost money in-sample, so there is nothing to apply. The strategy keeps its current configuration."}
             </CardDescription>
           </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
-            <Badge
-              className={
-                results.isValidated
-                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-transparent"
-                  : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-transparent"
-              }
-            >
-              {results.isValidated ? "Validated" : "Not Validated"}
-            </Badge>
-            {onApplyToStrategy && (
-              <ConfirmationButton
-                title="Apply Optimized Configuration"
-                description="This overwrites the strategy's current configuration with the optimized one."
-                onConfirm={onApplyToStrategy}
-                confirmProps={{ children: "Apply", size: "lg" }}
-                disabled={isApplying}
-                size="sm"
+          {configuration && (
+            <div className="flex flex-col items-end gap-2 shrink-0">
+              <Badge
+                className={
+                  results.isValidated
+                    ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-transparent"
+                    : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-transparent"
+                }
               >
-                <ArrowRight className="w-4 h-4 mr-1" />
-                {isApplying ? "Applying..." : "Apply to Strategy"}
-              </ConfirmationButton>
-            )}
-          </div>
+                {results.isValidated ? "Validated" : "Not Validated"}
+              </Badge>
+              {onApplyToStrategy && (
+                <ConfirmationButton
+                  title="Apply Optimized Configuration"
+                  description="This overwrites the strategy's current configuration with the optimized one."
+                  onConfirm={onApplyToStrategy}
+                  confirmProps={{ children: "Apply", size: "lg" }}
+                  disabled={isApplying}
+                  size="sm"
+                >
+                  <ArrowRight className="w-4 h-4 mr-1" />
+                  {isApplying ? "Applying..." : "Apply to Strategy"}
+                </ConfirmationButton>
+              )}
+            </div>
+          )}
         </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {results.optimizedConfiguration && (
-            <StrategyConfigurationView
-              configuration={results.optimizedConfiguration}
-            />
-          )}
-
           {outSample && (
-            <ConfigGroup title="Out-of-Sample">
-              <ConfigRow
-                label="Sharpe Ratio"
-                value={outSample.sharpeRatio.toFixed(2)}
-              />
+            <ConfigGroup title="Held-Out Period (Out-of-Sample)">
               <ConfigRow
                 label="Total Return %"
                 value={`${(outSample.totalReturnPercent * 100).toFixed(2)}%`}
@@ -82,7 +83,15 @@ export function OptimizedConfigurationCard({
                 label="Max Drawdown %"
                 value={`${(outSample.maxDrawdownPercent * 100).toFixed(2)}%`}
               />
+              <ConfigRow
+                label="Sharpe Ratio"
+                value={outSample.sharpeRatio.toFixed(2)}
+              />
             </ConfigGroup>
+          )}
+
+          {configuration && (
+            <StrategyConfigurationView configuration={configuration} />
           )}
         </div>
       </CardContent>

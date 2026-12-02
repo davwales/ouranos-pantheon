@@ -16,5 +16,6 @@ public sealed record GetAllBacktestsResponse(
     decimal? WinRate,
     decimal? SharpeRatio,
     int? TotalTrades,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    decimal? OutSampleReturnPercent = null
 );

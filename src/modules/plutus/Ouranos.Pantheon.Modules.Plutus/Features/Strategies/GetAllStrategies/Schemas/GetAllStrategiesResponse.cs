@@ -15,5 +15,6 @@ public sealed record GetAllStrategiesResponse(
     decimal? LastBacktestReturn,
     decimal? LastBacktestWinRate,
     decimal? LastBacktestBudget,
-    DateTimeOffset? LastBacktestAt
+    DateTimeOffset? LastBacktestAt,
+    bool LastBacktestIsHeldOut = false
 );

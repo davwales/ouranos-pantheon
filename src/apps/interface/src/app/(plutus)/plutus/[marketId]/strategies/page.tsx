@@ -7,6 +7,7 @@ import {
   extractSort,
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
+import { HeldOutLabel } from "./_components/held-out-label";
 import { PlutusState, usePlutusStore } from "@/stores/plutus-store";
 import { Button } from "@/components/ui/button";
 import { errorOf, useApi } from "@/hooks/use-api";
@@ -84,11 +85,16 @@ export default function StrategiesPage() {
         id: "lastBacktestReturn",
         header: "Last Return",
         accessorFn: (row) => row.lastBacktestReturn,
-        cell: ({ getValue }) => {
+        cell: ({ getValue, row }) => {
           const val = getValue<number | null>();
           if (val == null) return "-";
           const color = val >= 0 ? "text-green-600" : "text-red-600";
-          return <span className={color}>{(val * 100).toFixed(2)}%</span>;
+          return (
+            <>
+              <span className={color}>{(val * 100).toFixed(2)}%</span>
+              {row.original.lastBacktestIsHeldOut && <HeldOutLabel />}
+            </>
+          );
         },
         filterConfig: {
           type: "number",

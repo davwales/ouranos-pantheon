@@ -14,5 +14,6 @@ public sealed record OptimizeStrategyBody(
     double OutSampleRatio = 0.2,
     decimal? VolumeParticipationRate = null,
     decimal? SlippageMultiplier = null,
-    int MinTradesPerMonth = 10
+    int MinTradesPerMonth = 10,
+    int? RandomSeed = null
 );

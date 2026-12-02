@@ -14,6 +14,8 @@ namespace Ouranos.Pantheon.Modules.Plutus.Features.Strategies.OptimizeStrategy;
 ///     Evolves a strategy's parameters on the in-sample part of the window, then reruns the
 ///     winner on both parts. A candidate is scored on every <see cref="IStrategyEngine.OptimizationSegmentDays" />
 ///     slice of the in-sample window so it has to work throughout, not just in one lucky stretch.
+///     The search is seeded, so the same run settings over the same data give the same winner,
+///     and a winner that loses money in-sample is reported but not offered as a configuration.
 /// </summary>
 public sealed class StrategyOptimizer(
     IOptions<OptimizationOptions> options,
@@ -55,6 +57,15 @@ public sealed class StrategyOptimizer(
         var inSampleResults = inSampleRun.ToResults(inSample);
         var outSampleResults = engine.Simulate(data, best, outSample).ToResults(outSample);
         var isValidated = OptimizationFitness.IsValidated(inSampleResults, outSampleResults);
+        var isProfitable = inSampleResults.TotalReturn > 0m;
+
+        if (!isProfitable)
+        {
+            _logger.LogInformation(
+                "Optimization for backtest '{backtestId}' found no profitable configuration; none is offered.",
+                backtest.Id
+            );
+        }
 
         _logger.LogDebug(
             "Optimization for backtest '{backtestId}' completed. In-sample return={isReturn:P2}, OOS return={oosReturn:P2}, validated={isValidated}.",
@@ -67,7 +78,7 @@ public sealed class StrategyOptimizer(
         return new BacktestOutcome(
             inSampleResults with
             {
-                OptimizedConfiguration = best,
+                OptimizedConfiguration = isProfitable ? best : null,
                 IsValidated = isValidated,
                 OutSampleResults = outSampleResults,
             },
@@ -136,19 +147,24 @@ public sealed class StrategyOptimizer(
             return fitness;
         }
 
-        var seed = new ParameterChromosome(space);
+        // One generator for the whole search: the engine draws from it only between generations,
+        // never inside the parallel fitness evaluations, so the sequence does not depend on
+        // task scheduling.
+        var random = settings.RandomSeed is { } randomSeed ? new Random(randomSeed) : new Random();
+        var seed = new ParameterChromosome(space, random);
         List<IChromosome<double>> population =
         [
             seed,
             .. Enumerable
                 .Range(1, settings.PopulationSize - 1)
-                .Select(_ => ParameterChromosome.CreateRandom(space)),
+                .Select(_ => ParameterChromosome.CreateRandom(space, random)),
         ];
 
         var algorithm = new GeneticAlgorithmBuilder<double>()
             .SetElitismRate(_options.ElitismRate)
             .SetMutationRate(_options.MutationRate)
             .SetPopulationSize((uint)settings.PopulationSize)
+            .SetRandom(random)
             .AddFitnessComponent(Fitness)
             .Build();
 

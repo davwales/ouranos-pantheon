@@ -37,8 +37,8 @@ The 202-Accepted-then-poll contract is what the Interface relies on. Everything 
 is generic except the engine, which the runner picks from the strategy's configuration mode:
 
 - **Run settings** (participation, slippage, and for optimizations the generations,
-  population, drawdown weight, out-of-sample ratio and trade target) are stored on the
-  backtest, so messages carry only its id.
+  population, drawdown weight, out-of-sample ratio, trade target and random seed) are stored
+  on the backtest, so messages carry only its id.
 - **Progress and cancel**: simulators only report a completed fraction and check a
   cancellation token. A `RunMonitor` persists the latest progress every couple of seconds
   and cancels the token when it sees the backtest marked `Cancelled`.
@@ -104,6 +104,22 @@ minus a penalty for falling short of the trade target scaled to the segment. Swi
 scores depend only on the data and the segment's dates, so they are computed once per
 segment and shared by every candidate. A result is validated only when both the in-sample
 and out-of-sample periods are profitable.
+
+The search is seeded. The optimize endpoint takes an optional `randomSeed`, generates one
+when it is omitted, stores it with the run settings and returns it, and a single seeded
+generator drives the initial population, selection, crossover and mutation. Randomness is
+only drawn between generations, never inside the parallel fitness evaluations, so the same
+seed over the same data and settings finds the same configuration, and a restart repeats
+the original search.
+
+The results distinguish what was fitted from what was tested:
+
+- When the winner loses money in-sample, the run still completes with that candidate's
+  metrics but carries no `OptimizedConfiguration`, so there is nothing to apply and the
+  strategy keeps its configuration.
+- An optimization's own metrics are in-sample. Wherever a strategy or run is summarised by
+  one return (the strategy list's last return and win rate, the backtest list), an
+  optimization reports its held-out figures and is marked as such.
 
 ## Recommendations
 

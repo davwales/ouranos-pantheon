@@ -393,6 +393,7 @@ export const plutusApi = {
       outSampleRatio?: number;
       volumeParticipationRate?: number;
       slippageMultiplier?: number;
+      randomSeed?: number;
     },
   ) =>
     api.post<RunBacktestResponse>(
