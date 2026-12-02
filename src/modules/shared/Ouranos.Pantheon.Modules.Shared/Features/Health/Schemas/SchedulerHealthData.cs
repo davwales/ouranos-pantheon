@@ -1,6 +1,6 @@
 namespace Ouranos.Pantheon.Modules.Shared.Features.Health.Schemas;
 
-public sealed record TickerQHealthData(
+public sealed record SchedulerHealthData(
     int Healthy,
     int Failed,
     int Overdue,

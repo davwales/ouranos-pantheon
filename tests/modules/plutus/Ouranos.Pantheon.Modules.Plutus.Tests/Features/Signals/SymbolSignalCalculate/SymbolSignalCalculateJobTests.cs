@@ -8,7 +8,6 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
-using TickerQ.Utilities.Base;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Tests.Features.Signals.SymbolSignalCalculate;
@@ -20,7 +19,6 @@ public sealed class SymbolSignalCalculateJobTests
     >();
 
     private readonly PlutusDbContext _dbContext;
-    private readonly TickerFunctionContext _context = new();
     private readonly SignalOptions _signalOptions = new();
 
     public SymbolSignalCalculateJobTests()
@@ -47,7 +45,7 @@ public sealed class SymbolSignalCalculateJobTests
         var job = CreateJob();
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Signals.Count().ShouldBe(0);
@@ -80,7 +78,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(symbol);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Signals.Count().ShouldBe(0);
@@ -114,7 +112,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(symbol);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Signals.Count().ShouldBe(1);
@@ -165,7 +163,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(trades);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         computer
@@ -212,7 +210,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(trades);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         capturedBuckets.ShouldNotBeNull();
@@ -251,7 +249,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(existingSignal);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Signals.Count().ShouldBe(2);
@@ -287,7 +285,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(symbol);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         job.LatestSignalsRefreshed.ShouldBeTrue();
@@ -322,7 +320,7 @@ public sealed class SymbolSignalCalculateJobTests
         await _dbContext.SeedData(symbol);
 
         // Act
-        await job.Execute(_context, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Signals.Count().ShouldBe(1);

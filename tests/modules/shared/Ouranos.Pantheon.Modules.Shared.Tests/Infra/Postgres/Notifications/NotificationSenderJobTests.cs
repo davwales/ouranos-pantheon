@@ -5,7 +5,6 @@ using Ouranos.Pantheon.Modules.Shared.Domain.Notifications;
 using Ouranos.Pantheon.Modules.Shared.Infra.Postgres;
 using Ouranos.Pantheon.Modules.Shared.Infra.Postgres.Notifications;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Shared.Tests.Infra.Postgres.Notifications;
 
@@ -16,14 +15,12 @@ public sealed class NotificationSenderJobTests
     >();
     private readonly IDbContextFactory<SharedDbContext> _dbContextFactory;
     private readonly INotificationSender _sender = Substitute.For<INotificationSender>();
-    private readonly TickerFunctionContext _tickerFunctionContext;
     private readonly NotificationSenderJob _job;
     private readonly string _dbName = Guid.NewGuid().ToString();
 
     public NotificationSenderJobTests()
     {
         _dbContextFactory = DbContextExtensions.MockFactory<SharedDbContext>(_dbName);
-        _tickerFunctionContext = new TickerFunctionContext();
         _sender.Channel.Returns(NotificationChannel.Discord);
 
         _job = new NotificationSenderJob(
@@ -40,7 +37,7 @@ public sealed class NotificationSenderJobTests
         // Arrange
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _sender
@@ -67,7 +64,7 @@ public sealed class NotificationSenderJobTests
         await seedContext.SeedData(notification);
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _sender
@@ -94,7 +91,7 @@ public sealed class NotificationSenderJobTests
         await seedContext.SeedData(notification);
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _sender
@@ -136,7 +133,7 @@ public sealed class NotificationSenderJobTests
             .Returns(Task.FromException(new InvalidOperationException("Network error")));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _sender
@@ -183,7 +180,7 @@ public sealed class NotificationSenderJobTests
         );
 
         // Act
-        await job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await _sender

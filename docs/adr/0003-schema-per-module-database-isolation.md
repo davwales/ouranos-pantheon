@@ -25,7 +25,7 @@ shared tangle: cross-module joins, ambiguous table ownership, migration collisio
 ## Decision
 
 Each module gets its own **Postgres schema** owned by its own `DbContext`
-(`plutus`, `hermes`, `hestia`, shared-owned tables for TickerQ/notifications). A shared
+(`plutus`, `hermes`, `hestia`, shared-owned tables for the scheduler/notifications). A shared
 `PostgresModule` (`AddCorePostgresModule<TContext>` / `ApplyCorePostgresMigrations<TContext>`)
 keeps DAL registration and migration application uniform. No module's context may map
 entities of another module.

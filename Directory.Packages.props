@@ -13,10 +13,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <PackageVersion Include="Ardalis.GuardClauses" Version="6.0.0" />
-    <PackageVersion Include="TickerQ" Version="10.4.0" />
-    <PackageVersion Include="TickerQ.EntityFrameworkCore" Version="10.4.0" />
-    <PackageVersion Include="TickerQ.Dashboard" Version="10.4.0" />
-    <PackageVersion Include="TickerQ.Instrumentation.OpenTelemetry" Version="10.4.0" />
+    <PackageVersion Include="Quartz" Version="4.9.2" />
+    <PackageVersion Include="Quartz.Dashboard" Version="4.9.2" />
+    <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.9.2" />
+    <PackageVersion Include="Quartz.Serialization.SystemTextJson" Version="4.9.2" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="Flagsmith" Version="9.1.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />

@@ -10,10 +10,9 @@
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Flagsmith" />
-    <PackageReference Include="TickerQ" />
-    <PackageReference Include="TickerQ.EntityFrameworkCore" />
-    <PackageReference Include="TickerQ.Dashboard" />
-    <PackageReference Include="TickerQ.Instrumentation.OpenTelemetry" />
+    <PackageReference Include="Quartz.Dashboard" />
+    <PackageReference Include="Quartz.Extensions.Hosting" />
+    <PackageReference Include="Quartz.Serialization.SystemTextJson" />
     <PackageReference Include="Marten" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />

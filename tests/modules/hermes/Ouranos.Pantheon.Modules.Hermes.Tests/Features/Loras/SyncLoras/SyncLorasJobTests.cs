@@ -9,7 +9,6 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
-using TickerQ.Utilities.Base;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Tests.Features.Loras.SyncLoras;
@@ -48,7 +47,7 @@ public sealed class SyncLorasJobTests
 
     private Task ExecuteAsync(SyncLorasJob job)
     {
-        return job.Execute(Substitute.For<TickerFunctionContext>(), CancellationToken.None);
+        return job.Execute(CancellationToken.None);
     }
 
     private async Task<List<AvailableLora>> CatalogueAsync()

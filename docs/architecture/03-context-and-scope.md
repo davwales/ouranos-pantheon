@@ -64,7 +64,7 @@ or repo-relative for apps.
 | Recipe websites | Outbound HTTPS | HTML with JSON-LD metadata | Recipe import | Hestia: `Features/Recipes/ImportRecipe/` |
 | Grafana Loki | Outbound HTTP | Push API | Production log sink | Gateway: `appsettings.Production.json` |
 | Grafana Alloy | Outbound gRPC | OTLP | Trace and metric export (production; see [ADR 0009](../adr/0009-opentelemetry-observability-via-otlp.md)) | Shared: `Infra/Observability/` |
-| PostgreSQL / TimescaleDB | Outbound TCP | Npgsql (EF Core, Marten, TickerQ) | All persistence, schema per module | Shared.Contract: `Infra/Postgres/` |
+| PostgreSQL / TimescaleDB | Outbound TCP | Npgsql (EF Core, Marten, Quartz.NET) | All persistence, schema per module | Shared.Contract: `Infra/Postgres/` |
 | RabbitMQ | Outbound AMQP | Wolverine RabbitMQ transport | Module-internal async messages | Shared: `API/Extensions/CoreExtensions.cs` |
 | Browser | Inbound HTTP | Next.js UI; REST + JSON and SSE from the gateway | Dashboard | `src/apps/interface/` |
 

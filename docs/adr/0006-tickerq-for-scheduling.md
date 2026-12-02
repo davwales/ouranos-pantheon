@@ -1,6 +1,6 @@
 # ADR 0006: TickerQ for in-process scheduling
 
-**Status:** accepted
+**Status:** superseded by [0014](0014-quartz-for-scheduling.md)
 
 ## Context
 

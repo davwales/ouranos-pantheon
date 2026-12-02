@@ -1,7 +1,7 @@
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Typography } from "@/components/shared/typography";
 import type { HealthStatus } from "@/lib/api/health";
-import { TickerQHealthDetail } from "./ticker-q-health-detail";
+import { SchedulerHealthDetail } from "./scheduler-health-detail";
 
 type HealthCheckCardProps = {
   resource: string;
@@ -18,7 +18,7 @@ export function HealthCheckCard({
   detail,
   data,
 }: HealthCheckCardProps) {
-  const showTickerQDetail = data !== undefined && resource === "tickerQ";
+  const showSchedulerDetail = data !== undefined && resource === "scheduler";
 
   return (
     <div className="border border-border rounded-xl p-4 bg-card shadow-sm space-y-2">
@@ -26,8 +26,8 @@ export function HealthCheckCard({
         <Typography variant="large" className="truncate min-w-0">{label}</Typography>
         <StatusBadge status={status} />
       </div>
-      {showTickerQDetail ? (
-        <TickerQHealthDetail data={data} />
+      {showSchedulerDetail ? (
+        <SchedulerHealthDetail data={data} />
       ) : (
         <Typography variant="muted" className="truncate">
           {detail}

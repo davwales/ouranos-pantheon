@@ -19,7 +19,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   rabbitmq: "RabbitMQ",
   ouranosMl: "Ouranos ML",
   websockets: "WebSockets",
-  tickerQ: "TickerQ Jobs",
+  scheduler: "Scheduled Jobs",
 };
 
 export function HealthSummaryCard({

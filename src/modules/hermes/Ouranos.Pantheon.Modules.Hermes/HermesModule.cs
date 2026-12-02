@@ -24,18 +24,21 @@ using Ouranos.Pantheon.Modules.Hermes.Features.Folders.GetFolder;
 using Ouranos.Pantheon.Modules.Hermes.Features.Folders.UpdateFolder;
 using Ouranos.Pantheon.Modules.Hermes.Features.Images.GetImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Images.GetImageDetails;
+using Ouranos.Pantheon.Modules.Hermes.Features.Images.PurgeImages;
 using Ouranos.Pantheon.Modules.Hermes.Features.Images.UploadImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.CreateLora;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.DeleteLora;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.GetAllLoras;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.GetAvailableLoras;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.GetLora;
+using Ouranos.Pantheon.Modules.Hermes.Features.Loras.SyncLoras;
 using Ouranos.Pantheon.Modules.Hermes.Features.Loras.UpdateLora;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.CreateModel;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.DeleteModel;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.GetAllModels;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.GetAvailableModels;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.GetModel;
+using Ouranos.Pantheon.Modules.Hermes.Features.Models.SyncModels;
 using Ouranos.Pantheon.Modules.Hermes.Features.Models.UpdateModel;
 using Ouranos.Pantheon.Modules.Hermes.Features.Personas.CreatePersona;
 using Ouranos.Pantheon.Modules.Hermes.Features.Personas.DeletePersona;
@@ -58,6 +61,7 @@ using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Folders;
 using Ouranos.Pantheon.Modules.Shared.Contract;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres;
 using Wolverine;
 
@@ -79,6 +83,11 @@ public sealed class HermesModule : IPantheonModule
             .AddSingleton<ConversationRuns>();
 
         ConfigureAssistantTools(builder);
+
+        builder
+            .Services.AddScheduledJob<SyncModelsJob>()
+            .AddScheduledJob<SyncLorasJob>()
+            .AddScheduledJob<PurgeImagesJob>();
 
         return builder;
     }

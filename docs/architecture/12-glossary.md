@@ -9,7 +9,7 @@
 | **Gateway** | The .NET host that composes all modules into one deployable REST API |
 | **Interface** | The Next.js dashboard application |
 | **Shared kernel** | Abstractions and generic infrastructure referenced by every module (`Ouranos.Pantheon.Modules.Shared.Contract`) |
-| **Shared module** | `Ouranos.Pantheon.Modules.Shared`, an `IPantheonModule` referenced only by the gateway that owns platform features (core composition, health, messaging and flag wiring, observability, TickerQ store). Distinct from the shared kernel |
+| **Shared module** | `Ouranos.Pantheon.Modules.Shared`, an `IPantheonModule` referenced only by the gateway that owns platform features (core composition, health, messaging and flag wiring, observability, scheduler). Distinct from the shared kernel |
 | **Vertical slice** | A feature folder containing handler, endpoint, and schemas, organized end-to-end rather than by technical layer |
 
 ## Module Vocabularies
@@ -32,7 +32,7 @@ determines which is meant.
 |------|------------|
 | **Wolverine** | .NET message-handling framework: in-process handler dispatch + RabbitMQ transport |
 | **Marten** | Event-sourcing + document database library running on PostgreSQL (used by Hestia) |
-| **TickerQ** | In-process scheduler with EF Core store and dashboard (all recurring jobs) |
+| **Quartz.NET** | In-process scheduler with Postgres job store and dashboard (all recurring jobs) |
 | **Hypertable** | TimescaleDB table partitioned by time, used for trades, signals, and forecasts |
 | **Continuous aggregate (cagg)** | TimescaleDB materialized view maintained incrementally over a hypertable |
 | **Output cache** | ASP.NET Core server-side HTTP response cache, enabled per endpoint on hot reads |

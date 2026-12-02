@@ -21,7 +21,7 @@ or deleted. Superseded records stay in place and point at their replacement.
 | [0003](0003-schema-per-module-database-isolation.md) | Schema-per-module database isolation on PostgreSQL | Accepted |
 | [0004](0004-polyglot-persistence-on-postgresql.md) | Polyglot persistence on one PostgreSQL engine (TimescaleDB + Marten) | Accepted |
 | [0005](0005-wolverine-rabbitmq-for-async-pipelines.md) | Wolverine + RabbitMQ for async pipelines with per-message DLQs | Accepted |
-| [0006](0006-tickerq-for-scheduling.md) | TickerQ for in-process scheduling | Accepted |
+| [0006](0006-tickerq-for-scheduling.md) | TickerQ for in-process scheduling | Superseded by [0014](0014-quartz-for-scheduling.md) |
 | [0007](0007-self-hosted-llm-inference-via-ouranosml.md) | Self-hosted LLM inference via OuranosMl | Accepted |
 | [0008](0008-no-authentication-single-user.md) | No authentication for the single-user, trusted-network deployment | Accepted |
 | [0009](0009-opentelemetry-observability-via-otlp.md) | OpenTelemetry traces and metrics exported to Grafana via OTLP | Accepted |
@@ -29,6 +29,7 @@ or deleted. Superseded records stay in place and point at their replacement.
 | [0011](0011-container-images-on-ghcr.md) | Container images on GHCR, deployment owned by the infrastructure repo | Accepted |
 | [0012](0012-feature-flags-via-flagsmith.md) | Feature flags via Flagsmith; public mode as data-exposure control | Accepted |
 | [0013](0013-module-owned-architecture-documentation.md) | Module-owned architecture documentation | Accepted |
+| [0014](0014-quartz-for-scheduling.md) | Quartz.NET for in-process scheduling | Accepted |
 
 ## Module Decision Logs
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Ouranos.Pantheon.Modules.Shared.Contract;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres;
 using Ouranos.Pantheon.Modules.Shared.Features.FeatureFlags;
 using Ouranos.Pantheon.Modules.Shared.Features.Health;
@@ -26,7 +27,7 @@ public sealed class SharedModule : IPantheonModule
                 builder.Configuration,
                 typeof(SharedModule).Assembly
             )
-            .AddSingleton<NotificationSenderJob>();
+            .AddScheduledJob<NotificationSenderJob>();
 
         return builder;
     }

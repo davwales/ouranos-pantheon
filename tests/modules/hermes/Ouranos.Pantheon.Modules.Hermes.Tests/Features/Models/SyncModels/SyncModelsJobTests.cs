@@ -45,10 +45,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        await job.Execute(
-            Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-            CancellationToken.None
-        );
+        await job.Execute(CancellationToken.None);
 
         // Assert
         var availableModels = await db.AvailableModels.ToListAsync();
@@ -79,10 +76,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        await job.Execute(
-            Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-            CancellationToken.None
-        );
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await using var verifyDb = DbContextExtensions.Mock<HermesDbContext>(_dbName);
@@ -113,10 +107,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        await job.Execute(
-            Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-            CancellationToken.None
-        );
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await using var verifyDb = DbContextExtensions.Mock<HermesDbContext>(_dbName);
@@ -145,10 +136,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        await job.Execute(
-            Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-            CancellationToken.None
-        );
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await using var verifyDb = DbContextExtensions.Mock<HermesDbContext>(_dbName);
@@ -182,10 +170,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        await job.Execute(
-            Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-            CancellationToken.None
-        );
+        await job.Execute(CancellationToken.None);
 
         // Assert
         await using var verifyDb = DbContextExtensions.Mock<HermesDbContext>(_dbName);
@@ -216,11 +201,7 @@ public sealed class SyncModelsJobTests
         var job = new SyncModelsJob(_logger, _mlClient, dbFactory);
 
         // Act
-        var execute = async () =>
-            await job.Execute(
-                Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-                CancellationToken.None
-            );
+        var execute = async () => await job.Execute(CancellationToken.None);
 
         // Assert
         await execute.ShouldThrowAsync<HttpRequestException>();
@@ -237,11 +218,7 @@ public sealed class SyncModelsJobTests
         var cancellationToken = new CancellationToken(true);
 
         // Act
-        var handle = async () =>
-            await job.Execute(
-                Substitute.For<TickerQ.Utilities.Base.TickerFunctionContext>(),
-                cancellationToken
-            );
+        var handle = async () => await job.Execute(cancellationToken);
 
         // Assert
         await handle.ShouldThrowAsync<OperationCanceledException>();

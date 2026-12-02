@@ -10,7 +10,6 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
-using TickerQ.Utilities.Base;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 using MlForecastPoint = Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.ForecastGenerator.Schemas.ForecastModelPoint;
 
@@ -23,13 +22,11 @@ public sealed class ForecastGeneratorJobTests
     >();
     private readonly PlutusDbContext _dbContext;
     private readonly IForecastModelClient _mlClient = Substitute.For<IForecastModelClient>();
-    private readonly TickerFunctionContext _tickerFunctionContext;
     private readonly ForecastGeneratorJob _job;
 
     public ForecastGeneratorJobTests()
     {
         _dbContext = DbContextExtensions.Mock<PlutusDbContext>();
-        _tickerFunctionContext = new TickerFunctionContext();
 
         _job = new ForecastGeneratorJob(
             _logger,
@@ -58,7 +55,7 @@ public sealed class ForecastGeneratorJobTests
         await _dbContext.SeedData(market);
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -76,7 +73,7 @@ public sealed class ForecastGeneratorJobTests
         await _dbContext.SeedData(symbol);
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -102,7 +99,7 @@ public sealed class ForecastGeneratorJobTests
             .Returns(Task.FromResult(new List<List<MlForecastPoint>> { mlPredictions }));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -153,7 +150,7 @@ public sealed class ForecastGeneratorJobTests
             );
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -185,7 +182,7 @@ public sealed class ForecastGeneratorJobTests
             .Returns(Task.FromResult(new List<List<MlForecastPoint>> { mlPredictions }));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -226,7 +223,7 @@ public sealed class ForecastGeneratorJobTests
             .Returns(Task.FromResult(new List<List<MlForecastPoint>> { mlPredictions }));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Forecasts.Count().ShouldBe(2);
@@ -253,7 +250,7 @@ public sealed class ForecastGeneratorJobTests
             .Returns(Task.FromResult(new List<List<MlForecastPoint>> { mlPredictions }));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         _dbContext.Forecasts.Count().ShouldBe(0);
@@ -293,7 +290,7 @@ public sealed class ForecastGeneratorJobTests
             .Returns(Task.FromResult(new List<List<MlForecastPoint>> { mlPredictions }));
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         await _mlClient
@@ -329,7 +326,7 @@ public sealed class ForecastGeneratorJobTests
         );
 
         // Act
-        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+        await _job.Execute(CancellationToken.None);
 
         // Assert
         _logger

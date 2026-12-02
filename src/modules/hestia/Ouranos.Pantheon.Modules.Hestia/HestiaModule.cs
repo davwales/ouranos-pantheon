@@ -20,6 +20,7 @@ using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.ImportRecipe.Extraction;
 using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.ImportRecipe.Scraping;
 using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.ReimportRecipe;
 using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.RevertRecipe;
+using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.SweepStaleImports;
 using Ouranos.Pantheon.Modules.Hestia.Features.Recipes.UpdateRecipe;
 using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddManualItem;
 using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ClearCheckedItems;
@@ -34,6 +35,7 @@ using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes.Events;
 using Ouranos.Pantheon.Modules.Shared.Contract;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Assistants;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres;
 using Wolverine;
 using Wolverine.RabbitMQ;
@@ -81,6 +83,8 @@ public sealed class HestiaModule : IPantheonModule
                 handler.MaxAutomaticRedirections = 5;
                 return handler;
             });
+
+        builder.Services.AddScheduledJob<SweepStaleImportsJob>();
 
         return builder;
     }

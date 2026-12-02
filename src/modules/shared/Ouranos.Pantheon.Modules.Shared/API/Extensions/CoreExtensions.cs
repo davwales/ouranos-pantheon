@@ -16,12 +16,8 @@ using Ouranos.Pantheon.Modules.Shared.Features.Health.Checks;
 using Ouranos.Pantheon.Modules.Shared.Infra.Flagsmith;
 using Ouranos.Pantheon.Modules.Shared.Infra.Observability;
 using Ouranos.Pantheon.Modules.Shared.Infra.RabbitMq;
+using Ouranos.Pantheon.Modules.Shared.Infra.Scheduling;
 using Serilog;
-using TickerQ.Dashboard.DependencyInjection;
-using TickerQ.DependencyInjection;
-using TickerQ.EntityFrameworkCore.DbContextFactory;
-using TickerQ.EntityFrameworkCore.DependencyInjection;
-using TickerQ.Instrumentation.OpenTelemetry;
 using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.RabbitMQ;
@@ -121,24 +117,7 @@ public static class CoreExtensions
             .Get<PostgresOptions>()
             ?? new PostgresOptions();
 
-        builder.Services.AddTickerQ(options =>
-        {
-            options.AddOpenTelemetryInstrumentation();
-
-            options.AddOperationalStore(efOptions =>
-            {
-                efOptions.UseTickerQDbContext<TickerQDbContext>(db =>
-                    db.UseNpgsql(postgresOptions.GetConnectionString(), o =>
-                            o.MigrationsAssembly(typeof(CoreExtensions).Assembly.FullName)
-                        )
-                        .UseSnakeCaseNamingConvention()
-                );
-            });
-
-            options.AddDashboard(dashboardOptions =>
-                dashboardOptions.SetBasePath("/tickerq/dashboard")
-            );
-        });
+        builder.Services.AddOuranosScheduling(postgresOptions.GetConnectionString());
 
         builder.Services.AddMemoryCache().AddSerilog();
 
@@ -157,7 +136,7 @@ public static class CoreExtensions
             .AddSingleton<IHealthCheck, RabbitMqHealthCheck>()
             .AddSingleton<IHealthCheck, OuranosMlHealthCheck>()
             .AddSingleton<IHealthCheck, WebSocketHealthCheck>()
-            .AddSingleton<IHealthCheck, TickerQHealthCheck>();
+            .AddSingleton<IHealthCheck, SchedulerHealthCheck>();
 
         return builder;
     }
@@ -170,14 +149,8 @@ public static class CoreExtensions
         app.UseExceptionHandler();
         app.UseSerilogRequestLogging();
         app.UseOutputCache();
-
-        var tickerQDbContextFactory = app.Services.GetRequiredService<
-            IDbContextFactory<TickerQDbContext>
-        >();
-        await using var tickerQDbContext = await tickerQDbContextFactory.CreateDbContextAsync();
-        await tickerQDbContext.Database.MigrateAsync();
-
-        app.UseTickerQ();
+        app.UseAntiforgery();
+        app.MapOuranosScheduling();
 
         foreach (var module in modules)
         {

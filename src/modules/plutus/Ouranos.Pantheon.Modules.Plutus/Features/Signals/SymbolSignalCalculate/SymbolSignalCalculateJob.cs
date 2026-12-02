@@ -8,20 +8,24 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Database.Functions;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Signals;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.Postgres.Querying;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.Signals.SymbolSignalCalculate;
 
-public class SymbolSignalCalculateJob
+public class SymbolSignalCalculateJob : IScheduledJob
 {
+    public static string Name => "SymbolSignalCalculate";
+
+    /// <summary>Every five minutes.</summary>
+    public static string CronExpression => "0 0/5 * * * ?";
+
     private readonly ILogger<SymbolSignalCalculateJob> _logger;
     private readonly PlutusDbContext _dbContext;
     private readonly IOptions<SignalOptions> _options;
     private readonly IReadOnlyList<ISignalComputer> _computers;
-    private int _executing;
 
     public SymbolSignalCalculateJob(
         ILogger<SymbolSignalCalculateJob> logger,
@@ -40,106 +44,92 @@ public class SymbolSignalCalculateJob
         _computers = [.. computers];
     }
 
-    [TickerFunction("SymbolSignalCalculate", "0 */5 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken ct)
+    public async Task Execute(CancellationToken ct)
     {
         _logger.LogTrace("Starting symbol signal calculation.");
         ct.ThrowIfCancellationRequested();
 
-        if (Interlocked.Exchange(ref _executing, 1) == 1)
+        var shortSnapshots = await _dbContext
+            .MarketTradeSnapshots.AsNoTracking()
+            .Where(s => s.TimeFrame == _options.Value.ShortTimeFrame)
+            .ToDictionaryAsync(s => s.SymbolId, ct);
+
+        var mediumSnapshots = await _dbContext
+            .MarketTradeSnapshots.AsNoTracking()
+            .Where(s => s.TimeFrame == _options.Value.MediumTimeFrame)
+            .ToDictionaryAsync(s => s.SymbolId, ct);
+
+        var longSnapshots = await _dbContext
+            .MarketTradeSnapshots.AsNoTracking()
+            .Where(s => s.TimeFrame == _options.Value.LongTimeFrame)
+            .ToDictionaryAsync(s => s.SymbolId, ct);
+
+        var marketRules = await _dbContext
+            .Markets.AsNoTracking()
+            .ToDictionaryAsync(m => m.Id, MarketRules.For, ct);
+
+        var symbols = await _dbContext.Symbols.AsNoTracking().ToListAsync(ct);
+
+        var since = DateTimeOffset.UtcNow - TimeSpan.FromDays(1);
+        var bucketInterval = TimeSpan.FromDays(1).Divide(_options.Value.BucketCount);
+        var rows = await LoadSymbolBucketsAsync(since, bucketInterval, ct);
+        var bucketsBySymbol = BuildBucketsBySymbol(rows);
+
+        var signals = new List<Signal>();
+
+        foreach (var symbol in symbols)
         {
-            _logger.LogWarning("SymbolSignalCalculate already running; skipping tick.");
-            return;
+            var rules = marketRules.GetValueOrDefault(symbol.MarketId, MarketRules.TaxFree);
+            var limit = symbol.AdditionalFields.Limit ?? 0m;
+
+            shortSnapshots.TryGetValue(symbol.Id, out var shortSnap);
+            mediumSnapshots.TryGetValue(symbol.Id, out var primarySnap);
+            longSnapshots.TryGetValue(symbol.Id, out var longSnap);
+            bucketsBySymbol.TryGetValue(symbol.Id, out var buckets);
+
+            var context = new SignalComputeContext(
+                symbol.Id,
+                symbol.MarketId,
+                rules,
+                limit,
+                shortSnap,
+                primarySnap,
+                longSnap,
+                buckets ?? []
+            );
+
+            foreach (var computer in _computers)
+            {
+                var value = computer.Compute(context);
+                if (value is not null)
+                {
+                    signals.Add(
+                        Signal.Create(symbol.MarketId, symbol.Id, computer.Type, value.Value)
+                    );
+                }
+            }
         }
+
+        _dbContext.Signals.AddRange(signals);
+        await _dbContext.SaveChangesAsync(ct);
 
         try
         {
-            var shortSnapshots = await _dbContext
-                .MarketTradeSnapshots.AsNoTracking()
-                .Where(s => s.TimeFrame == _options.Value.ShortTimeFrame)
-                .ToDictionaryAsync(s => s.SymbolId, ct);
-
-            var mediumSnapshots = await _dbContext
-                .MarketTradeSnapshots.AsNoTracking()
-                .Where(s => s.TimeFrame == _options.Value.MediumTimeFrame)
-                .ToDictionaryAsync(s => s.SymbolId, ct);
-
-            var longSnapshots = await _dbContext
-                .MarketTradeSnapshots.AsNoTracking()
-                .Where(s => s.TimeFrame == _options.Value.LongTimeFrame)
-                .ToDictionaryAsync(s => s.SymbolId, ct);
-
-            var marketRules = await _dbContext
-                .Markets.AsNoTracking()
-                .ToDictionaryAsync(m => m.Id, MarketRules.For, ct);
-
-            var symbols = await _dbContext.Symbols.AsNoTracking().ToListAsync(ct);
-
-            var since = DateTimeOffset.UtcNow - TimeSpan.FromDays(1);
-            var bucketInterval = TimeSpan.FromDays(1).Divide(_options.Value.BucketCount);
-            var rows = await LoadSymbolBucketsAsync(since, bucketInterval, ct);
-            var bucketsBySymbol = BuildBucketsBySymbol(rows);
-
-            var signals = new List<Signal>();
-
-            foreach (var symbol in symbols)
-            {
-                var rules = marketRules.GetValueOrDefault(symbol.MarketId, MarketRules.TaxFree);
-                var limit = symbol.AdditionalFields.Limit ?? 0m;
-
-                shortSnapshots.TryGetValue(symbol.Id, out var shortSnap);
-                mediumSnapshots.TryGetValue(symbol.Id, out var primarySnap);
-                longSnapshots.TryGetValue(symbol.Id, out var longSnap);
-                bucketsBySymbol.TryGetValue(symbol.Id, out var buckets);
-
-                var context = new SignalComputeContext(
-                    symbol.Id,
-                    symbol.MarketId,
-                    rules,
-                    limit,
-                    shortSnap,
-                    primarySnap,
-                    longSnap,
-                    buckets ?? []
-                );
-
-                foreach (var computer in _computers)
-                {
-                    var value = computer.Compute(context);
-                    if (value is not null)
-                    {
-                        signals.Add(
-                            Signal.Create(symbol.MarketId, symbol.Id, computer.Type, value.Value)
-                        );
-                    }
-                }
-            }
-
-            _dbContext.Signals.AddRange(signals);
-            await _dbContext.SaveChangesAsync(ct);
-
-            try
-            {
-                await RefreshLatestSignalsAsync(ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(
-                    ex,
-                    "Failed to refresh latest signals materialized view; reads continue against the previous snapshot."
-                );
-            }
-
-            _logger.LogInformation(
-                "Computed {Count} signals for {SymbolCount} symbols.",
-                signals.Count,
-                symbols.Count
+            await RefreshLatestSignalsAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to refresh latest signals materialized view; reads continue against the previous snapshot."
             );
         }
-        finally
-        {
-            Interlocked.Exchange(ref _executing, 0);
-        }
+
+        _logger.LogInformation(
+            "Computed {Count} signals for {SymbolCount} symbols.",
+            signals.Count,
+            symbols.Count
+        );
     }
 
     /// <summary>

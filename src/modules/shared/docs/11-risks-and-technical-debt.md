@@ -1,7 +1,7 @@
 # 11. Risks and Technical Debt: Shared
 
 Shared-scoped items. Risks that affect the whole host (single-instance assumptions, runtime
-code generation, the unauthenticated TickerQ dashboard) stay in
+code generation, the unauthenticated Quartz dashboard) stay in
 [platform Section 11](../../../../docs/architecture/11-risks-and-technical-debt.md).
 
 | # | Item | Where | Risk / impact | Proposed severity |

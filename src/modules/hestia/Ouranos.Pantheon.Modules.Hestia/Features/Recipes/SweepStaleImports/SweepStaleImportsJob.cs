@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Hestia.Shared;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Database;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes;
-using TickerQ.Utilities.Base;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 
 namespace Ouranos.Pantheon.Modules.Hestia.Features.Recipes.SweepStaleImports;
 
@@ -19,14 +19,18 @@ public sealed class SweepStaleImportsJob(
     ILogger<SweepStaleImportsJob> logger,
     IHestiaMartenStore store,
     IOptions<HestiaOptions> options
-)
+) : IScheduledJob
 {
+    public static string Name => nameof(SweepStaleImportsJob);
+
+    /// <summary>Every five minutes.</summary>
+    public static string CronExpression => "0 0/5 * * * ?";
+
     private readonly ILogger<SweepStaleImportsJob> _logger = Guard.Against.Null(logger);
     private readonly IHestiaMartenStore _store = Guard.Against.Null(store);
     private readonly IOptions<HestiaOptions> _options = Guard.Against.Null(options);
 
-    [TickerFunction(nameof(SweepStaleImportsJob), "0 */5 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken cancellationToken)
+    public async Task Execute(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Starting sweep of stale recipe imports.");
         cancellationToken.ThrowIfCancellationRequested();

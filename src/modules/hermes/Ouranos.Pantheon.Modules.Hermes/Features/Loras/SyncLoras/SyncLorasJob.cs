@@ -5,10 +5,10 @@ using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.AvailableLoras;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
-using TickerQ.Utilities.Base;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Loras.SyncLoras;
 
@@ -21,8 +21,13 @@ public sealed class SyncLorasJob(
     IOuranosMachineLearningClient mlClient,
     IDbContextFactory<HermesDbContext> dbContextFactory,
     IOptions<HermesOptions> options
-)
+) : IScheduledJob
 {
+    public static string Name => nameof(SyncLorasJob);
+
+    /// <summary>Hourly, on the hour.</summary>
+    public static string CronExpression => "0 0 * * * ?";
+
     private readonly ILogger<SyncLorasJob> _logger = Guard.Against.Null(logger);
     private readonly IOuranosMachineLearningClient _mlClient = Guard.Against.Null(mlClient);
 
@@ -34,8 +39,7 @@ public sealed class SyncLorasJob(
         .Against.Null(options)
         .Value.ImageGeneration;
 
-    [TickerFunction(nameof(SyncLorasJob), "0 0 * * * *")]
-    public async Task Execute(TickerFunctionContext _, CancellationToken cancellationToken)
+    public async Task Execute(CancellationToken cancellationToken)
     {
         _logger.LogTrace("Starting LoRA sync from Ouranos ML.");
         cancellationToken.ThrowIfCancellationRequested();
