@@ -3,6 +3,7 @@ import {
   type BacktestResults,
   type StrategyDetail,
 } from "@/lib/api/plutus";
+import { BacktestConcentrationCard } from "./backtest-concentration-card";
 import { BacktestMetricsGrid } from "./backtest-metrics-grid";
 import { BacktestPositionsTable } from "./backtest-positions-table";
 import { BacktestResultHeader } from "./backtest-result-header";
@@ -42,6 +43,10 @@ export function CompletedBacktestView({
       />
 
       <BacktestMetricsGrid results={results} />
+
+      {backtest.concentration != null && (
+        <BacktestConcentrationCard concentration={backtest.concentration} />
+      )}
 
       <BacktestStatisticsGrid results={results} />
 

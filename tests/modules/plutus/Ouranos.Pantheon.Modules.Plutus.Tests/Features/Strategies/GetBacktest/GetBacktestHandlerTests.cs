@@ -5,6 +5,7 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Tests.Utils.AutoFixture.IdConfiguration;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
@@ -70,6 +71,7 @@ public sealed class GetBacktestHandlerTests
         result.ProgressPercent.ShouldBe(0);
         result.ProgressMessage.ShouldBeNull();
         result.Results.ShouldBeNull();
+        result.Concentration.ShouldBeNull();
         result.ErrorMessage.ShouldBeNull();
     }
 
@@ -172,6 +174,9 @@ public sealed class GetBacktestHandlerTests
         result.Results.ShouldNotBeNull();
         result.Results.OptimizedConfiguration.ShouldBe(new FlipConfiguration(MaxOpenOrders: 4));
         result.Positions.Count.ShouldBe(2);
+        result.Concentration.ShouldBe(
+            new BacktestConcentration(2, "Bitcoin", 1000m / 1400m, 0.04m, true)
+        );
 
         var btcPosition = result.Positions.First(p => p.SymbolId == "BTCUSD");
         btcPosition.SymbolName.ShouldBe("Bitcoin");
