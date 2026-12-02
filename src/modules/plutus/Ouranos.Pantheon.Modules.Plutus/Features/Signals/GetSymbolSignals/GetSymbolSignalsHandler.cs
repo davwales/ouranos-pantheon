@@ -70,7 +70,7 @@ public sealed class GetSymbolSignalsHandler
             symbol.Id,
             symbol.Name,
             signalResponses,
-            ComputeSummary(signalResponses)
+            SignalClassifier.Summarize([.. signalResponses.Select(s => (s.Value, s.Intents))])
         );
     }
 
@@ -83,63 +83,8 @@ public sealed class GetSymbolSignalsHandler
             computer.Description,
             computer.Intents,
             value,
-            DeriveDirection(value),
-            DeriveStrength(value)
+            SignalClassifier.Direction(value),
+            SignalClassifier.Strength(value)
         );
-    }
-
-    private static SignalSummary ComputeSummary(IReadOnlyList<SignalResponse> signals)
-    {
-        if (signals.Count == 0)
-        {
-            return new SignalSummary(0m, 0, 0, 0, false, false);
-        }
-
-        var avgScore = signals.Average(s => s.Value);
-        var bullish = signals.Count(s => s.Value > 0);
-        var bearish = signals.Count(s => s.Value < 0);
-        var neutral = signals.Count(s => s.Value == 0);
-
-        var flipSignals = signals.Where(s => s.Intents.Contains(InvestmentIntent.Flip)).ToList();
-        var isFlipFavourable = flipSignals.Count > 0 && flipSignals.All(s => s.Value > 0);
-
-        var merchSignalTypes = new[]
-        {
-            nameof(SignalType.TrendMomentum),
-            nameof(SignalType.MovingAverageCrossover),
-        };
-        var isMerchFavourable = signals
-            .Where(s => merchSignalTypes.Contains(s.Type))
-            .Any(s => s.Value > 0);
-
-        return new SignalSummary(
-            avgScore,
-            bullish,
-            bearish,
-            neutral,
-            isFlipFavourable,
-            isMerchFavourable
-        );
-    }
-
-    private static SignalDirection DeriveDirection(decimal value)
-    {
-        return value switch
-        {
-            > 0 => SignalDirection.Bullish,
-            < 0 => SignalDirection.Bearish,
-            _ => SignalDirection.Neutral,
-        };
-    }
-
-    private static SignalStrength DeriveStrength(decimal value)
-    {
-        var abs = Math.Abs(value);
-        return abs switch
-        {
-            >= 0.67m => SignalStrength.Strong,
-            >= 0.33m => SignalStrength.Medium,
-            _ => SignalStrength.Weak,
-        };
     }
 }

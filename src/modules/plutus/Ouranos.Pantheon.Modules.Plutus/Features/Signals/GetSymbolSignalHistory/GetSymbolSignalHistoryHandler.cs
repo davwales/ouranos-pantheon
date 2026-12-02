@@ -62,7 +62,9 @@ public class GetSymbolSignalHistoryHandler
         );
 
         var signalResponses = BuildSignalResponses(signalGroups);
-        var summary = ComputeSummary(signalResponses);
+        var summary = SignalClassifier.Summarize([
+            .. signalResponses.Select(s => (s.CurrentValue, s.Intents)),
+        ]);
         AddMissingSignalTypes(signalResponses, signalGroups, requestedTypes, typesForIntent);
 
         _logger.LogDebug(
@@ -230,7 +232,6 @@ public class GetSymbolSignalHistoryHandler
                 .ToList();
 
             var currentValue = history[^1].Value;
-            var (direction, strength) = ComputeDirectionAndStrength(currentValue);
 
             responses.Add(
                 new SignalHistoryResponse(
@@ -239,45 +240,14 @@ public class GetSymbolSignalHistoryHandler
                     computer?.Description ?? string.Empty,
                     computer?.Intents ?? [],
                     currentValue,
-                    direction,
-                    strength,
+                    SignalClassifier.Direction(currentValue),
+                    SignalClassifier.Strength(currentValue),
                     history
                 )
             );
         }
 
         return responses;
-    }
-
-    private static SignalSummary ComputeSummary(List<SignalHistoryResponse> signalResponses)
-    {
-        if (signalResponses.Count == 0)
-        {
-            return new SignalSummary(0m, 0, 0, 0, false, false);
-        }
-
-        var aggregatedScore = Math.Round(signalResponses.Average(s => s.CurrentValue), 2);
-        var bullishCount = signalResponses.Count(s => s.Direction == SignalDirection.Bullish);
-        var bearishCount = signalResponses.Count(s => s.Direction == SignalDirection.Bearish);
-        var neutralCount = signalResponses.Count(s => s.Direction == SignalDirection.Neutral);
-
-        var flipSignals = signalResponses
-            .Where(s => s.Intents.Contains(InvestmentIntent.Flip))
-            .ToList();
-        var isFlipFavourable = flipSignals.Count > 0 && flipSignals.All(s => s.CurrentValue > 0);
-
-        var isMerchFavourable = signalResponses.Any(s =>
-            s.Intents.Contains(InvestmentIntent.Merch) && s.CurrentValue > 0
-        );
-
-        return new SignalSummary(
-            aggregatedScore,
-            bullishCount,
-            bearishCount,
-            neutralCount,
-            isFlipFavourable,
-            isMerchFavourable
-        );
     }
 
     private void AddMissingSignalTypes(
@@ -317,22 +287,6 @@ public class GetSymbolSignalHistoryHandler
                 )
             );
         }
-    }
-
-    private static (SignalDirection Direction, SignalStrength Strength) ComputeDirectionAndStrength(
-        decimal value
-    )
-    {
-        return value switch
-        {
-            > 0.67m => (SignalDirection.Bullish, SignalStrength.Strong),
-            > 0.33m => (SignalDirection.Bullish, SignalStrength.Medium),
-            > 0 => (SignalDirection.Bullish, SignalStrength.Weak),
-            0 => (SignalDirection.Neutral, SignalStrength.Weak),
-            < -0.67m => (SignalDirection.Bearish, SignalStrength.Strong),
-            < -0.33m => (SignalDirection.Bearish, SignalStrength.Medium),
-            _ => (SignalDirection.Bearish, SignalStrength.Weak),
-        };
     }
 
     protected internal sealed record RawSignalPoint(
