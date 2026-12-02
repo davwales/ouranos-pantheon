@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetMarketForecast;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetMarketForecast.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Forecasts;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
@@ -32,7 +33,8 @@ public sealed class GetMarketForecastHandlerTests
         _handler = new GetMarketForecastHandler(
             _logger,
             _dbContext,
-            Options.Create(new QueryOptions())
+            Options.Create(new QueryOptions()),
+            Options.Create(new PlutusOptions())
         );
     }
 
@@ -180,6 +182,7 @@ public sealed class GetMarketForecastHandlerTests
             symbolId,
             "Gold",
             null,
+            DateTimeOffset.UnixEpoch,
             latest,
             prediction,
             prediction,
@@ -261,6 +264,43 @@ public sealed class GetMarketForecastHandlerTests
         // Assert
         result.TotalCount.ShouldBe(1);
         result.Items.Single().Id.ShouldBe(latestForecast.Id);
+    }
+
+    [Fact]
+    public async Task Handle_WhenLatestForecastIsPastItsHorizon_ShouldNotReturnIt()
+    {
+        // Arrange
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            new Taxes(null)
+        );
+        await _dbContext.SeedData(market);
+
+        var generatedAt = DateTimeOffset.UtcNow.AddDays(-3);
+        var current = await SeedForecast(market.Id, "Gold", 105m, generatedAt: generatedAt);
+        await SeedForecast(
+            market.Id,
+            "Silver",
+            110m,
+            generatedAt: DateTimeOffset.UtcNow.AddDays(-8)
+        );
+
+        var query = new GetMarketForecastInput(
+            market.Id,
+            SortField: "GeneratedAt",
+            SortDirection: "desc",
+            Take: 10
+        );
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.TotalCount.ShouldBe(1);
+        var item = result.Items.Single();
+        item.Id.ShouldBe(current.Id);
+        item.GeneratedAt.ShouldBe(generatedAt);
     }
 
     [Fact]
@@ -416,7 +456,8 @@ public sealed class GetMarketForecastHandlerTests
         Id<Market> marketId,
         string symbolName,
         decimal dayOneAveragePrice,
-        decimal latestAveragePrice = 100m
+        decimal latestAveragePrice = 100m,
+        DateTimeOffset? generatedAt = null
     )
     {
         var symbol = Symbol.Create(
@@ -445,6 +486,11 @@ public sealed class GetMarketForecastHandlerTests
             new ForecastPoint(latestAveragePrice, 90m, 110m, 500m),
             predictions
         );
+
+        if (generatedAt is { } createdAt)
+        {
+            forecast.WithCreatedAt(createdAt);
+        }
 
         await _dbContext.SeedData(symbol);
         await _dbContext.SeedData(forecast);

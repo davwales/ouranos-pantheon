@@ -141,6 +141,8 @@ export type GetMarketForecastRow = {
   symbolId: string;
   symbolName: string;
   symbolSubcode?: string | null;
+  /** When the forecast was generated; `dayOne` is that UTC day. */
+  generatedAt: string;
   latest: ForecastPoint;
   dayOne: ForecastPrediction;
   dayTwo: ForecastPrediction;

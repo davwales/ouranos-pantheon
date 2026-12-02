@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetAllForecasts.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database.Querying;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Forecasts;
@@ -28,20 +29,24 @@ public sealed class GetAllForecastsHandler
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllForecastsHandler> _logger;
     private readonly IOptions<QueryOptions> _queryOptions;
+    private readonly IOptions<PlutusOptions> _options;
 
     public GetAllForecastsHandler(
         ILogger<GetAllForecastsHandler> logger,
         PlutusDbContext dbContext,
-        IOptions<QueryOptions> queryOptions
+        IOptions<QueryOptions> queryOptions,
+        IOptions<PlutusOptions> options
     )
     {
         Guard.Against.Null(logger);
         Guard.Against.Null(dbContext);
         Guard.Against.Null(queryOptions);
+        Guard.Against.Null(options);
 
         _logger = logger;
         _dbContext = dbContext;
         _queryOptions = queryOptions;
+        _options = options;
     }
 
     public async Task<PagedResponse<GetAllForecastsResponse>> Handle(
@@ -64,7 +69,7 @@ public sealed class GetAllForecastsHandler
         var q = _dbContext
             .Forecasts.AsQueryable()
             .AsNoTracking()
-            .WhereLatestPerSymbol()
+            .WhereCurrentPerSymbol(_options.Value.Forecasting, DateTimeOffset.UtcNow)
             .FilterBy(input.Filter, FilterBuilder);
 
         var totalCount = await q.CountAsync(cancellationToken);
@@ -76,6 +81,7 @@ public sealed class GetAllForecastsHandler
                 f.MarketId,
                 f.SymbolId,
                 f.Symbol.Name,
+                f.CreatedAt,
                 f.Latest
             ))
             .ToListAsync(cancellationToken);

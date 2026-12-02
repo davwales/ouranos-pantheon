@@ -27,12 +27,18 @@ internal static class AssistantToolData
     public static ForecastOutlookData ForecastOutlook(GetMarketForecastResponse forecast)
     {
         return new ForecastOutlookData(
+            DayOneDate(forecast),
             forecast.Latest.AveragePrice,
             forecast.DayOne.AveragePrice,
             forecast.DayOne.Gain,
             forecast.DaySeven.AveragePrice,
             forecast.DaySeven.Gain
         );
+    }
+
+    public static DateOnly DayOneDate(GetMarketForecastResponse forecast)
+    {
+        return DateOnly.FromDateTime(forecast.GeneratedAt.UtcDateTime);
     }
 
     public static decimal Percent(decimal ratio)

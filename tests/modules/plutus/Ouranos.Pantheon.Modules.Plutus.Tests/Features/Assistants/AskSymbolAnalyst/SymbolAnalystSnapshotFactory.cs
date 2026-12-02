@@ -203,6 +203,7 @@ internal static class SymbolAnalystSnapshotFactory
             SymbolId,
             "Armadyl godsword",
             null,
+            new DateTimeOffset(2026, 3, 14, 0, 0, 0, TimeSpan.Zero),
             new ForecastPoint(10100000, 9800000, 10400000, 40),
             day,
             day,

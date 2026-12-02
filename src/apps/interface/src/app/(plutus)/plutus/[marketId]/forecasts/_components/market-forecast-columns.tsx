@@ -3,6 +3,11 @@ import { PrettyNumber } from "@/components/shared/pretty-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
 import { type GetMarketForecastRow } from "@/lib/api/plutus";
 import { OriginLink } from "@/components/shared/breadcrumbs";
+import {
+  forecastAgeDays,
+  formatForecastAge,
+} from "@/app/(plutus)/plutus/components/forecast-utils";
+import { cn } from "@/lib/utils";
 
 export function makeMarketForecastColumns(
   marketId: string,
@@ -36,8 +41,27 @@ export function makeMarketForecastColumns(
       },
     },
     {
+      id: "generatedAt",
+      header: "Generated",
+      accessorFn: (x) => x.generatedAt,
+      cell: ({ getValue }) => {
+        const generatedAt = getValue<string>();
+        return (
+          <span
+            title={new Date(generatedAt).toLocaleString()}
+            className={cn(
+              forecastAgeDays(generatedAt) > 0 &&
+                "text-amber-600 dark:text-amber-400",
+            )}
+          >
+            {formatForecastAge(generatedAt)}
+          </span>
+        );
+      },
+    },
+    {
       id: "latest.averagePrice",
-      header: "Yesterday's Price",
+      header: "Baseline Price",
       accessorFn: (x) => x.latest.averagePrice,
       cell: ({ getValue }) => (
         <ClipboardCopy value={getValue<number>()}>
@@ -51,7 +75,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayOne.averagePrice",
-      header: "Today's Price",
+      header: "Day 1 Price",
       accessorFn: (x) => x.dayOne.averagePrice,
       cell: ({ getValue }) => (
         <ClipboardCopy value={getValue<number>()}>
@@ -65,7 +89,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayOne.margin",
-      header: "Today's Margin",
+      header: "Day 1 Margin",
       accessorFn: (x) => x.dayOne.margin,
       cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
       filterConfig: {
@@ -75,7 +99,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayOne.gain",
-      header: "Today's Gain",
+      header: "Day 1 Gain",
       accessorFn: (x) => x.dayOne.gain,
       cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
       filterConfig: {
@@ -85,7 +109,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayTwo.averagePrice",
-      header: "Tomorrow's Price",
+      header: "Day 2 Price",
       accessorFn: (x) => x.dayTwo.averagePrice,
       cell: ({ getValue }) => (
         <ClipboardCopy value={getValue<number>()}>
@@ -99,7 +123,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayTwo.margin",
-      header: "Tomorrow's Margin",
+      header: "Day 2 Margin",
       accessorFn: (x) => x.dayTwo.margin,
       cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
       filterConfig: {
@@ -109,7 +133,7 @@ export function makeMarketForecastColumns(
     },
     {
       id: "dayTwo.gain",
-      header: "Tomorrow's Gain",
+      header: "Day 2 Gain",
       accessorFn: (x) => x.dayTwo.gain,
       cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
       filterConfig: {

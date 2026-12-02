@@ -28,7 +28,7 @@ public sealed class AssistantToolDataTests
     }
 
     [Fact]
-    public void ForecastOutlook_ShouldTakeTheLatestPriceAndDaysOneAndSeven()
+    public void ForecastOutlook_ShouldTakeTheGenerationDayLatestPriceAndDaysOneAndSeven()
     {
         // Arrange
         var forecast = Factory.Forecast();
@@ -39,6 +39,7 @@ public sealed class AssistantToolDataTests
         // Assert
         outlook.ShouldBe(
             new ForecastOutlookData(
+                new DateOnly(2026, 3, 14),
                 forecast.Latest.AveragePrice,
                 forecast.DayOne.AveragePrice,
                 forecast.DayOne.Gain,

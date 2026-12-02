@@ -10,5 +10,6 @@ public sealed record GetAllForecastsResponse(
     Id<Market> MarketId,
     Id<Symbol> SymbolId,
     string SymbolName,
+    DateTimeOffset GeneratedAt,
     ForecastPoint Latest
 );

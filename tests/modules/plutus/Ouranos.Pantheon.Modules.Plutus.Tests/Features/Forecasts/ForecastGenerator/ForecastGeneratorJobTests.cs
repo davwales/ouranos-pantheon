@@ -308,6 +308,39 @@ public sealed class ForecastGeneratorJobTests
             );
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(4, 1)]
+    public async Task Execute_WhenThePreviousRunIsOlderThanYesterday_ShouldWarnAboutMissedRuns(
+        int daysSinceLastRun,
+        int expectedWarnings
+    )
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(CreateSymbol(market.Id));
+        await _dbContext.SeedData(
+            ForecastRun.Create(
+                new Id<ForecastRun>(Guid.NewGuid().ToString()),
+                "plutus-forecasting-v1",
+                DateTimeOffset.UtcNow.AddDays(-daysSinceLastRun)
+            )
+        );
+
+        // Act
+        await _job.Execute(_tickerFunctionContext, CancellationToken.None);
+
+        // Assert
+        _logger
+            .ReceivedCalls()
+            .Count(call =>
+                call.GetMethodInfo().Name == nameof(ILogger.Log)
+                && (LogLevel?)call.GetArguments()[0] == LogLevel.Warning
+            )
+            .ShouldBe(expectedWarnings);
+    }
+
     private static Market CreateMarket(bool isForecastingEnabled)
     {
         return Market.Create(

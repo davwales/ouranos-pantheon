@@ -82,7 +82,14 @@ public sealed class GetSymbolToolTests
         data.StrongestSignals.Single().Name.ShouldBe("RSI");
 
         data.Forecast.ShouldBe(
-            new ForecastOutlookData(10100000, 10200000, 2320000, 10600000, 2320000)
+            new ForecastOutlookData(
+                new DateOnly(2026, 3, 14),
+                10100000,
+                10200000,
+                2320000,
+                10600000,
+                2320000
+            )
         );
     }
 

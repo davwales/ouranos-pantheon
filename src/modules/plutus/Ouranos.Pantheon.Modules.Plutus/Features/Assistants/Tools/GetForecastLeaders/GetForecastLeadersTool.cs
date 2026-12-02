@@ -29,7 +29,7 @@ public sealed class GetForecastLeadersTool(
     public override string Name => "get_forecast_leaders";
 
     public override string Description =>
-        "Symbols with the highest forecast gain after tax for tomorrow, with their ids "
+        "Symbols with the highest forecast gain after tax on day 1 (dayOneDate), with their ids "
         + "and their current, day 1 and day 7 forecast prices; gain is margin * volume.";
 
     protected override async ValueTask<AssistantData<ForecastLeadersData>> QueryAsync(

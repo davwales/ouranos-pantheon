@@ -63,6 +63,7 @@ public sealed class GetForecastToolTests
 
         // Assert
         var data = result.ShouldContainData<ForecastData>();
+        data.DayOneDate.ShouldBe(new DateOnly(2026, 3, 14));
         data.Baseline.ShouldBeEquivalentTo(new ForecastPriceData(10100000, 9800000, 10400000, 40));
         data.Days.Select(day => day.Day).ShouldBe([1, 2, 3, 4, 5, 6, 7]);
 

@@ -62,6 +62,13 @@ markets with forecasting enabled and persists a `ForecastRun` with its `Forecast
 `ForecastRecord` rows. No job evaluates forecasts: efficacy is computed on request by
 joining forecast records to realized daily prices.
 
+Day one of a forecast is the UTC day it was generated. Every read (the forecast endpoints and,
+through them, the assistant tools) goes through `ForecastQueries.WhereCurrentPerSymbol`: the
+latest forecast per symbol, dropped once `Forecasting:NumPredictions` days have passed since it
+was generated, and returned with its generation time so clients can show its age. TickerQ does
+not rerun occurrences missed while the host was down, so the job logs a warning when the previous
+run is older than yesterday's.
+
 ## 6.3 Symbol Analyst
 
 The Symbol Analyst (context `{ marketId, symbolId, timeFrame }`) follows the platform's

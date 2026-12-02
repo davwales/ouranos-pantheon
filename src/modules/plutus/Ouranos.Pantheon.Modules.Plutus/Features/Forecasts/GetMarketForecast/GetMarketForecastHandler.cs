@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetMarketForecast.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database.Querying;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Forecasts;
@@ -39,20 +40,24 @@ public sealed class GetMarketForecastHandler
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetMarketForecastHandler> _logger;
     private readonly IOptions<QueryOptions> _queryOptions;
+    private readonly IOptions<PlutusOptions> _options;
 
     public GetMarketForecastHandler(
         ILogger<GetMarketForecastHandler> logger,
         PlutusDbContext dbContext,
-        IOptions<QueryOptions> queryOptions
+        IOptions<QueryOptions> queryOptions,
+        IOptions<PlutusOptions> options
     )
     {
         Guard.Against.Null(logger);
         Guard.Against.Null(dbContext);
         Guard.Against.Null(queryOptions);
+        Guard.Against.Null(options);
 
         _logger = logger;
         _dbContext = dbContext;
         _queryOptions = queryOptions;
+        _options = options;
     }
 
     public async Task<PagedResponse<GetMarketForecastResponse>> Handle(
@@ -88,7 +93,7 @@ public sealed class GetMarketForecastHandler
         var forecasts = _dbContext
             .Forecasts.AsNoTracking()
             .Where(f => f.MarketId == input.MarketId && f.Predictions.Count >= 7)
-            .WhereLatestPerSymbol()
+            .WhereCurrentPerSymbol(_options.Value.Forecasting, DateTimeOffset.UtcNow)
             .FilterBy(input.Filter, FilterBuilder);
 
         var totalCount = await forecasts.CountAsync(cancellationToken);
@@ -101,6 +106,7 @@ public sealed class GetMarketForecastHandler
                 f.SymbolId,
                 SymbolName = f.Symbol.Name,
                 SymbolSubcode = f.Symbol.Subcode,
+                GeneratedAt = f.CreatedAt,
                 f.Latest,
                 DayOneMargin = f.Predictions.First().AveragePrice
                     - (
@@ -170,6 +176,7 @@ public sealed class GetMarketForecastHandler
             .SortBy(input.SortField, input.SortDirection, builder =>
                 builder
                     .On(nameof(GetMarketForecastResponse.SymbolName), x => x.SymbolName)
+                    .On(nameof(GetMarketForecastResponse.GeneratedAt), x => x.GeneratedAt)
                     .On(DayOneMarginField, x => x.DayOneMargin)
                     .On(DayOneGainField, x => x.DayOneGain)
                     .On(DayTwoGainField, x => x.DayTwoGain)
@@ -184,6 +191,7 @@ public sealed class GetMarketForecastHandler
                 f.SymbolId,
                 f.SymbolName,
                 f.SymbolSubcode,
+                f.GeneratedAt,
                 f.Latest,
                 f.Predictions.ElementAt(0),
                 f.Predictions.ElementAt(1),
