@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { makeMarketForecastColumns } from "./_components/market-forecast-columns";
 
-export default function RecentMarketTrades() {
+export default function MarketForecasts() {
   const { marketId } = useParams<{ marketId: string }>();
   const [tableState, setTableState] = usePlutusStore(
     useShallow((state: PlutusState) => [
@@ -93,6 +93,13 @@ export default function RecentMarketTrades() {
           )}
         </div>
       </div>
+
+      {data?.totalCount === 0 && !filter && (
+        <Typography variant="muted" className="mt-2" role="status">
+          No current forecasts. Forecasts are generated daily and hidden once
+          every day they predict has passed.
+        </Typography>
+      )}
 
       <ResponsiveDataTable
         columns={columns}

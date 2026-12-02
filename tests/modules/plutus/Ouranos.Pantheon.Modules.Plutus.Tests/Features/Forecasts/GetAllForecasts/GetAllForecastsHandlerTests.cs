@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetAllForecasts;
 using Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetAllForecasts.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Forecasts;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
@@ -31,7 +32,8 @@ public sealed class GetAllForecastsHandlerTests
         _handler = new GetAllForecastsHandler(
             _logger,
             _dbContext,
-            Options.Create(new QueryOptions())
+            Options.Create(new QueryOptions()),
+            Options.Create(new PlutusOptions())
         );
     }
 
@@ -155,6 +157,33 @@ public sealed class GetAllForecastsHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenLatestForecastIsPastItsHorizon_ShouldNotReturnIt()
+    {
+        // Arrange
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            new Taxes(null)
+        );
+
+        var generatedAt = DateTimeOffset.UtcNow.AddDays(-3);
+        var current = await SeedForecast(market.Id, generatedAt);
+        await SeedForecast(market.Id, DateTimeOffset.UtcNow.AddDays(-8));
+        await _dbContext.SeedData(market);
+
+        var query = new GetAllForecastsInput(Take: 10);
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.TotalCount.ShouldBe(1);
+        var item = result.Items.Single();
+        item.Id.ShouldBe(current.Id);
+        item.GeneratedAt.ShouldBe(generatedAt);
+    }
+
+    [Fact]
     public async Task Handle_WhenCancelled_ShouldThrowOperationCanceledException()
     {
         // Arrange
@@ -166,5 +195,32 @@ public sealed class GetAllForecastsHandlerTests
 
         // Assert
         await get.ShouldThrowAsync<OperationCanceledException>();
+    }
+
+    private async Task<Forecast> SeedForecast(Id<Market> marketId, DateTimeOffset generatedAt)
+    {
+        var symbol = Symbol.Create(
+            new Id<Symbol>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            null,
+            _fixture.Create<string>(),
+            marketId,
+            new AdditionalFields()
+        );
+
+        var forecast = Forecast
+            .Create(
+                new Id<Forecast>(Guid.NewGuid().ToString()),
+                marketId,
+                symbol.Id,
+                new ForecastPoint(100m, 90m, 110m, 500m),
+                [new ForecastPoint(105m, 95m, 115m, 520m)]
+            )
+            .WithCreatedAt(generatedAt);
+
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData(forecast);
+
+        return forecast;
     }
 }

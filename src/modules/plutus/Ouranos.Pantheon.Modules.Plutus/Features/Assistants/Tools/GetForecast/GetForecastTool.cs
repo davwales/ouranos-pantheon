@@ -25,7 +25,7 @@ public sealed class GetForecastTool(ILogger<GetForecastTool> logger, IMessageBus
 
     public override string Description =>
         "Call this before discussing where the price is heading. Returns the 7-day forecast for "
-        + "this symbol day by day from its baseline day, with the most-evaluated model's recent "
+        + "this symbol day by day, day 1 being dayOneDate, with the most-evaluated model's recent "
         + "error per horizon; weigh the forecast by that error.";
 
     protected override async ValueTask<AssistantData<ForecastData>> QueryAsync(
@@ -80,6 +80,7 @@ public sealed class GetForecastTool(ILogger<GetForecastTool> logger, IMessageBus
         var baseline = loaded.Latest;
 
         return new ForecastData(
+            AssistantToolData.DayOneDate(loaded),
             new ForecastPriceData(
                 baseline.AveragePrice,
                 baseline.MinPrice,

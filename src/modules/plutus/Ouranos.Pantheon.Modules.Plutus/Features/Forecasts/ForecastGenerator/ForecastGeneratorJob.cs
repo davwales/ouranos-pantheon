@@ -60,6 +60,8 @@ public sealed class ForecastGeneratorJob
         var generatedAt = DateTimeOffset.UtcNow;
         var targetBase = new DateTimeOffset(generatedAt.UtcDateTime.Date, TimeSpan.Zero);
 
+        await WarnIfRunsWereMissedAsync(targetBase, ct);
+
         var run = ForecastRun.Create(
             DatabaseExtensions.CreateId<ForecastRun>(),
             _options.Value.Forecasting.ModelName,
@@ -157,6 +159,32 @@ public sealed class ForecastGeneratorJob
         }
 
         _logger.LogInformation("Generated {Count} forecasts.", totalForecasts);
+    }
+
+    private async Task WarnIfRunsWereMissedAsync(DateTimeOffset targetBase, CancellationToken ct)
+    {
+        var lastGeneratedAt = await _dbContext
+            .ForecastRuns.AsNoTracking()
+            .OrderByDescending(r => r.GeneratedAt)
+            .Select(r => (DateTimeOffset?)r.GeneratedAt)
+            .FirstOrDefaultAsync(ct);
+
+        if (lastGeneratedAt is not { } last)
+        {
+            return;
+        }
+
+        // The job runs once per UTC day, so the previous run should be yesterday's.
+        var missedRuns = (int)(targetBase - last.UtcDateTime.Date).TotalDays - 1;
+
+        if (missedRuns > 0)
+        {
+            _logger.LogWarning(
+                "No forecasts were generated since '{lastGeneratedAt}': {missedRuns} daily runs were missed.",
+                last,
+                missedRuns
+            );
+        }
     }
 
     private async Task<List<Symbol>> LoadForecastableSymbolsAsync(CancellationToken ct)

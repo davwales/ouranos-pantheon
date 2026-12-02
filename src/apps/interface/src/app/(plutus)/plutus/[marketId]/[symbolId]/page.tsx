@@ -5,6 +5,7 @@ import CandlestickChart from "@/app/(plutus)/plutus/components/candlestick-chart
 import PriceChart from "@/app/(plutus)/plutus/components/price-chart";
 import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
 import { ForecastEfficacyView } from "./_components/forecast-efficacy-view";
+import { predictionForToday } from "@/app/(plutus)/plutus/components/forecast-utils";
 import PercentChange from "./_components/percent-change";
 import { SymbolSignalsView } from "./_components/symbol-signals-view";
 import { SymbolAnalystButton } from "./_components/symbol-analyst-button";
@@ -162,7 +163,9 @@ export default function SymbolDetail() {
         />
         <PriceChange
           label="Predicted"
-          current={data?.forecast?.dayOne?.averagePrice}
+          current={
+            data?.forecast && predictionForToday(data.forecast)?.averagePrice
+          }
           forecast={data?.forecast}
         />
       </div>
