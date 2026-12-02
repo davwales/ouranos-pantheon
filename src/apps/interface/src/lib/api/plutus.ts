@@ -43,6 +43,7 @@ export type {
   ActiveBacktest,
   BacktestPosition,
   BacktestResults,
+  BacktestConcentration,
   BacktestDetail,
   RunBacktestResponse,
   CancelBacktestResponse,

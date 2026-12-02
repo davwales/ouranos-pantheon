@@ -1,5 +1,6 @@
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.OptimizeStrategy.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.Strategies.OptimizeStrategy;
 
@@ -7,13 +8,11 @@ internal static class OptimizationFitness
 {
     private const double UnderTradingPenaltyPerMissingTrade = 0.01;
 
-    private const decimal MaxSymbolProfitShare = 0.25m;
-
     private const double DaysPerMonth = 30.0;
 
     /// <summary>
     ///     Return after discounting any single symbol's profit beyond
-    ///     <see cref="MaxSymbolProfitShare" /> of gross profit, minus a drawdown penalty and a
+    ///     <see cref="BacktestConcentration.MaxSymbolProfitShare" /> of gross profit, minus a drawdown penalty and a
     ///     penalty for trading fewer than <paramref name="minTrades" /> round trips. A strategy
     ///     that depends on one lucky item scores as if that item had earned only its fair share.
     /// </summary>
@@ -54,13 +53,16 @@ internal static class OptimizationFitness
             return 0m;
         }
 
-        var bySymbol = positions
-            .GroupBy(p => p.SymbolId)
-            .Select(g => g.Sum(p => p.ProfitLoss))
+        var bySymbol = BacktestConcentration
+            .ProfitBySymbol(positions)
+            .Select(s => s.ProfitLoss)
             .ToList();
 
         var grossProfit = bySymbol.Where(p => p > 0).Sum();
-        var excess = Math.Max(0m, bySymbol.Max() - (grossProfit * MaxSymbolProfitShare));
+        var excess = Math.Max(
+            0m,
+            bySymbol.Max() - (grossProfit * BacktestConcentration.MaxSymbolProfitShare)
+        );
         return (bySymbol.Sum() - excess) / budget;
     }
 

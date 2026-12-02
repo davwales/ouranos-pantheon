@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.GetBacktest.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.Strategies.GetBacktest;
@@ -49,6 +50,7 @@ public sealed class GetBacktestHandler : IPantheonHandler<GetBacktestInput, GetB
             backtest.ProgressPercent,
             backtest.ProgressMessage,
             backtest.Results,
+            BacktestConcentration.From(backtest.Positions, backtest.Budget),
             backtest.Positions,
             backtest.ErrorMessage,
             backtest.CreatedAt,

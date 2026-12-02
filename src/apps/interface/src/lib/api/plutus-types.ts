@@ -426,6 +426,14 @@ export type BacktestResults = {
   optimizedConfiguration?: StrategyConfiguration | null;
 };
 
+export type BacktestConcentration = {
+  symbolsTraded: number;
+  topSymbolName: string | null;
+  topSymbolProfitShare: number | null;
+  returnPercentExcludingTopSymbol: number;
+  isConcentrated: boolean;
+};
+
 export type BacktestDetail = {
   id: string;
   strategyId: string;
@@ -438,6 +446,7 @@ export type BacktestDetail = {
   progressPercent: number;
   progressMessage: string | null;
   results?: BacktestResults | null;
+  concentration?: BacktestConcentration | null;
   positions: BacktestPosition[];
   errorMessage?: string | null;
   createdAt: string;

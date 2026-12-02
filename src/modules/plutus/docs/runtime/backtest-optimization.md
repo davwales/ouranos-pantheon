@@ -82,6 +82,17 @@ a sell only when the buy-side price is at or above the ask, each capped by the p
 rate and the symbol's buy limit over a rolling four-hour window. Unsold holdings are dumped
 after the maximum hold and marked at the sell-side price at the end.
 
+## Concentration
+
+A headline return can come from one lucky symbol. `GetBacktest` therefore returns a
+`concentration` block derived from the run's positions (`BacktestConcentration`): the number
+of symbols traded, the most profitable symbol and its share of gross profit (the profit of
+all profitable symbols), and the return on the budget without that symbol's profit. A run is
+flagged as concentrated when the share exceeds 25%, the same share beyond which the
+optimizer discounts a symbol's profit. Nothing is stored, so backtests completed before the
+block existed have it too. For an optimization it describes the in-sample run, whose
+positions are the ones kept.
+
 ## Optimization
 
 Optimization is one flow for every mode. The engine describes its tunable numbers as a
