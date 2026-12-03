@@ -20,7 +20,8 @@ public static class GetMarketForecastEndpoint
                         nameof(GetMarketForecastInput.SortDirection),
                         nameof(GetMarketForecastInput.Skip),
                         nameof(GetMarketForecastInput.Take),
-                        nameof(GetMarketForecastInput.Filter)
+                        nameof(GetMarketForecastInput.Filter),
+                        nameof(GetMarketForecastInput.MovingOnly)
                     )
             )
             .WithTags("Plutus.Forecasts");

@@ -32,7 +32,8 @@ internal static class AssistantToolData
             forecast.DayOne.AveragePrice,
             forecast.DayOne.Gain,
             forecast.DaySeven.AveragePrice,
-            forecast.DaySeven.Gain
+            forecast.DaySeven.Gain,
+            Percent(forecast.PathReturn)
         );
     }
 

@@ -17,7 +17,8 @@ public sealed class ForecastModelClientTests
         2,
         [
             [new ForecastModelPoint(100m, 90m, 110m, 5m)],
-        ]
+        ],
+        "plutus-forecasting-v2"
     );
 
     private ForecastModelClient CreateClient(RecordingHandler handler)
@@ -60,6 +61,7 @@ public sealed class ForecastModelClientTests
         var body = handler.RequestBody.ShouldNotBeNull();
         body["num_predictions"]!.GetValue<int>().ShouldBe(2);
         body["points"]![0]![0]!["average_price"]!.GetValue<decimal>().ShouldBe(100m);
+        body["model"]!.GetValue<string>().ShouldBe("plutus-forecasting-v2");
         result.ShouldHaveSingleItem().ShouldBe([new ForecastModelPoint(101m, 91m, 111m, 6m)]);
     }
 

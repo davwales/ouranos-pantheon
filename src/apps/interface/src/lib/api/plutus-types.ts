@@ -151,6 +151,10 @@ export type GetMarketForecastRow = {
   dayFive: ForecastPrediction;
   daySix: ForecastPrediction;
   daySeven: ForecastPrediction;
+  /** After-tax profit per unit from buying at day one's price and selling at day seven's. */
+  pathMargin: number;
+  /** `pathMargin` as a fraction of day one's price; the default ranking. */
+  pathReturn: number;
 };
 
 export type Recipe = {

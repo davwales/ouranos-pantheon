@@ -88,6 +88,28 @@ export function makeMarketForecastColumns(
       },
     },
     {
+      id: "daySeven.averagePrice",
+      header: "Day 7 Price",
+      accessorFn: (x) => x.daySeven.averagePrice,
+      cell: ({ getValue }) => (
+        <ClipboardCopy value={getValue<number>()}>
+          <PrettyNumber number={getValue<number>()} />
+        </ClipboardCopy>
+      ),
+    },
+    {
+      id: "pathMargin",
+      header: "Day 1–7 Margin",
+      accessorFn: (x) => x.pathMargin,
+      cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
+    },
+    {
+      id: "pathReturn",
+      header: "Day 1–7 Return",
+      accessorFn: (x) => x.pathReturn,
+      cell: ({ getValue }) => <>{(getValue<number>() * 100).toFixed(1)}%</>,
+    },
+    {
       id: "dayOne.margin",
       header: "Day 1 Margin",
       accessorFn: (x) => x.dayOne.margin,

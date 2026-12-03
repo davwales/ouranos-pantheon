@@ -19,6 +19,12 @@ namespace Ouranos.Pantheon.Modules.Plutus.Features.Forecasts.GetMarketForecast.S
 /// <param name="DayFive">The prediction for day five.</param>
 /// <param name="DaySix">The prediction for day six.</param>
 /// <param name="DaySeven">The prediction for day seven.</param>
+/// <param name="PathMargin">
+///     The after-tax profit per unit from buying at day one's predicted price and selling at day
+///     seven's. Unlike the daily margins, it does not start from the latest price, which is gone by
+///     the time the forecast can be acted on.
+/// </param>
+/// <param name="PathReturn">The path margin as a fraction of day one's price; the default ranking.</param>
 public sealed record GetMarketForecastResponse(
     Id<Forecast> Id,
     Id<Market> MarketId,
@@ -33,5 +39,7 @@ public sealed record GetMarketForecastResponse(
     GetMarketForecastPredictionResponse DayFour,
     GetMarketForecastPredictionResponse DayFive,
     GetMarketForecastPredictionResponse DaySix,
-    GetMarketForecastPredictionResponse DaySeven
+    GetMarketForecastPredictionResponse DaySeven,
+    decimal PathMargin,
+    decimal PathReturn
 );

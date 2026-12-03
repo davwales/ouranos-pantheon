@@ -41,6 +41,8 @@ const forecast: GetMarketForecastRow = {
   dayFive: prediction(5),
   daySix: prediction(6),
   daySeven: prediction(7),
+  pathMargin: 6,
+  pathReturn: 0.06,
 };
 
 describe("forecastAgeDays", () => {

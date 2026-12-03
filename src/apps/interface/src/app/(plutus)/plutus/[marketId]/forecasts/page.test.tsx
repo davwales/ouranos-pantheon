@@ -44,6 +44,26 @@ describe("MarketForecasts", () => {
     expect(await screen.findByText(NO_CURRENT_FORECASTS)).toBeInTheDocument();
   });
 
+  it("WhenLoaded_ShouldRankMovingForecastsByPathReturn", async () => {
+    // Arrange
+    mockForecasts([]);
+
+    // Act
+    render(<MarketForecasts />);
+
+    // Assert
+    await waitFor(() =>
+      expect(plutusApi.getMarketForecasts).toHaveBeenCalledWith(
+        "market-1",
+        expect.objectContaining({
+          sortField: "pathReturn",
+          sortDirection: "desc",
+          movingOnly: true,
+        }),
+      ),
+    );
+  });
+
   it("WhenForecastsAreCurrent_ShouldNotShowTheEmptyExplanation", async () => {
     // Arrange
     mockForecasts([{ id: "forecast-1" } as GetMarketForecastRow]);

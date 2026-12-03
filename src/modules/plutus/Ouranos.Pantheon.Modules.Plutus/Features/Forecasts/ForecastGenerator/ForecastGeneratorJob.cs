@@ -89,7 +89,8 @@ public sealed class ForecastGeneratorJob : IScheduledJob
             var predictions = await _forecastModelClient.ForecastAsync(
                 new ForecastModelRequest(
                     _options.Value.Forecasting.NumPredictions,
-                    [.. inputs.Select(i => i.HistoricalPoints)]
+                    [.. inputs.Select(i => i.HistoricalPoints)],
+                    _options.Value.Forecasting.ModelName
                 ),
                 ct
             );

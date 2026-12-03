@@ -37,6 +37,10 @@ public sealed class GetMarketForecastHandler
     private const string DayTwoGainField =
         $"{nameof(GetMarketForecastResponse.DayTwo)}.{nameof(GetMarketForecastPredictionResponse.Gain)}";
 
+    private const string PathMarginField = nameof(GetMarketForecastResponse.PathMargin);
+
+    private const string PathReturnField = nameof(GetMarketForecastResponse.PathReturn);
+
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetMarketForecastHandler> _logger;
     private readonly IOptions<QueryOptions> _queryOptions;
@@ -96,6 +100,16 @@ public sealed class GetMarketForecastHandler
             .WhereCurrentPerSymbol(_options.Value.Forecasting, DateTimeOffset.UtcNow)
             .FilterBy(input.Filter, FilterBuilder);
 
+        if (input.MovingOnly)
+        {
+            var minimumMove = _options.Value.Forecasting.MinimumPathMove;
+            forecasts = forecasts.Where(f =>
+                Math.Abs(
+                    f.Predictions.Skip(6).First().AveragePrice - f.Predictions.First().AveragePrice
+                ) >= minimumMove
+            );
+        }
+
         var totalCount = await forecasts.CountAsync(cancellationToken);
 
         var page = await forecasts
@@ -108,6 +122,20 @@ public sealed class GetMarketForecastHandler
                 SymbolSubcode = f.Symbol.Subcode,
                 GeneratedAt = f.CreatedAt,
                 f.Latest,
+                DayOnePrice = f.Predictions.First().AveragePrice,
+                // Buy at day one's price, sell at day seven's: the forecast's tradeable signal, as
+                // the latest price has moved on by the time anyone can act on the forecast.
+                PathMargin = f.Predictions.Skip(6).First().AveragePrice
+                    - (
+                        Math.Floor(f.Predictions.Skip(6).First().AveragePrice * taxRate)
+                        < taxMinimum
+                            ? 0m
+                            : Math.Min(
+                                Math.Floor(f.Predictions.Skip(6).First().AveragePrice * taxRate),
+                                taxMaximum
+                            )
+                    )
+                    - f.Predictions.First().AveragePrice,
                 DayOneMargin = f.Predictions.First().AveragePrice
                     - (
                         Math.Floor(f.Predictions.First().AveragePrice * taxRate) < taxMinimum
@@ -180,7 +208,9 @@ public sealed class GetMarketForecastHandler
                     .On(DayOneMarginField, x => x.DayOneMargin)
                     .On(DayOneGainField, x => x.DayOneGain)
                     .On(DayTwoGainField, x => x.DayTwoGain)
-                    .Default(x => x.DayOneGain)
+                    .On(PathMarginField, x => x.PathMargin)
+                    .On(PathReturnField, x => x.PathMargin / x.DayOnePrice)
+                    .Default(x => x.PathMargin / x.DayOnePrice)
             )
             .Paginate(input.Skip, input.Take)
             .ToListAsync(cancellationToken);
@@ -199,7 +229,9 @@ public sealed class GetMarketForecastHandler
                 f.Predictions.ElementAt(3),
                 f.Predictions.ElementAt(4),
                 f.Predictions.ElementAt(5),
-                f.Predictions.ElementAt(6)
+                f.Predictions.ElementAt(6),
+                f.PathMargin,
+                f.PathMargin / f.DayOnePrice
             ))
             .ToList();
 

@@ -214,7 +214,9 @@ internal static class SymbolAnalystSnapshotFactory
             day with
             {
                 AveragePrice = 10600000,
-            }
+            },
+            PathMargin: 188000,
+            PathReturn: 0.0184m
         );
     }
 

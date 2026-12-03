@@ -89,7 +89,7 @@ All settings bind from `Ouranos:Plutus` (`PlutusOptions`):
 | Section | Purpose |
 |---------|---------|
 | `DataLoaders` | Enable flags per loader (`Ffxiv`, `Osrs`, `Stocks`, `Consumer`; all default to enabled) and loader settings |
-| `Forecasting` | Forecast enable flag and model settings |
+| `Forecasting` | Forecast enable flag, model settings (`ModelName`, `NumPredictions` up to 7) and the smallest predicted move a ranking keeps (`MinimumPathMove`) |
 | `Signals` | Signal computation settings |
 | `BacktestData`, `FlipData` | Simulator data settings (e.g. `LimitWindowsPerDay`) |
 | `Optimization` | Genetic-algorithm defaults |

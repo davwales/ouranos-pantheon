@@ -1,0 +1,32 @@
+info:
+  name: Market Forecast Rankings
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{BASE_URL}}/api/plutus/markets/{{MARKET_ID}}/forecasts?sortField=pathReturn&sortDirection=desc&movingOnly=true&skip=0&take=10"
+  params:
+    - name: sortField
+      value: pathReturn
+      type: query
+    - name: sortDirection
+      value: desc
+      type: query
+    - name: movingOnly
+      value: "true"
+      type: query
+    - name: skip
+      value: "0"
+      type: query
+    - name: take
+      value: "10"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
