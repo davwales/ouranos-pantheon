@@ -99,13 +99,13 @@ export function makeMarketForecastColumns(
     },
     {
       id: "pathMargin",
-      header: "Day 1→7 Margin",
+      header: "Day 1–7 Margin",
       accessorFn: (x) => x.pathMargin,
       cell: ({ getValue }) => <PrettyNumber number={getValue<number>()} />,
     },
     {
       id: "pathReturn",
-      header: "Day 1→7 Return",
+      header: "Day 1–7 Return",
       accessorFn: (x) => x.pathReturn,
       cell: ({ getValue }) => <>{(getValue<number>() * 100).toFixed(1)}%</>,
     },
