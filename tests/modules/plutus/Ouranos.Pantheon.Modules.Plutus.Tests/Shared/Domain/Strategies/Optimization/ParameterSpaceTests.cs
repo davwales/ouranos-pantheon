@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
@@ -69,16 +70,16 @@ public sealed class ParameterSpaceTests
     }
 
     [Theory]
-    [InlineData(0.1234567, 0.123457)]
-    [InlineData(-0.3, -0.3)]
-    [InlineData(2, 2)]
-    public void ToDecimal_ShouldRoundToSixDecimalPlaces(double value, double expected)
+    [InlineData(0.1234567, "0.123457")]
+    [InlineData(-0.3, "-0.3")]
+    [InlineData(2, "2")]
+    public void ToDecimal_ShouldRoundToSixDecimalPlaces(double value, string expected)
     {
         // Act
         var result = ParameterSpace.ToDecimal(value);
 
         // Assert
-        result.ShouldBe((decimal)expected);
+        result.ShouldBe(decimal.Parse(expected, CultureInfo.InvariantCulture));
     }
 
     [Fact]

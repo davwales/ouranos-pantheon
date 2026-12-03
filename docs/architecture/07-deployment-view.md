@@ -7,7 +7,7 @@ Exactly two container images are built and published (`.github/workflows/ci.yml`
 
 | Image | Base | Port | User | Health check | Source |
 |-------|------|------|------|--------------|--------|
-| `ghcr.io/davwales/ouranos-pantheon/gateway` | `aspnet:10.0` | 8300 | `app` | `GET /health` | `src/apps/gateway/Dockerfile` |
+| `ghcr.io/davwales/ouranos-pantheon/gateway` | `aspnet:11.0` | 8300 | `app` | `GET /health` | `src/apps/gateway/Dockerfile` |
 | `ghcr.io/davwales/ouranos-pantheon/interface` | `node:26-alpine` (Next.js standalone) | 3000 | `node` | `GET /` | `src/apps/interface/Dockerfile` |
 
 Each `main` build is tagged `latest` and `sha-<short commit>`; the SHA tag is the rollback target.
@@ -109,7 +109,8 @@ scans C#, TypeScript and the workflows on PRs, on `main` and weekly.
 Dependabot (`.github/dependabot.yml`) opens grouped update PRs for NuGet (including local
 tools), npm, GitHub Actions and Docker base images. They go through the same pipeline.
 Majors are not proposed for the Node base image or for packages tied to the .NET runtime
-major (EF Core, `Microsoft.Extensions.*`, Npgsql); those move by hand with the next LTS.
+major (EF Core, `Microsoft.Extensions.*`, Npgsql); those move by hand together with the
+SDK, target framework and base images.
 Minor and patch updates are set to auto-merge (`.github/workflows/dependabot-auto-merge.yml`)
 and land once lint, build and test pass; majors wait for review. Auto-merge is enabled with the
 `AUTO_MERGE_TOKEN` Dependabot secret so those merges trigger the publish run like a manual merge.

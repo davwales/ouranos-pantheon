@@ -7,7 +7,7 @@ These constraints are inputs to the decisions recorded in [Section 4](04-solutio
 
 | Constraint | Detail | Consequence |
 |------------|--------|-------------|
-| Single backend runtime | .NET 10, ASP.NET Core Minimal APIs | One language/runtime for all server code; no polyglot services |
+| Single backend runtime | .NET 11, ASP.NET Core Minimal APIs | One language/runtime for all server code; no polyglot services |
 | Single frontend stack | Next.js 16 / React 19 / TypeScript | One dashboard for all modules |
 | Single database engine | PostgreSQL (+ TimescaleDB extension) | All persistence (relational, time-series, and event-sourced via Marten) runs on one database engine |
 | Single message broker | RabbitMQ via Wolverine transport | All async processing is AMQP-based; no Kafka/cloud queues |
