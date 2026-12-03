@@ -88,7 +88,8 @@ public sealed class GetSymbolToolTests
                 10200000,
                 2320000,
                 10600000,
-                2320000
+                2320000,
+                1.84m
             )
         );
     }

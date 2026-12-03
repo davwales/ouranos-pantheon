@@ -9,5 +9,6 @@ public sealed record GetMarketForecastInput(
     string? SortDirection = null,
     int Skip = 0,
     int Take = 10,
-    string[]? Filter = null
+    string[]? Filter = null,
+    bool MovingOnly = false
 );

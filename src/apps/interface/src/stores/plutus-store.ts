@@ -48,7 +48,7 @@ export const usePlutusStore = create<PlutusState>((set) => ({
   forecastsTableState: {
     pagination: { pageSize: 10, skip: 0, take: 10 },
     filter: EMPTY_FILTER,
-    sort: { dayOne: { gain: "DESC" } },
+    sort: { pathReturn: "DESC" },
   },
   setForecastsTableState: (state) => set({ forecastsTableState: state }),
   recentTradesTableState: {

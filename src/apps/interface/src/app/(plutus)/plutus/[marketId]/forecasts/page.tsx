@@ -37,6 +37,7 @@ export default function MarketForecasts() {
         sortField,
         sortDirection,
         filter,
+        movingOnly: true,
       }),
     [marketId, tableState.pagination, sortField, sortDirection, filter],
   );
@@ -97,7 +98,8 @@ export default function MarketForecasts() {
       {data?.totalCount === 0 && !filter && (
         <Typography variant="muted" className="mt-2" role="status">
           No current forecasts. Forecasts are generated daily and hidden once
-          every day they predict has passed.
+          every day they predict has passed, or when they predict too small a
+          move between day 1 and day 7 to trade.
         </Typography>
       )}
 

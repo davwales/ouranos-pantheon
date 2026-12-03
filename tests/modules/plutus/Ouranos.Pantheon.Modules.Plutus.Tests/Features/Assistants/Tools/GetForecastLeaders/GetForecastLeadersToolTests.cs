@@ -45,7 +45,7 @@ public sealed class GetForecastLeadersToolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenForecastsExist_ShouldRankByDayOneGain()
+    public async Task InvokeAsync_WhenForecastsExist_ShouldRankMovingForecastsByPathReturn()
     {
         // Act
         var result = await InvokeAsync("""{"take":5}""");
@@ -62,7 +62,8 @@ public sealed class GetForecastLeadersToolTests
                         10200000,
                         2320000,
                         10600000,
-                        2320000
+                        2320000,
+                        1.84m
                     )
                 ),
             ])
@@ -71,7 +72,10 @@ public sealed class GetForecastLeadersToolTests
         await _bus.Received(1)
             .InvokeAsync<PagedResponse<GetMarketForecastResponse>>(
                 Arg.Is<GetMarketForecastInput>(i =>
-                    i.SortField == "DayOne.Gain" && i.SortDirection == "desc" && i.Take == 5
+                    i.SortField == "PathReturn"
+                    && i.SortDirection == "desc"
+                    && i.Take == 5
+                    && i.MovingOnly
                 ),
                 Arg.Any<CancellationToken>()
             );

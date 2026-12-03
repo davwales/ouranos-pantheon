@@ -69,6 +69,14 @@ was generated, and returned with its generation time so clients can show its age
 a run missed while the host was down only once, so the job logs a warning when the previous run is
 older than yesterday's.
 
+The model (`Forecasting:ModelName`, `plutus-forecasting-v2`) predicts each of the next seven days
+directly from the last 30 daily points, so `NumPredictions` cannot exceed seven. Forecasts are
+ranked by their path return: the after-tax return from buying at day one's predicted price and
+selling at day seven's. The margin against the latest price is kept per day, but it mostly ranks
+noise that reverts the next day, and nobody can still buy at that price. Rankings (the forecasts
+page and `get_forecast_leaders`) pass `movingOnly`, which leaves out forecasts whose day one to
+day seven move is below `Forecasting:MinimumPathMove`; symbol lookups do not.
+
 ## 6.3 Symbol Analyst
 
 The Symbol Analyst (context `{ marketId, symbolId, timeFrame }`) follows the platform's
@@ -104,7 +112,7 @@ exactly the rows the user sees. The market landing page sends no view.
 
 Its tools return typed JSON: they screen the whole market with typed conditions (validated
 and normalized before they reach the filter syntax), rank symbols by signal score or
-forecast gain, look up one symbol by an id those lists return, and summarize the activity
+forecast path return, look up one symbol by an id those lists return, and summarize the activity
 heatmap. On the Explorer, `set_explorer_view` returns the validated conditions as an action,
 once per reply, that the page shows as a card and turns into its table filter when the user
 applies it. The composed prompt is cached per market, time frame and view.

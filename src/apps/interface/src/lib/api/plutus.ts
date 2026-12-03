@@ -212,7 +212,10 @@ export const plutusApi = {
   getAllForecasts: (params?: PageParams) =>
     api.get<PagedResponse<unknown>>("/api/plutus/forecasts", params),
 
-  getMarketForecasts: (marketId: string, params?: PageParams) =>
+  getMarketForecasts: (
+    marketId: string,
+    params?: PageParams & { movingOnly?: boolean },
+  ) =>
     api.get<PagedResponse<GetMarketForecastRow>>(
       `/api/plutus/markets/${marketId}/forecasts`,
       params,

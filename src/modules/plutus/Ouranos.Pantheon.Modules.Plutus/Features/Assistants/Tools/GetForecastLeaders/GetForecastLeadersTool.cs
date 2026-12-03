@@ -20,17 +20,15 @@ public sealed class GetForecastLeadersTool(
 {
     internal const string NoForecasts = "No forecasts are available for this market.";
 
-    private const string DayOneGain =
-        $"{nameof(GetMarketForecastResponse.DayOne)}.{nameof(GetMarketForecastPredictionResponse.Gain)}";
-
     private readonly IMessageBus _bus = Guard.Against.Null(bus);
     private readonly IOptions<PlutusOptions> _options = Guard.Against.Null(options);
 
     public override string Name => "get_forecast_leaders";
 
     public override string Description =>
-        "Symbols with the highest forecast gain after tax on day 1 (dayOneDate), with their ids "
-        + "and their current, day 1 and day 7 forecast prices; gain is margin * volume.";
+        "Symbols with the highest forecast return after tax from buying at the day 1 (dayOneDate) "
+        + "price and selling at the day 7 price, with their ids and their current, day 1 and day 7 "
+        + "forecast prices.";
 
     protected override async ValueTask<AssistantData<ForecastLeadersData>> QueryAsync(
         IMarketScope context,
@@ -54,9 +52,10 @@ public sealed class GetForecastLeadersTool(
         var forecasts = await _bus.InvokeAsync<PagedResponse<GetMarketForecastResponse>>(
             new GetMarketForecastInput(
                 context.MarketId,
-                DayOneGain,
+                nameof(GetMarketForecastResponse.PathReturn),
                 SortDirection.Desc.ToQueryValue(),
-                Take: _options.Value.AssistantTools.ClampRows(arguments.Take)
+                Take: _options.Value.AssistantTools.ClampRows(arguments.Take),
+                MovingOnly: true
             ),
             cancellationToken
         );

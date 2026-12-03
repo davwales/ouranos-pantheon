@@ -28,7 +28,7 @@ public sealed class AssistantToolDataTests
     }
 
     [Fact]
-    public void ForecastOutlook_ShouldTakeTheGenerationDayLatestPriceAndDaysOneAndSeven()
+    public void ForecastOutlook_ShouldTakeTheGenerationDayLatestPriceDaysOneAndSevenAndPathReturn()
     {
         // Arrange
         var forecast = Factory.Forecast();
@@ -44,7 +44,8 @@ public sealed class AssistantToolDataTests
                 forecast.DayOne.AveragePrice,
                 forecast.DayOne.Gain,
                 forecast.DaySeven.AveragePrice,
-                forecast.DaySeven.Gain
+                forecast.DaySeven.Gain,
+                1.84m
             )
         );
     }

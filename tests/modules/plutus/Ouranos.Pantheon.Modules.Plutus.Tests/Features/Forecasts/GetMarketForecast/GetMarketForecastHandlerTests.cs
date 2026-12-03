@@ -119,6 +119,7 @@ public sealed class GetMarketForecastHandlerTests
         input.Skip.ShouldBe(0);
         input.Take.ShouldBe(5);
         input.Filter.ShouldNotBeNull();
+        input.MovingOnly.ShouldBeFalse();
     }
 
     [Fact]
@@ -190,7 +191,9 @@ public sealed class GetMarketForecastHandlerTests
             prediction,
             prediction,
             prediction,
-            prediction
+            prediction,
+            PathMargin: 3m,
+            PathReturn: 0.03m
         );
 
         // Assert
@@ -206,6 +209,8 @@ public sealed class GetMarketForecastHandlerTests
         response.DayFive.ShouldNotBeNull();
         response.DaySix.ShouldNotBeNull();
         response.DaySeven.ShouldNotBeNull();
+        response.PathMargin.ShouldBe(3m);
+        response.PathReturn.ShouldBe(0.03m);
     }
 
     [Fact]
@@ -391,7 +396,12 @@ public sealed class GetMarketForecastHandlerTests
 
         // Act
         var result = await _handler.Handle(
-            new GetMarketForecastInput(market.Id, Take: 10),
+            new GetMarketForecastInput(
+                market.Id,
+                SortField: "DayOne.Gain",
+                SortDirection: "desc",
+                Take: 10
+            ),
             CancellationToken.None
         );
 
@@ -399,8 +409,43 @@ public sealed class GetMarketForecastHandlerTests
         result.Items.Select(i => i.SymbolId).ShouldBe([cheap.SymbolId, expensive.SymbolId]);
     }
 
+    [Theory]
+    [InlineData(1000, 1100)]
+    [InlineData(1000, 900)]
+    [InlineData(40, 45)]
+    [InlineData(300000000, 310000000)]
+    public async Task Handle_WhenMarketIsTaxed_ShouldBuyOnDayOneAndSellAfterTaxOnDaySeven(
+        decimal dayOnePrice,
+        decimal daySevenPrice
+    )
+    {
+        // Arrange
+        var tax = new FlatTax(Minimum: 1m, Maximum: 5_000_000m, Rate: 0.02m);
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            new Taxes(tax)
+        );
+        await _dbContext.SeedData(market);
+        await SeedPaths(market.Id, ("Gold", dayOnePrice, daySevenPrice));
+
+        var expectedMargin =
+            daySevenPrice - new MarketRules(tax).UnitTax(daySevenPrice) - dayOnePrice;
+
+        // Act
+        var result = await _handler.Handle(
+            new GetMarketForecastInput(market.Id, Take: 10),
+            CancellationToken.None
+        );
+
+        // Assert
+        var item = result.Items.Single();
+        item.PathMargin.ShouldBe(expectedMargin);
+        item.PathReturn.ShouldBe(expectedMargin / dayOnePrice);
+    }
+
     [Fact]
-    public async Task Handle_WhenNoSortField_ShouldDefaultToDayOneGainDescending()
+    public async Task Handle_WhenNoSortField_ShouldDefaultToPathReturnDescending()
     {
         // Arrange
         var market = Market.Create(
@@ -410,8 +455,13 @@ public sealed class GetMarketForecastHandlerTests
         );
         await _dbContext.SeedData(market);
 
-        var lowGainForecast = await SeedForecast(market.Id, "Gold", 105m);
-        var highGainForecast = await SeedForecast(market.Id, "Silver", 110m);
+        // The expensive symbol has the larger path margin (50 vs 20) but the smaller return (5% vs 20%).
+        var seeded = await SeedPaths(
+            market.Id,
+            ("Gold", 1000m, 1050m),
+            ("Silver", 100m, 120m),
+            ("Iron", 100m, 90m)
+        );
 
         var query = new GetMarketForecastInput(market.Id, Take: 10);
 
@@ -419,9 +469,69 @@ public sealed class GetMarketForecastHandlerTests
         var result = await _handler.Handle(query, CancellationToken.None);
 
         // Assert
-        var items = result.Items.ToList();
-        items[0].SymbolId.ShouldBe(highGainForecast.SymbolId);
-        items[1].SymbolId.ShouldBe(lowGainForecast.SymbolId);
+        result
+            .Items.Select(i => i.SymbolId)
+            .ShouldBe([seeded[1].SymbolId, seeded[0].SymbolId, seeded[2].SymbolId]);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSortByPathMarginDesc_ShouldReturnItemsOrderedByPathMargin()
+    {
+        // Arrange
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            new Taxes(null)
+        );
+        await _dbContext.SeedData(market);
+
+        var seeded = await SeedPaths(market.Id, ("Gold", 1000m, 1050m), ("Silver", 100m, 120m));
+
+        var query = new GetMarketForecastInput(
+            market.Id,
+            SortField: "PathMargin",
+            SortDirection: "desc",
+            Take: 10
+        );
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.Items.Select(i => i.SymbolId).ShouldBe([seeded[0].SymbolId, seeded[1].SymbolId]);
+    }
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 2)]
+    public async Task Handle_WhenMovingOnly_ShouldLeaveOutPathsMovingLessThanTheMinimum(
+        bool movingOnly,
+        int expectedCount
+    )
+    {
+        // Arrange
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            new Taxes(null)
+        );
+        await _dbContext.SeedData(market);
+
+        await SeedPaths(
+            market.Id,
+            ("Rising", 10m, 11m),
+            ("Falling", 10m, 9m),
+            ("Flat", 10m, 10.9m)
+        );
+
+        var query = new GetMarketForecastInput(market.Id, Take: 10, MovingOnly: movingOnly);
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.TotalCount.ShouldBe(expectedCount);
+        result.Items.Any(i => i.SymbolName == "Flat").ShouldBe(!movingOnly);
     }
 
     [Fact]
@@ -460,31 +570,12 @@ public sealed class GetMarketForecastHandlerTests
         DateTimeOffset? generatedAt = null
     )
     {
-        var symbol = Symbol.Create(
-            new Id<Symbol>(Guid.NewGuid().ToString()),
-            _fixture.Create<string>(),
-            null,
+        var (symbol, forecast) = CreateForecast(
+            marketId,
             symbolName,
-            marketId,
-            new AdditionalFields()
-        );
-
-        var predictions = Enumerable
-            .Range(0, 7)
-            .Select(_ => new ForecastPoint(
-                dayOneAveragePrice,
-                dayOneAveragePrice - 10m,
-                dayOneAveragePrice + 10m,
-                400m
-            ))
-            .ToList();
-
-        var forecast = Forecast.Create(
-            new Id<Forecast>(Guid.NewGuid().ToString()),
-            marketId,
-            symbol.Id,
-            new ForecastPoint(latestAveragePrice, 90m, 110m, 500m),
-            predictions
+            dayOneAveragePrice,
+            dayOneAveragePrice,
+            latestAveragePrice
         );
 
         if (generatedAt is { } createdAt)
@@ -496,5 +587,63 @@ public sealed class GetMarketForecastHandlerTests
         await _dbContext.SeedData(forecast);
 
         return forecast;
+    }
+
+    /// <summary>
+    ///     Seeds forecasts moving linearly from day one's price to day seven's. They are saved
+    ///     together because the in-memory provider returns the predictions of owners saved in later
+    ///     batches in reverse order.
+    /// </summary>
+    private async Task<List<Forecast>> SeedPaths(
+        Id<Market> marketId,
+        params (string SymbolName, decimal DayOne, decimal DaySeven)[] paths
+    )
+    {
+        var seeded = paths
+            .Select(p => CreateForecast(marketId, p.SymbolName, p.DayOne, p.DaySeven))
+            .ToList();
+
+        await _dbContext.SeedData([.. seeded.Select(s => s.Symbol)]);
+        await _dbContext.SeedData([.. seeded.Select(s => s.Forecast)]);
+
+        return [.. seeded.Select(s => s.Forecast)];
+    }
+
+    private (Symbol Symbol, Forecast Forecast) CreateForecast(
+        Id<Market> marketId,
+        string symbolName,
+        decimal dayOneAveragePrice,
+        decimal daySevenAveragePrice,
+        decimal latestAveragePrice = 100m
+    )
+    {
+        var symbol = Symbol.Create(
+            new Id<Symbol>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            null,
+            symbolName,
+            marketId,
+            new AdditionalFields()
+        );
+
+        var predictions = Enumerable
+            .Range(0, 7)
+            .Select(day =>
+            {
+                var price =
+                    dayOneAveragePrice + (daySevenAveragePrice - dayOneAveragePrice) * day / 6;
+                return new ForecastPoint(price, price - 10m, price + 10m, 400m);
+            })
+            .ToList();
+
+        var forecast = Forecast.Create(
+            new Id<Forecast>(Guid.NewGuid().ToString()),
+            marketId,
+            symbol.Id,
+            new ForecastPoint(latestAveragePrice, 90m, 110m, 500m),
+            predictions
+        );
+
+        return (symbol, forecast);
     }
 }
