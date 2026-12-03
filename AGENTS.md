@@ -22,7 +22,7 @@ overview (modules, setup, configuration) lives in [`README.md`](README.md). If a
 
 ## Project Overview
 
-Modular monolith: .NET 10 backend (ASP.NET Core Minimal APIs + Wolverine), Next.js 16 / React 19 /
+Modular monolith: .NET 11 backend (ASP.NET Core Minimal APIs + Wolverine), Next.js 16 / React 19 /
 TypeScript frontend. Vertical Slice Architecture with DDD. Three domain modules: **Plutus**
 (market data, signals, strategies/backtests), **Hermes** (AI chat), **Hestia** (recipes,
 event-sourced via Marten); **Shared** (`Modules.Shared` + `Modules.Shared.Contract`) provides the

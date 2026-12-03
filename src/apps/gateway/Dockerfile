@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7-labs
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ RUN dotnet restore ./src/apps/gateway/Ouranos.Pantheon.Apps.Gateway/Ouranos.Pant
 COPY src ./src
 RUN dotnet publish ./src/apps/gateway/Ouranos.Pantheon.Apps.Gateway/Ouranos.Pantheon.Apps.Gateway.csproj -c Release --no-restore -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
