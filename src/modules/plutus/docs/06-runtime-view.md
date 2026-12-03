@@ -69,10 +69,14 @@ was generated, and returned with its generation time so clients can show its age
 a run missed while the host was down only once, so the job logs a warning when the previous run is
 older than yesterday's.
 
-The model (`Forecasting:ModelName`, `plutus-forecasting-v2`) predicts each of the next seven days
-directly from the last 30 daily points, so `NumPredictions` cannot exceed seven. Forecasts are
-ranked by their path return: the after-tax return from buying at day one's predicted price and
-selling at day seven's. The margin against the latest price is kept per day, but it mostly ranks
+The job sends `Forecasting:ModelName` as the request's `model`, so the recorded run always names
+the model that produced it. The default, `plutus-forecasting-v2`, predicts each of the next seven
+days directly from the last 30 daily points, so `NumPredictions` cannot exceed seven with it.
+OuranosMl still serves `plutus-forecasting-v1` (an LSTM roll-out without a horizon limit) for
+comparison or rollback.
+
+Forecasts are ranked by their path return: the after-tax return from buying at day one's
+predicted price and selling at day seven's. The margin against the latest price is kept per day, but it mostly ranks
 noise that reverts the next day, and nobody can still buy at that price. Rankings (the forecasts
 page and `get_forecast_leaders`) pass `movingOnly`, which leaves out forecasts whose day one to
 day seven move is below `Forecasting:MinimumPathMove`; symbol lookups do not.

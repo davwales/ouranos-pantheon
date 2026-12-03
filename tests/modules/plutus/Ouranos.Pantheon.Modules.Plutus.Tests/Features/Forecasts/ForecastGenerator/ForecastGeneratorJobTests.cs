@@ -40,7 +40,7 @@ public sealed class ForecastGeneratorJobTests
                         NumPredictions: 7,
                         HistoryDays: 30,
                         BatchSize: 500,
-                        ModelName: "plutus-forecasting-v1",
+                        ModelName: "plutus-forecasting-v2",
                         MinimumPathMove: 1m
                     ),
                 }
@@ -115,14 +115,14 @@ public sealed class ForecastGeneratorJobTests
 
         _dbContext.ForecastRuns.Count().ShouldBe(1);
         var run = _dbContext.ForecastRuns.Single();
-        run.ModelName.ShouldBe("plutus-forecasting-v1");
+        run.ModelName.ShouldBe("plutus-forecasting-v2");
 
         _dbContext.ForecastRecords.Count().ShouldBe(7);
         var targetBase = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
         foreach (var record in _dbContext.ForecastRecords)
         {
             record.RunId.ShouldBe(run.Id);
-            record.ModelName.ShouldBe("plutus-forecasting-v1");
+            record.ModelName.ShouldBe("plutus-forecasting-v2");
             record.SymbolId.ShouldBe(symbol.Id);
             record.MarketId.ShouldBe(market.Id);
             record.TargetAt.ShouldBe(targetBase.AddDays(record.HorizonDays - 1));
@@ -157,7 +157,11 @@ public sealed class ForecastGeneratorJobTests
         await _mlClient
             .Received(1)
             .ForecastAsync(
-                Arg.Is<ForecastModelRequest>(r => r.Points.Count == 2 && r.NumPredictions == 7),
+                Arg.Is<ForecastModelRequest>(r =>
+                    r.Points.Count == 2
+                    && r.NumPredictions == 7
+                    && r.Model == "plutus-forecasting-v2"
+                ),
                 Arg.Any<CancellationToken>()
             );
 
