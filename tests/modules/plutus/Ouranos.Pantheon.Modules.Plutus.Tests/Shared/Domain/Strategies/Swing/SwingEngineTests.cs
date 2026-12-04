@@ -310,6 +310,7 @@ public sealed class SwingEngineTests
                 configuration,
                 1000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -347,6 +348,7 @@ public sealed class SwingEngineTests
                 configuration,
                 1000m,
                 0.0002m,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -380,6 +382,7 @@ public sealed class SwingEngineTests
                 configuration,
                 1000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -403,6 +406,7 @@ public sealed class SwingEngineTests
                 StrategyTestFactory.Swing(),
                 1000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -434,6 +438,7 @@ public sealed class SwingEngineTests
                 StrategyTestFactory.Swing(),
                 1000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -470,6 +475,7 @@ public sealed class SwingEngineTests
             configuration,
             1000m,
             BacktestDataOptions.DefaultVolumeParticipationRate,
+            [],
             CancellationToken.None
         );
 
@@ -481,6 +487,44 @@ public sealed class SwingEngineTests
             new RecommendationRejection(RecommendationGate.BelowThreshold, 1),
             new RecommendationRejection(RecommendationGate.MaxPositions, 1),
             new RecommendationRejection(RecommendationGate.OrderLimit, 1),
+        ]);
+    }
+
+    [Fact]
+    public async Task RecommendAsync_WhenSymbolsAreHeld_ShouldSkipThemAndCountThemAsPositions()
+    {
+        // Arrange
+        var a = SwingTestData.CreateSymbol(_market, "A");
+        var b = SwingTestData.CreateSymbol(_market, "B");
+        var c = SwingTestData.CreateSymbol(_market, "C");
+        _scores[a.Id] = 0.9m;
+        _scores[b.Id] = 0.6m;
+        _scores[c.Id] = 0.5m;
+        ArrangeRecentHistory([a, b, c]);
+
+        var configuration = new SwingConfiguration(
+            StrategyTestFactory.DefaultWeights(),
+            BuyThreshold: 0.3m,
+            MaxPositions: 2,
+            MaxPositionPercent: 0.5m
+        );
+
+        // Act
+        var result = await _engine.RecommendAsync(
+            _market.Id,
+            configuration,
+            1000m,
+            BacktestDataOptions.DefaultVolumeParticipationRate,
+            [a.Id],
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Recommendations.ShouldHaveSingleItem().SymbolName.ShouldBe("B");
+        result.SymbolsConsidered.ShouldBe(3);
+        result.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+            new RecommendationRejection(RecommendationGate.AlreadyHeld, 1),
         ]);
     }
 
@@ -498,6 +542,7 @@ public sealed class SwingEngineTests
             StrategyTestFactory.Swing(),
             1000m,
             0.000001m,
+            [],
             CancellationToken.None
         );
 

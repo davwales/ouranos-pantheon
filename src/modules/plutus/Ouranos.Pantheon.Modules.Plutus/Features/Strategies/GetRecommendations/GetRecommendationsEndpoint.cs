@@ -32,9 +32,9 @@ public static class GetRecommendationsEndpoint
         CancellationToken ct = default
     )
     {
-        httpContext
-            .Features.Get<IOutputCacheFeature>()
-            ?.Context.Tags.Add(RecommendationCache.TagFor(input.StrategyId));
+        var tags = httpContext.Features.Get<IOutputCacheFeature>()?.Context.Tags;
+        tags?.Add(RecommendationCache.TagFor(input.StrategyId));
+        tags?.Add(RecommendationCache.AllTag);
 
         return Results.Ok(await bus.InvokeAsync<GetRecommendationsResponse>(input, ct));
     }

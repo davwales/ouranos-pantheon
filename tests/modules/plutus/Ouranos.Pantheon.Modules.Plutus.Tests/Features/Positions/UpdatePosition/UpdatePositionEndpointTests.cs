@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.OutputCaching;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.UpdatePosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.UpdatePosition.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
@@ -11,6 +13,7 @@ namespace Ouranos.Pantheon.Modules.Plutus.Tests.Features.Positions.UpdatePositio
 public sealed class UpdatePositionEndpointTests
 {
     private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IOutputCacheStore _outputCacheStore = Substitute.For<IOutputCacheStore>();
 
     [Fact]
     public async Task Handle_WhenCalled_ShouldReturnOk()
@@ -25,10 +28,17 @@ public sealed class UpdatePositionEndpointTests
             .Returns(Task.FromResult(expected));
 
         // Act
-        var result = await UpdatePositionEndpoint.Handle(positionId, body, _bus, ct);
+        var result = await UpdatePositionEndpoint.Handle(
+            positionId,
+            body,
+            _bus,
+            _outputCacheStore,
+            ct
+        );
 
         // Assert
         result.ShouldBeOfType<Ok<IdResponse<Position>>>();
+        await _outputCacheStore.Received(1).EvictByTagAsync(RecommendationCache.AllTag, ct);
         await _bus.Received(1)
             .InvokeAsync<IdResponse<Position>>(Arg.Any<UpdatePositionInput>(), ct);
     }

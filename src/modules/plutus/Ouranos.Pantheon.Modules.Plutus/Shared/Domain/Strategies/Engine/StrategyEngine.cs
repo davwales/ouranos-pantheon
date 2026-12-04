@@ -1,5 +1,6 @@
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
@@ -51,6 +52,7 @@ public abstract class StrategyEngine<TConfiguration, TData> : IStrategyEngine
         StrategyConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     )
     {
@@ -59,6 +61,7 @@ public abstract class StrategyEngine<TConfiguration, TData> : IStrategyEngine
             Cast(configuration),
             budget,
             participationRate,
+            heldSymbols,
             cancellationToken
         );
     }
@@ -84,6 +87,7 @@ public abstract class StrategyEngine<TConfiguration, TData> : IStrategyEngine
         TConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     );
 

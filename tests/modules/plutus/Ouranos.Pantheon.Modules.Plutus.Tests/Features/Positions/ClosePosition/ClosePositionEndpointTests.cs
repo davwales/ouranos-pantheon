@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.OutputCaching;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.ClosePosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.ClosePosition.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Wolverine;
@@ -10,6 +12,7 @@ namespace Ouranos.Pantheon.Modules.Plutus.Tests.Features.Positions.ClosePosition
 public sealed class ClosePositionEndpointTests
 {
     private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
+    private readonly IOutputCacheStore _outputCacheStore = Substitute.For<IOutputCacheStore>();
 
     [Fact]
     public async Task Handle_WhenCalled_ShouldReturnOk()
@@ -24,10 +27,17 @@ public sealed class ClosePositionEndpointTests
             .Returns(Task.FromResult(expected));
 
         // Act
-        var result = await ClosePositionEndpoint.Handle(positionId, body, _bus, ct);
+        var result = await ClosePositionEndpoint.Handle(
+            positionId,
+            body,
+            _bus,
+            _outputCacheStore,
+            ct
+        );
 
         // Assert
         result.ShouldBeOfType<Ok<ClosePositionResponse>>();
+        await _outputCacheStore.Received(1).EvictByTagAsync(RecommendationCache.AllTag, ct);
         await _bus.Received(1)
             .InvokeAsync<ClosePositionResponse>(Arg.Any<ClosePositionInput>(), ct);
     }

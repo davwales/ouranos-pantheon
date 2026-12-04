@@ -5,6 +5,7 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Tests;
@@ -45,6 +46,8 @@ internal sealed class FakeStrategyEngine(StrategyMode mode = StrategyMode.Flip) 
         decimal Budget,
         decimal ParticipationRate
     )> RecommendCalls { get; } = [];
+
+    public IReadOnlyCollection<Id<Symbol>> HeldSymbols { get; private set; } = [];
 
     public IReadOnlyCollection<SimulationSettings> Simulations => _simulations;
 
@@ -98,9 +101,11 @@ internal sealed class FakeStrategyEngine(StrategyMode mode = StrategyMode.Flip) 
         StrategyConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     )
     {
+        HeldSymbols = heldSymbols;
         RecommendCalls.Add((marketId, configuration, budget, participationRate));
         return Task.FromResult(Recommendations);
     }
