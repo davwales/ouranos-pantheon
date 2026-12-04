@@ -27,7 +27,8 @@ import {
 import { generateID } from "@/lib/utils";
 
 const FALLBACK_ERROR = "The response could not be generated. Please try again.";
-const LOST_ERROR = "The connection was lost. Reload the page to pick the reply up again.";
+const LOST_ERROR =
+  "The connection was lost. Retry or reload the page to pick the reply up again.";
 
 /** A message with a client-side id that stays stable while it streams and when it is edited. */
 export type ChatMessage = MessageInput & { clientId: string };
@@ -84,6 +85,7 @@ export function useMessageController(params: {
   updateMessageContent: (index: number, content: string) => void;
   deleteMessage: (index: number) => void;
   retryMessage: (index: number) => Promise<void>;
+  retryGeneration: () => Promise<void>;
   compactMessages: (messagesToCompact: ChatMessage[]) => Promise<void>;
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
 } {
@@ -449,9 +451,12 @@ export function useMessageController(params: {
     onTokenUsageChange,
   ]);
 
+  // Retrying a reply or a summary replaces it. Retrying a user message asks again for the reply
+  // it never got, keeping the message itself.
   const retryMessage = useCallback(
     async (index: number) => {
-      const updatedMessages = messages.filter((_, i) => i < index);
+      const isUser = messages[index].role === Role.User;
+      const updatedMessages = messages.slice(0, isUser ? index + 1 : index);
       setMessages(updatedMessages);
 
       if (messages[index].role === Role.Summary) {
@@ -463,6 +468,22 @@ export function useMessageController(params: {
     },
     [messages, compactMessages, generateCompletion],
   );
+
+  // Retries the turn that failed without the user having to send anything new. After a lost
+  // connection the turn may still be running on the server, so it is picked up, not started again.
+  const retryGeneration = useCallback(async () => {
+    if (isGenerating || isCompacting) return;
+
+    if (generationError === LOST_ERROR) {
+      await resume();
+      return;
+    }
+
+    const last = messages.at(-1);
+    if (last?.role === Role.User || last?.role === Role.Assistant) {
+      await retryMessage(messages.length - 1);
+    }
+  }, [isGenerating, isCompacting, generationError, resume, messages, retryMessage]);
 
   return {
     messages,
@@ -477,6 +498,7 @@ export function useMessageController(params: {
     updateMessageContent,
     deleteMessage,
     retryMessage,
+    retryGeneration,
     compactMessages,
     setMessages,
   };

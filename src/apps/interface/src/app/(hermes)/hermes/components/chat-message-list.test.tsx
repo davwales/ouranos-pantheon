@@ -56,6 +56,32 @@ describe("ChatMessageList", () => {
     expect(onDeleteMessage).toHaveBeenCalledWith(0);
   });
 
+  it("WhenTheLastMessageIsTheUsers_ShouldOfferToRetryIt", () => {
+    // Arrange
+    const onRetryMessage = vi.fn();
+    const unanswered: ChatMessage[] = [
+      ...MESSAGES,
+      { clientId: "user-2", role: Role.User, content: "Now a wolf" },
+    ];
+    render(
+      <ChatMessageList
+        messages={unanswered}
+        personaName="Hermes"
+        onRetryMessage={onRetryMessage}
+      />,
+    );
+    const [earlier, , last] = toolbars();
+
+    // Act
+    fireEvent.click(within(last).getByRole("button", { name: "Retry" }));
+
+    // Assert
+    expect(buttonNames(earlier)).toEqual(["Copy", "Edit", "Delete"]);
+    expect(buttonNames(last)).toEqual(["Copy", "Edit", "Retry", "Delete"]);
+    expect(last).toHaveClass("opacity-100");
+    expect(onRetryMessage).toHaveBeenCalledWith(2);
+  });
+
   it("WhenCopyIsClicked_ShouldCopyTheMessageContent", () => {
     // Arrange
     const writeText = vi.fn().mockResolvedValue(undefined);

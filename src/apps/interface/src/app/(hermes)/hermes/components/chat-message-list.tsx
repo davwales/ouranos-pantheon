@@ -81,7 +81,11 @@ export default function ChatMessageList({
       case Role.Assistant:
         return [copy, edit, retry];
       case Role.User:
-        return [copy, edit, remove];
+        // A user message left without a reply (the reply failed or was stopped before it said
+        // anything) can be asked again as it stands.
+        return index === messages.length - 1 && !isCompacting
+          ? [copy, edit, retry, remove]
+          : [copy, edit, remove];
       default:
         return [copy, edit];
     }
@@ -135,7 +139,7 @@ export default function ChatMessageList({
                 <MessageActionBar
                   actions={actions}
                   disabled={isGenerating}
-                  isPinned={isLast && msg.role === Role.Assistant}
+                  isPinned={isLast && (msg.role === Role.Assistant || isUser)}
                   className={cn("mt-1", isUser && "justify-end")}
                 />
               )}

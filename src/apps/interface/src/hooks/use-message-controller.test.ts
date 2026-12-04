@@ -177,6 +177,97 @@ describe("useMessageController", () => {
     ]);
     expect(streamRun).not.toHaveBeenCalled();
   });
+
+  it("WhenAReplyFailsBeforeItSaysAnything_ShouldRetryFromTheSameUserMessage", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(events([{ $type: "error", message: "The model is busy." }]))
+      .mockReturnValueOnce(events([{ $type: "content", content: "Hello" }, { $type: "done" }]));
+    const { result } = renderController();
+    await act(() => result.current.addUserMessage("Hi"));
+    const failedWith = result.current.generationError;
+
+    // Act
+    await act(() => result.current.retryGeneration());
+
+    // Assert
+    expect(failedWith).toBe("The model is busy.");
+    expect(shown(result)).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Hello" },
+    ]);
+    expect(result.current.generationError).toBeNull();
+  });
+
+  it("WhenAReplyFailsPartWayThrough_ShouldRetryInPlaceOfThePartialReply", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(
+        events([
+          { $type: "content", content: "Hel" },
+          { $type: "error", message: "The model is busy." },
+        ]),
+      )
+      .mockReturnValueOnce(events([{ $type: "content", content: "Hello" }, { $type: "done" }]));
+    const { result } = renderController();
+    await act(() => result.current.addUserMessage("Hi"));
+
+    // Act
+    await act(() => result.current.retryGeneration());
+
+    // Assert
+    expect(shown(result)).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Hello" },
+    ]);
+  });
+
+  it("WhenTheConnectionWasLost_ShouldPickTheRunUpInsteadOfStartingAnother", async () => {
+    // Arrange
+    vi.mocked(streamCompletion).mockReturnValueOnce(
+      events([], new TypeError("network error")),
+    );
+    vi.mocked(hermesApi.getConversation)
+      .mockRejectedValueOnce(new TypeError("network error"))
+      .mockResolvedValueOnce(
+        saved({
+          messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
+        }),
+      );
+    const { result } = renderController({ conversationId: "c1" });
+    await act(() => result.current.addUserMessage("Hi"));
+    const failedWith = result.current.generationError;
+
+    // Act
+    await act(() => result.current.retryGeneration());
+
+    // Assert
+    expect(failedWith).toContain("connection was lost");
+    expect(streamCompletion).toHaveBeenCalledTimes(1);
+    expect(shown(result)).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Hello" },
+    ]);
+    expect(result.current.generationError).toBeNull();
+  });
+
+  it("WhenAUserMessageIsRetried_ShouldKeepItAndAskForItsReply", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(events([{ $type: "done" }]))
+      .mockReturnValueOnce(events([{ $type: "content", content: "Hello" }, { $type: "done" }]));
+    const { result } = renderController();
+    await act(() => result.current.addUserMessage("Hi"));
+
+    // Act
+    await act(() => result.current.retryMessage(0));
+
+    // Assert
+    expect(shown(result)).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Hello" },
+    ]);
+  });
 });
 
 describe("toChatMessage", () => {
