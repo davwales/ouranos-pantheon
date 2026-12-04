@@ -36,8 +36,8 @@ public sealed class GenerateImageTool(
 
     public override string Description => """
         Draw an image and show it to the user.
-        Without images it draws the prompt from scratch. With images it works from them: it changes the first image as the prompt instructs, keeping everything the prompt does not mention, and can take people, things or styles from the others.
-        Always list the image when the user asks to change, vary or redo an image, or wants more like it. An image the user attaches is used automatically.
+        With images it works from them: it can change one, show its people, things or places again in a new scene, or combine several into one picture. Without images it draws the prompt from scratch and nothing carries over: anyone drawn before will look different.
+        An image the user attaches to their message is used automatically.
         For "more like this", use the prompt "Show the same subject in the same style in a new pose, angle and moment".
         The image is shown to the user automatically; never add links or markdown images to your reply.
         """;
@@ -144,6 +144,11 @@ public sealed class GenerateImageTool(
             progress,
             cancellationToken
         );
+    }
+
+    protected override string HowToReuse(string imageRef)
+    {
+        return $"To show anyone or anything in it again, list {imageRef} in images.";
     }
 
     /// <summary>

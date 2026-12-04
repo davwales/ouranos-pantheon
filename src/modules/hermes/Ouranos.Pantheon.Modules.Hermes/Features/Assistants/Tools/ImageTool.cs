@@ -225,6 +225,10 @@ public abstract class ImageTool<TArguments>(
         var created = source is null
             ? $"Created image {imageRef}."
             : $"{change} image {source.Ref} into image {imageRef}.";
+        if (HowToReuse(imageRef) is { } howToReuse)
+        {
+            created = $"{created} {howToReuse}";
+        }
 
         return new AssistantToolResult(
             $"{created} {ShownOutput}",
@@ -236,6 +240,16 @@ public abstract class ImageTool<TArguments>(
                 prompt
             )
         );
+    }
+
+    /// <summary>
+    /// How the model builds on the new image later, added to the output that names it. The
+    /// output is replayed for the rest of the chat, right where a model looks when it copies its
+    /// earlier calls. Null when later pictures cannot build on what the tool made.
+    /// </summary>
+    protected virtual string? HowToReuse(string imageRef)
+    {
+        return null;
     }
 
     private static string Describe(ImageGenerationStage stage)

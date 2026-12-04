@@ -93,8 +93,9 @@ public sealed class GenerateImageToolTests
         // Assert
         result.IsError.ShouldBeFalse();
         var image = result.Image.ShouldNotBeNull();
+        var imageRef = $"img_{image.Id.Replace("-", "")[..6]}";
         result.Output.ShouldBe(
-            $"Created image img_{image.Id.Replace("-", "")[..6]}. {GenerateImageTool.ShownOutput}"
+            $"Created image {imageRef}. To show anyone or anything in it again, list {imageRef} in images. {GenerateImageTool.ShownOutput}"
         );
         image.Width.ShouldBe(1216);
         image.Height.ShouldBe(832);
@@ -428,7 +429,9 @@ public sealed class GenerateImageToolTests
             .GetProperty("prompt")
             .GetProperty("description")
             .GetString()
-            .ShouldContain("only what to change");
+            .ShouldContain("only what changes");
+        // Models write arguments in order, so the images are decided before the prompt.
+        properties.EnumerateObject().First().Name.ShouldBe("images");
         properties
             .GetProperty("images")
             .GetProperty("items")
@@ -547,8 +550,9 @@ public sealed class GenerateImageToolTests
         // Assert
         result.IsError.ShouldBeFalse();
         var image = result.Image.ShouldNotBeNull();
+        var imageRef = $"img_{image.Id.Replace("-", "")[..6]}";
         result.Output.ShouldBe(
-            $"Edited image img_111111 into image img_{image.Id.Replace("-", "")[..6]}. {GenerateImageTool.ShownOutput}"
+            $"Edited image img_111111 into image {imageRef}. To show anyone or anything in it again, list {imageRef} in images. {GenerateImageTool.ShownOutput}"
         );
         image.AltText.ShouldBe("Make it night");
         image.Width.ShouldBe(832);
