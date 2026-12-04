@@ -792,6 +792,95 @@ public sealed class GenerateCompletionHandlerTests
     }
 
     [Fact]
+    public void BuildInput_WhenACallHasCutOffArguments_ShouldNotReplayIt()
+    {
+        // Arrange
+        CompletionMessageInput[] messages =
+        [
+            new(
+                "Done.",
+                Role.Assistant,
+                [
+                    new CompletionToolCallInput("call-1", "echo", "{}", "First"),
+                    new CompletionToolCallInput("call-2", "echo", """{"prompt":"A fo""", "Skipped"),
+                ]
+            ),
+        ];
+
+        // Act
+        var input = GenerateCompletionHandler.BuildInput(messages, ConversationImages.Empty, 100);
+
+        // Assert
+        input.ShouldBe([
+            new FunctionCallInputItemDto(new FunctionCallDto("call-1", "echo", "{}")),
+            new FunctionCallOutputInputItemDto("call-1", "First"),
+            new MessageInputItemDto(new MessageDto("Done.", RoleDto.Assistant)),
+        ]);
+    }
+
+    [Fact]
+    public void BuildInput_WhenListingImages_ShouldListThemUnderTheNewestUserMessage()
+    {
+        // Arrange
+        var hatId = new Id<GeneratedImage>("0a0a0a0a-0000-0000-0000-000000000000");
+        var seaId = new Id<GeneratedImage>("0b0b0b0b-0000-0000-0000-000000000000");
+        CompletionMessageInput[] messages =
+        [
+            new("This is me.", Role.User, Images: [ImagePart(FoxId)]),
+            new("", Role.Assistant, [ImageCall("call-1", hatId), ImageCall("call-2", OwlId)]),
+            new("Put me here", Role.User, Images: [ImagePart(seaId)]),
+        ];
+        var sea = new ConversationImage(seaId, "");
+        var images = new ConversationImages(
+            [
+                new ConversationImage(FoxId, ""),
+                new ConversationImage(hatId, "Add a pirate hat"),
+                new ConversationImage(OwlId, "An owl"),
+                sea,
+            ],
+            sea,
+            sea
+        );
+
+        // Act
+        var input = GenerateCompletionHandler.BuildInput(messages, images, 100, listsImages: true);
+
+        // Assert
+        var first = input[0].ShouldBeOfType<MessageInputItemDto>().Message.Content;
+        first.ShouldNotContain(GenerateCompletionHandler.ImageListHeader);
+        var newest = input[^1].ShouldBeOfType<MessageInputItemDto>().Message.Content;
+        newest.ShouldEndWith(
+            $"""
+            Put me here
+
+            [{GenerateCompletionHandler.ImageListHeader}
+            img_6f9619: a photo the user shared, saying "This is me."
+            img_0a0a0a: "Add a pirate hat"
+            {ConversationImage.RefOf(OwlId)}: "An owl"
+            img_0b0b0b: the photo attached to this message, always used; add the other images the picture needs]
+            """
+        );
+    }
+
+    [Fact]
+    public void BuildInput_WhenListingImagesInAChatWithoutAny_ShouldAddNothing()
+    {
+        // Arrange
+        CompletionMessageInput[] messages = [new("Hello", Role.User)];
+
+        // Act
+        var input = GenerateCompletionHandler.BuildInput(
+            messages,
+            ConversationImages.Empty,
+            100,
+            listsImages: true
+        );
+
+        // Assert
+        input.ShouldBe([new MessageInputItemDto(new MessageDto("Hello", RoleDto.User))]);
+    }
+
+    [Fact]
     public async Task Handle_WhenUserAttachedAnImage_ShouldPassItToTheToolContext()
     {
         // Arrange

@@ -1,8 +1,10 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Scopes;
+using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.Tools.GenerateImage;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources;
 using Ouranos.Pantheon.Modules.Hermes.Features.Assistants.ToolSources.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateCompletion.Schemas;
@@ -29,6 +31,12 @@ public sealed class GenerateCompletionHandler
     public const string UploadedPhotoHint =
         "a photo the user uploaded. You cannot see it, but your image tools can: never describe it or "
         + "guess what it shows, and pass on only what the user asks for.";
+
+    public const string ImageListHeader =
+        "Images in this chat, for \"images\" when a new picture shows the same person, thing or place "
+        + "again:";
+
+    private const int MaxListedPromptLength = 160;
 
     private readonly ILogger<GenerateCompletionHandler> _logger;
     private readonly IDbContextFactory<HermesDbContext> _dbContextFactory;
@@ -110,7 +118,8 @@ public sealed class GenerateCompletionHandler
                     BuildInput(
                         command.Conversation.Messages,
                         images,
-                        prompt.MaxToolOutputCharacters
+                        prompt.MaxToolOutputCharacters,
+                        listsImages: toolSet.Tools.Any(t => t.Name == GenerateImageTool.ToolName)
                     ),
                     toolSet.Tools,
                     context,
@@ -193,9 +202,10 @@ public sealed class GenerateCompletionHandler
     // photo has no prompt and the model cannot see it, so it is told not to describe it: a guessed
     // description in an edit instruction makes the image model redraw the photo to match.
     internal static List<ResponseInputItemDto> BuildInput(
-        IEnumerable<CompletionMessageInput> messages,
+        IReadOnlyList<CompletionMessageInput> messages,
         ConversationImages images,
-        int maxToolOutputCharacters
+        int maxToolOutputCharacters,
+        bool listsImages = false
     )
     {
         var input = new List<ResponseInputItemDto>();
@@ -206,6 +216,14 @@ public sealed class GenerateCompletionHandler
             {
                 foreach (var call in message.ToolCalls ?? [])
                 {
+                    // A reply cut off by its token limit leaves a call with half its arguments.
+                    // The model server rejects a chat that replays one, so every later turn
+                    // would fail.
+                    if (!IsJsonObject(call.Arguments))
+                    {
+                        continue;
+                    }
+
                     var output = call.Output.TruncateWithEllipsis(maxToolOutputCharacters);
                     // An output stored before tools named their image does not carry its ref.
                     if (
@@ -232,6 +250,11 @@ public sealed class GenerateCompletionHandler
                 .Select(DescribeAttachment);
             var content = string.Join('\n', [.. attachments, message.Content]).Trim();
 
+            if (listsImages && message.Role == Role.User && ReferenceEquals(message, messages[^1]))
+            {
+                content = $"{content}{DescribeImages(messages, images)}";
+            }
+
             if (string.IsNullOrWhiteSpace(content))
             {
                 continue;
@@ -241,6 +264,66 @@ public sealed class GenerateCompletionHandler
         }
 
         return input;
+    }
+
+    // A small model builds on the image it made last, or on none, unless it is shown what every
+    // image holds at the moment it decides: the calls that drew them are far up the chat by then.
+    // The list goes under the newest user message only, so the chat before it stays the same from
+    // turn to turn. A photo is listed with what the user said when sharing it ("This is me"),
+    // which is all anyone has told the model about it.
+    internal static string DescribeImages(
+        IReadOnlyList<CompletionMessageInput> messages,
+        ConversationImages images
+    )
+    {
+        if (images.Images.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var sharedWith = new Dictionary<Id<GeneratedImage>, string>();
+        foreach (var message in messages.Where(m => m.Role == Role.User))
+        {
+            foreach (var image in message.Images ?? [])
+            {
+                sharedWith.TryAdd(image.ImageId, message.Content.Trim());
+            }
+        }
+
+        var lines = images.Images.Select(image =>
+        {
+            if (image.Prompt.Length > 0)
+            {
+                return $"{image.Ref}: \"{image.Prompt.TruncateWithEllipsis(MaxListedPromptLength)}\"";
+            }
+
+            // What the user says with the photo they attach now is the request itself, right
+            // above the list.
+            if (image == images.Attached)
+            {
+                return $"{image.Ref}: the photo attached to this message, always used; add the other images the picture needs";
+            }
+
+            var said = sharedWith.GetValueOrDefault(image.Id, string.Empty);
+            return said.Length == 0
+                ? $"{image.Ref}: a photo the user shared"
+                : $"{image.Ref}: a photo the user shared, saying \"{said.TruncateWithEllipsis(MaxListedPromptLength)}\"";
+        });
+
+        return $"\n\n[{ImageListHeader}\n{string.Join('\n', lines)}]";
+    }
+
+    private static bool IsJsonObject(string arguments)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(arguments);
+            return document.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static string DescribeAttachment(ConversationImage image)
