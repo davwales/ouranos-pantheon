@@ -503,7 +503,8 @@ export type RecommendationGate =
   | "BelowMargin"
   | "MaxPositions"
   | "InsufficientBudget"
-  | "OrderLimit";
+  | "OrderLimit"
+  | "AlreadyHeld";
 
 export type RecommendationRejection = {
   gate: RecommendationGate;

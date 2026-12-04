@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.GetRecommendations.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
@@ -52,6 +54,8 @@ public sealed class GetRecommendationsHandler(
             ?? await LatestCompletedParticipationRateAsync(strategy.Id, cancellationToken)
             ?? BacktestDataOptions.DefaultVolumeParticipationRate;
 
+        var heldSymbols = await HeldSymbolsAsync(strategy.Id, cancellationToken);
+
         var result = await _engines
             .For(strategy.Configuration)
             .RecommendAsync(
@@ -59,6 +63,7 @@ public sealed class GetRecommendationsHandler(
                 strategy.Configuration,
                 query.Budget,
                 participationRate,
+                heldSymbols,
                 cancellationToken
             );
 
@@ -72,6 +77,33 @@ public sealed class GetRecommendationsHandler(
             result.SymbolsConsidered,
             result.Rejections
         );
+    }
+
+    /// <summary>
+    ///     Symbols the strategy has an open buy in: an order still pending, or one that was bought
+    ///     and is not yet sold in full.
+    /// </summary>
+    private async Task<List<Id<Symbol>>> HeldSymbolsAsync(
+        Id<Strategy> strategyId,
+        CancellationToken cancellationToken
+    )
+    {
+        return await _dbContext
+            .Positions.AsNoTracking()
+            .Where(p =>
+                p.StrategyId == strategyId
+                && p.Side == PositionSide.Buy
+                && (p.Status == PositionStatus.Pending || p.Status == PositionStatus.Bought)
+                && p.Quantity
+                    > _dbContext
+                        .Positions.Where(s =>
+                            s.LinkedBuyPositionId == p.Id && s.Status == PositionStatus.Sold
+                        )
+                        .Sum(s => s.Quantity)
+            )
+            .Select(p => p.SymbolId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
     }
 
     private async Task<decimal?> LatestCompletedParticipationRateAsync(

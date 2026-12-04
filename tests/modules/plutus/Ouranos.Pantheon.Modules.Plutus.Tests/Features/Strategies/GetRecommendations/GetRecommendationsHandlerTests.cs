@@ -4,9 +4,11 @@ using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.GetRecommendations;
 using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.GetRecommendations.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
 
@@ -97,6 +99,115 @@ public sealed class GetRecommendationsHandlerTests
         }
 
         return backtest;
+    }
+
+    private static Id<Symbol> NewSymbolId()
+    {
+        return new Id<Symbol>(Guid.NewGuid().ToString());
+    }
+
+    private async Task<Position> SeedBuyAsync(
+        Strategy strategy,
+        Id<Symbol> symbolId,
+        PositionStatus status,
+        decimal quantity = 10m
+    )
+    {
+        var buy = Position.Create(
+            PositionSide.Buy,
+            strategy.MarketId,
+            symbolId,
+            100m,
+            quantity,
+            strategy.Id
+        );
+
+        if (status != PositionStatus.Pending)
+        {
+            buy.Close(status);
+        }
+
+        await _dbContext.SeedData(buy);
+        return buy;
+    }
+
+    private async Task SeedSellAsync(Position buy, PositionStatus status, decimal quantity)
+    {
+        var sell = Position.Create(
+            PositionSide.Sell,
+            buy.MarketId,
+            buy.SymbolId,
+            120m,
+            quantity,
+            buy.StrategyId,
+            linkedBuyPosition: buy
+        );
+
+        if (status != PositionStatus.Pending)
+        {
+            sell.Close(status);
+        }
+
+        await _dbContext.SeedData(sell);
+    }
+
+    [Fact]
+    public async Task Handle_WhenStrategyHasOpenBuys_ShouldPassTheirSymbolsAsHeld()
+    {
+        // Arrange
+        var strategy = await SeedStrategyAsync(StrategyTestFactory.Swing());
+        var pending = NewSymbolId();
+        var bought = NewSymbolId();
+        var partlySold = NewSymbolId();
+        var sellPending = NewSymbolId();
+
+        await SeedBuyAsync(strategy, pending, PositionStatus.Pending);
+        await SeedBuyAsync(strategy, bought, PositionStatus.Bought);
+        await SeedBuyAsync(strategy, bought, PositionStatus.Bought);
+        await SeedSellAsync(
+            await SeedBuyAsync(strategy, partlySold, PositionStatus.Bought),
+            PositionStatus.Sold,
+            4m
+        );
+        await SeedSellAsync(
+            await SeedBuyAsync(strategy, sellPending, PositionStatus.Bought),
+            PositionStatus.Pending,
+            10m
+        );
+
+        // Act
+        await _handler.Handle(
+            new GetRecommendationsInput(strategy.Id, strategy.MarketId, 1000m),
+            CancellationToken.None
+        );
+
+        // Assert
+        _swingEngine.HeldSymbols.ShouldBe([pending, bought, partlySold, sellPending], true);
+    }
+
+    [Fact]
+    public async Task Handle_WhenBuysAreClosedOrBelongToAnotherStrategy_ShouldNotPassThemAsHeld()
+    {
+        // Arrange
+        var strategy = await SeedStrategyAsync(StrategyTestFactory.Swing());
+        var other = await SeedStrategyAsync(StrategyTestFactory.Swing());
+
+        await SeedBuyAsync(strategy, NewSymbolId(), PositionStatus.DidNotBuy);
+        await SeedBuyAsync(other, NewSymbolId(), PositionStatus.Bought);
+        await SeedSellAsync(
+            await SeedBuyAsync(strategy, NewSymbolId(), PositionStatus.Bought),
+            PositionStatus.Sold,
+            10m
+        );
+
+        // Act
+        await _handler.Handle(
+            new GetRecommendationsInput(strategy.Id, strategy.MarketId, 1000m),
+            CancellationToken.None
+        );
+
+        // Assert
+        _swingEngine.HeldSymbols.ShouldBeEmpty();
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
@@ -37,15 +38,17 @@ public interface IStrategyEngine
     ParameterSpace CreateParameterSpace(StrategyConfiguration seed);
 
     /// <summary>
-    ///     What the strategy would buy right now with <paramref name="budget" /> and nothing held,
-    ///     each order capped at <paramref name="participationRate" /> of the symbol's volume, and
-    ///     how many symbols each gate removed on the way.
+    ///     What the strategy would buy right now with <paramref name="budget" />, each order capped
+    ///     at <paramref name="participationRate" /> of the symbol's volume, and how many symbols
+    ///     each gate removed on the way. <paramref name="heldSymbols" /> are not bought again and
+    ///     each takes up one of the strategy's positions.
     /// </summary>
     Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         StrategyConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     );
 }

@@ -228,6 +228,7 @@ public sealed class FlipEngineTests
                 configuration,
                 10_000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -259,6 +260,7 @@ public sealed class FlipEngineTests
                 configuration,
                 1_000_000m,
                 1m,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -268,6 +270,7 @@ public sealed class FlipEngineTests
                 configuration,
                 1_000_000m,
                 0.01m,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -297,6 +300,7 @@ public sealed class FlipEngineTests
                 configuration,
                 10_000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -326,6 +330,7 @@ public sealed class FlipEngineTests
                 configuration,
                 10_000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -347,6 +352,7 @@ public sealed class FlipEngineTests
                 new FlipConfiguration(),
                 1_000_000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -370,6 +376,7 @@ public sealed class FlipEngineTests
                 new FlipConfiguration(),
                 10_000m,
                 BacktestDataOptions.DefaultVolumeParticipationRate,
+                [],
                 CancellationToken.None
             )
         ).Recommendations;
@@ -395,6 +402,7 @@ public sealed class FlipEngineTests
             new FlipConfiguration(MaxOpenOrders: 2, MaxPositionPercent: 0.5m),
             10_000m,
             BacktestDataOptions.DefaultVolumeParticipationRate,
+            [],
             CancellationToken.None
         );
 
@@ -404,6 +412,36 @@ public sealed class FlipEngineTests
         result.Rejections.ShouldBe([
             new RecommendationRejection(RecommendationGate.BelowMargin, 1),
             new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+        ]);
+    }
+
+    [Fact]
+    public async Task RecommendAsync_WhenSymbolsAreHeld_ShouldSkipThemAndCountThemAsOpenOrders()
+    {
+        // Arrange
+        var held = FlipTestData.Bouncing(200, 100f, 130f, name: "A");
+        ArrangeData(
+            held,
+            FlipTestData.Bouncing(200, 100f, 125f, name: "B"),
+            FlipTestData.Bouncing(200, 100f, 120f, name: "C")
+        );
+
+        // Act
+        var result = await _engine.RecommendAsync(
+            MarketId,
+            new FlipConfiguration(MaxOpenOrders: 2, MaxPositionPercent: 0.5m),
+            10_000m,
+            BacktestDataOptions.DefaultVolumeParticipationRate,
+            [held.SymbolId],
+            CancellationToken.None
+        );
+
+        // Assert
+        result.Recommendations.ShouldHaveSingleItem().SymbolName.ShouldBe("B");
+        result.SymbolsConsidered.ShouldBe(3);
+        result.Rejections.ShouldBe([
+            new RecommendationRejection(RecommendationGate.MaxPositions, 1),
+            new RecommendationRejection(RecommendationGate.AlreadyHeld, 1),
         ]);
     }
 

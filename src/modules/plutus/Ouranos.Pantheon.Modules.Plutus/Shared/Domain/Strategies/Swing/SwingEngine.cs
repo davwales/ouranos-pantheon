@@ -4,6 +4,7 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Inputs;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Swing;
@@ -115,16 +116,19 @@ public sealed class SwingEngine(
 
     /// <summary>
     ///     Scores today's partial trading against the last days of signal history, then picks and
-    ///     sizes symbols exactly as the simulator would on its next day with nothing held.
+    ///     sizes symbols exactly as the simulator would on its next day holding
+    ///     <paramref name="heldSymbols" />.
     /// </summary>
     protected override async Task<RecommendationSet> RecommendAsync(
         Id<Market> marketId,
         SwingConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     )
     {
+        var held = heldSymbols.ToHashSet();
         var now = DateTimeOffset.UtcNow;
         var decisionDay = DateOnly.FromDateTime(now.UtcDateTime).AddDays(1);
         var firstDay = decisionDay.AddDays(-SwingScoring.SignalHistoryWindowSize);
@@ -151,6 +155,12 @@ public sealed class SwingEngine(
 
         foreach (var symbol in market.Symbols)
         {
+            if (held.Contains(symbol.Id))
+            {
+                tally.Reject(RecommendationGate.AlreadyHeld);
+                continue;
+            }
+
             if (!inputs.TryGetValue(symbol.Id, out var symbolInputs) || !symbolInputs.IsEligible)
             {
                 tally.Reject(RecommendationGate.Illiquid);
@@ -171,7 +181,7 @@ public sealed class SwingEngine(
             candidates,
             configuration,
             _ => false,
-            0,
+            held.Count,
             budget,
             (candidate, positionBudget) =>
             {

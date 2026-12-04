@@ -26,4 +26,7 @@ public enum RecommendationGate
 
     /// <summary>The symbol's order limit leaves too small an order.</summary>
     OrderLimit = 8,
+
+    /// <summary>The strategy already has an open position in the symbol.</summary>
+    AlreadyHeld = 9,
 }

@@ -19,4 +19,5 @@ export const RECOMMENDATION_GATE_LABELS: Record<RecommendationGate, string> = {
   MaxPositions: "outranked once every position was filled",
   InsufficientBudget: "unaffordable with the budget left",
   OrderLimit: "held back by their order limit",
+  AlreadyHeld: "already held",
 };

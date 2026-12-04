@@ -26,7 +26,10 @@ The market overview and volume heatmap endpoints are cached with the platform's 
 mechanism, which was introduced for them
 ([ADR 0010](../../../../docs/adr/0010-server-side-output-caching-for-dashboard-aggregates.md)).
 Strategy recommendations are cached for 5 minutes and tagged per strategy, so updating or
-deleting a strategy evicts only its own entries.
+deleting a strategy evicts only its own entries. A strategy does not recommend a symbol it
+already holds (an open buy position attributed to it: pending, or bought and not yet sold in
+full), and each held symbol takes up one of its positions or open orders, so every position
+write evicts all cached recommendations.
 
 ## 8.3 WebSocket Feeds
 

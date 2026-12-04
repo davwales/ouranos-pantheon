@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OutputCaching;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.ClosePosition.Schemas;
+using Ouranos.Pantheon.Modules.Plutus.Features.Strategies.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Wolverine;
@@ -19,10 +21,14 @@ public static class ClosePositionEndpoint
         Id<Position> positionId,
         ClosePositionBody body,
         IMessageBus bus,
+        IOutputCacheStore outputCacheStore,
         CancellationToken ct
     )
     {
         var input = new ClosePositionInput(positionId, body.CloseStatus);
-        return Results.Ok(await bus.InvokeAsync<ClosePositionResponse>(input, ct));
+        var result = await bus.InvokeAsync<ClosePositionResponse>(input, ct);
+
+        await outputCacheStore.EvictByTagAsync(RecommendationCache.AllTag, ct);
+        return Results.Ok(result);
     }
 }

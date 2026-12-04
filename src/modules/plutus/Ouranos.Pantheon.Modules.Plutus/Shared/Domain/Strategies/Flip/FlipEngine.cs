@@ -2,6 +2,7 @@ using Ardalis.GuardClauses;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Markets;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Engine;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Optimization;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Flip;
@@ -126,9 +127,11 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
         FlipConfiguration configuration,
         decimal budget,
         decimal participationRate,
+        IReadOnlyCollection<Id<Symbol>> heldSymbols,
         CancellationToken cancellationToken
     )
     {
+        var held = heldSymbols.ToHashSet();
         var now = DateTimeOffset.UtcNow;
 
         var data = await _dataService.LoadAsync(
@@ -140,9 +143,13 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
 
         var endHour = LastCompleteHour(data);
         var tally = new RecommendationTally();
+        tally.Reject(
+            RecommendationGate.AlreadyHeld,
+            data.Series.Count(s => held.Contains(s.SymbolId))
+        );
 
         var candidates = FlipQuoter.Rank(
-            data.Series,
+            data.Series.Where(s => !held.Contains(s.SymbolId)),
             endHour,
             configuration,
             data.Rules,
@@ -157,7 +164,7 @@ public sealed class FlipEngine(IFlipDataQueryService dataService)
         foreach (
             var (candidate, volume) in FlipSimulator.PlanOrders(
                 candidates,
-                configuration.MaxOpenOrders,
+                configuration.MaxOpenOrders - held.Count,
                 positionBudget,
                 budget,
                 _ => 0m,
