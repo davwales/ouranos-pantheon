@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/hermes";
 import { toMessageInput, useMessageController } from "@/hooks/use-message-controller";
 import { toUploadImageInput } from "@/lib/photo-upload";
+import { Button } from "@/components/ui/button";
 import { Bookmark, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -119,6 +120,7 @@ export default function ChatInterfaceView({
     updateMessageContent,
     deleteMessage,
     retryMessage,
+    retryGeneration,
     compactMessages,
   } = useMessageController({
     initialMessages: initialMessages ?? [],
@@ -360,9 +362,23 @@ export default function ChatInterfaceView({
         />
       </ImageActionsContext.Provider>
       {(generationError || attachError) && (
-        <p role="alert" className="mx-auto w-full max-w-3xl px-2 text-sm text-destructive">
-          {generationError || attachError}
-        </p>
+        <div
+          role="alert"
+          className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 text-sm text-destructive"
+        >
+          <p>{generationError || attachError}</p>
+          {generationError && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isGenerating || isCompacting}
+              onClick={() => void retryGeneration()}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
       )}
 
       <FooterContent>
