@@ -54,15 +54,15 @@ public sealed class ForecastGeneratorJob : IScheduledJob
             return;
         }
 
-        var symbols = await LoadForecastableSymbolsAsync(ct);
+        var generatedAt = DateTimeOffset.UtcNow;
+        var targetBase = new DateTimeOffset(generatedAt.UtcDateTime.Date, TimeSpan.Zero);
+
+        var symbols = await LoadSymbolsToForecastAsync(targetBase, ct);
         if (symbols.Count == 0)
         {
             _logger.LogInformation("No symbols to process. Skipping execution.");
             return;
         }
-
-        var generatedAt = DateTimeOffset.UtcNow;
-        var targetBase = new DateTimeOffset(generatedAt.UtcDateTime.Date, TimeSpan.Zero);
 
         await WarnIfRunsWereMissedAsync(targetBase, ct);
 
@@ -75,6 +75,7 @@ public sealed class ForecastGeneratorJob : IScheduledJob
         _dbContext.ForecastRuns.Add(run);
 
         var totalForecasts = 0;
+        var failedBatches = 0;
 
         foreach (var batch in symbols.Batch(_options.Value.Forecasting.BatchSize))
         {
@@ -86,14 +87,12 @@ public sealed class ForecastGeneratorJob : IScheduledJob
                 continue;
             }
 
-            var predictions = await _forecastModelClient.ForecastAsync(
-                new ForecastModelRequest(
-                    _options.Value.Forecasting.NumPredictions,
-                    [.. inputs.Select(i => i.HistoricalPoints)],
-                    _options.Value.Forecasting.ModelName
-                ),
-                ct
-            );
+            var predictions = await TryForecastAsync(inputs, ct);
+            if (predictions is null)
+            {
+                failedBatches++;
+                continue;
+            }
 
             var forecasts = new List<Forecast>(inputs.Count);
             var records = new List<ForecastRecord>();
@@ -164,6 +163,55 @@ public sealed class ForecastGeneratorJob : IScheduledJob
         }
 
         _logger.LogInformation("Generated {Count} forecasts.", totalForecasts);
+
+        if (failedBatches > 0)
+        {
+            // Fails the run so the scheduler shows it; running the job again forecasts only the
+            // symbols that are still missing today's forecast.
+            throw new InvalidOperationException(
+                $"{failedBatches} forecast batches failed; {totalForecasts} forecasts were generated."
+            );
+        }
+    }
+
+    /// <summary>One batch's predictions, or null when the model failed for that batch.</summary>
+    private async Task<List<List<ForecastModelPoint>>?> TryForecastAsync(
+        List<SymbolForecastInput> inputs,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            var predictions = await _forecastModelClient.ForecastAsync(
+                new ForecastModelRequest(
+                    _options.Value.Forecasting.NumPredictions,
+                    [.. inputs.Select(i => i.HistoricalPoints)],
+                    _options.Value.Forecasting.ModelName
+                ),
+                ct
+            );
+
+            if (predictions.Count == inputs.Count)
+            {
+                return predictions;
+            }
+
+            _logger.LogError(
+                "Skipping a forecast batch: the model returned {predictionCount} forecasts for {symbolCount} symbols.",
+                predictions.Count,
+                inputs.Count
+            );
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(
+                ex,
+                "Skipping a forecast batch of {symbolCount} symbols: the model request failed.",
+                inputs.Count
+            );
+        }
+
+        return null;
     }
 
     private async Task WarnIfRunsWereMissedAsync(DateTimeOffset targetBase, CancellationToken ct)
@@ -192,7 +240,14 @@ public sealed class ForecastGeneratorJob : IScheduledJob
         }
     }
 
-    private async Task<List<Symbol>> LoadForecastableSymbolsAsync(CancellationToken ct)
+    /// <summary>
+    ///     Symbols of forecastable markets that have no forecast from today yet, so a second run on
+    ///     the same day adds no duplicates and only fills in what an earlier run left out.
+    /// </summary>
+    private async Task<List<Symbol>> LoadSymbolsToForecastAsync(
+        DateTimeOffset targetBase,
+        CancellationToken ct
+    )
     {
         var forecastableMarketIds = await _dbContext
             .Markets.AsNoTracking()
@@ -207,7 +262,10 @@ public sealed class ForecastGeneratorJob : IScheduledJob
 
         return await _dbContext
             .Symbols.AsNoTracking()
-            .Where(s => forecastableMarketIds.Contains(s.MarketId))
+            .Where(s =>
+                forecastableMarketIds.Contains(s.MarketId)
+                && !_dbContext.Forecasts.Any(f => f.SymbolId == s.Id && f.CreatedAt >= targetBase)
+            )
             .ToListAsync(ct);
     }
 

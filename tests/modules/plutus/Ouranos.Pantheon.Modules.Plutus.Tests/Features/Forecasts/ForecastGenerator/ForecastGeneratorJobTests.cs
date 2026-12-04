@@ -27,8 +27,12 @@ public sealed class ForecastGeneratorJobTests
     public ForecastGeneratorJobTests()
     {
         _dbContext = DbContextExtensions.Mock<PlutusDbContext>();
+        _job = CreateJob(batchSize: 500);
+    }
 
-        _job = new ForecastGeneratorJob(
+    private ForecastGeneratorJob CreateJob(int batchSize)
+    {
+        return new ForecastGeneratorJob(
             _logger,
             _dbContext,
             _mlClient,
@@ -39,7 +43,7 @@ public sealed class ForecastGeneratorJobTests
                         IsEnabled: true,
                         NumPredictions: 7,
                         HistoryDays: 30,
-                        BatchSize: 500,
+                        BatchSize: batchSize,
                         ModelName: "plutus-forecasting-v2",
                         MinimumPathMove: 1m
                     ),
@@ -202,7 +206,7 @@ public sealed class ForecastGeneratorJobTests
     }
 
     [Fact]
-    public async Task Execute_WhenExistingForecastsExist_ShouldRetainThemAndAddNew()
+    public async Task Execute_WhenSymbolHasAForecastFromAnEarlierDay_ShouldRetainItAndAddNew()
     {
         // Arrange
         var market = CreateMarket(isForecastingEnabled: true);
@@ -216,6 +220,7 @@ public sealed class ForecastGeneratorJobTests
             new ForecastPoint(50m, 40m, 60m, 100m),
             CreateDomainPredictions(count: 7)
         );
+        existingForecast.WithCreatedAt(DateTimeOffset.UtcNow.AddDays(-1));
 
         await _dbContext.SeedData(market);
         await _dbContext.SeedData(symbol);
@@ -234,6 +239,155 @@ public sealed class ForecastGeneratorJobTests
         _dbContext.Forecasts.Count().ShouldBe(2);
         _dbContext.Forecasts.ShouldContain(f => f.Id == existingForecast.Id);
         _dbContext.Forecasts.ShouldContain(f => f.Id != existingForecast.Id);
+    }
+
+    [Fact]
+    public async Task Execute_WhenRunTwiceOnTheSameDay_ShouldNotForecastTheSameSymbolAgain()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbol = CreateSymbol(market.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData(CreateTrades(symbol.Id));
+
+        _mlClient
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+                Task.FromResult(new List<List<MlForecastPoint>> { CreateMlPredictions(7) })
+            );
+
+        await _job.Execute(CancellationToken.None);
+
+        // Act
+        await _job.Execute(CancellationToken.None);
+
+        // Assert
+        await _mlClient
+            .Received(1)
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>());
+        _dbContext.Forecasts.Count().ShouldBe(1);
+        _dbContext.ForecastRecords.Count().ShouldBe(7);
+        _dbContext.ForecastRuns.Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Execute_WhenABatchFails_ShouldSaveTheOtherBatchesAndFailTheRun()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbolA = CreateSymbol(market.Id);
+        var symbolB = CreateSymbol(market.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbolA);
+        await _dbContext.SeedData(symbolB);
+        await _dbContext.SeedData(CreateTrades(symbolA.Id));
+        await _dbContext.SeedData(CreateTrades(symbolB.Id));
+
+        _mlClient
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => Task.FromException<List<List<MlForecastPoint>>>(new HttpRequestException()),
+                _ => Task.FromResult(new List<List<MlForecastPoint>> { CreateMlPredictions(7) })
+            );
+
+        var job = CreateJob(batchSize: 1);
+
+        // Act
+        var execute = () => job.Execute(CancellationToken.None);
+        var exception = await execute.ShouldThrowAsync<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("1 forecast batches failed");
+        _dbContext.Forecasts.Count().ShouldBe(1);
+        _dbContext.ForecastRecords.Count().ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task Execute_WhenRunAgainAfterAFailedBatch_ShouldForecastOnlyTheMissingSymbols()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbolA = CreateSymbol(market.Id);
+        var symbolB = CreateSymbol(market.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbolA);
+        await _dbContext.SeedData(symbolB);
+        await _dbContext.SeedData(CreateTrades(symbolA.Id));
+        await _dbContext.SeedData(CreateTrades(symbolB.Id));
+
+        _mlClient
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                _ => Task.FromException<List<List<MlForecastPoint>>>(new HttpRequestException()),
+                _ => Task.FromResult(new List<List<MlForecastPoint>> { CreateMlPredictions(7) })
+            );
+
+        var job = CreateJob(batchSize: 1);
+        var firstRun = () => job.Execute(CancellationToken.None);
+        await firstRun.ShouldThrowAsync<InvalidOperationException>();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        await _mlClient
+            .Received(3)
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>());
+        _dbContext.Forecasts.Select(f => f.SymbolId).Distinct().Count().ShouldBe(2);
+        _dbContext.Forecasts.Count().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Execute_WhenModelReturnsTheWrongNumberOfForecasts_ShouldSaveNothingAndFailTheRun()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbol = CreateSymbol(market.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData(CreateTrades(symbol.Id));
+
+        _mlClient
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new List<List<MlForecastPoint>>()));
+
+        // Act
+        var execute = () => _job.Execute(CancellationToken.None);
+        await execute.ShouldThrowAsync<InvalidOperationException>();
+
+        // Assert
+        _dbContext.Forecasts.Count().ShouldBe(0);
+        _dbContext.ForecastRuns.Count().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Execute_WhenCancelledDuringTheModelRequest_ShouldPropagateTheCancellation()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbol = CreateSymbol(market.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData(CreateTrades(symbol.Id));
+
+        using var cancellation = new CancellationTokenSource();
+        _mlClient
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns<Task<List<List<MlForecastPoint>>>>(_ =>
+            {
+                cancellation.Cancel();
+                throw new OperationCanceledException(cancellation.Token);
+            });
+
+        // Act & Assert
+        var execute = () => _job.Execute(cancellation.Token);
+        await execute.ShouldThrowAsync<OperationCanceledException>();
     }
 
     [Fact]

@@ -69,6 +69,11 @@ was generated, and returned with its generation time so clients can show its age
 a run missed while the host was down only once, so the job logs a warning when the previous run is
 older than yesterday's.
 
+A run forecasts only the symbols without a forecast from the current UTC day, so running the job
+again (from the dashboard, or by the startup catch-up) adds no duplicates. A batch the model
+fails on is logged and skipped while the remaining batches are still saved; the run then ends as
+failed, and the next run on that day fills in the symbols it left out.
+
 The job sends `Forecasting:ModelName` as the request's `model`, so the recorded run always names
 the model that produced it. The default, `plutus-forecasting-v2`, predicts each of the next seven
 days directly from the last 30 daily points, so `NumPredictions` cannot exceed seven with it.
