@@ -54,7 +54,9 @@ Saving a conversation without a name names it after the user's first message, so
 waits on a model. `POST /api/hermes/conversations/{id}/name` then replaces that with a title
 generated from the opening of the shown branch, and returns the resulting name with whether it
 was generated. Naming is best-effort: when the model fails or returns nothing the conversation
-keeps its name, and one renamed while the title was being generated keeps the user's name.
+keeps its name, and one renamed while the title was being generated keeps the user's name. The
+interface calls it once after saving and again whenever a new name is requested for a saved
+conversation, and types a changed name into the page header and breadcrumb.
 
 ### Scheduled Jobs
 

@@ -96,4 +96,66 @@ describe("useGeneratedConversationName", () => {
 
     expect(onNamed).not.toHaveBeenCalled();
   });
+
+  it("generates a name on demand and reports it", async () => {
+    const { resolve } = deferredName();
+    const onNamed = vi.fn();
+    const { result } = renderHook(() =>
+      useGeneratedConversationName("c6", onNamed),
+    );
+    expect(result.current.isNaming).toBe(false);
+
+    let generated!: Promise<boolean>;
+    act(() => {
+      generated = result.current.generateName();
+    });
+    expect(result.current.isNaming).toBe(true);
+
+    await act(async () =>
+      resolve({ id: "c6", name: "Trip planning", isGenerated: true }),
+    );
+
+    expect(await generated).toBe(true);
+    expect(result.current.isNaming).toBe(false);
+    expect(onNamed).toHaveBeenCalledExactlyOnceWith("Trip planning");
+  });
+
+  it("reports an on-demand name that was not generated as kept", async () => {
+    const { resolve } = deferredName();
+    const onNamed = vi.fn();
+    const { result } = renderHook(() =>
+      useGeneratedConversationName("c7", onNamed),
+    );
+
+    let generated!: Promise<boolean>;
+    act(() => {
+      generated = result.current.generateName();
+    });
+    await act(async () =>
+      resolve({ id: "c7", name: "New Conversation", isGenerated: false }),
+    );
+
+    expect(await generated).toBe(false);
+    expect(result.current.isNaming).toBe(false);
+    expect(onNamed).not.toHaveBeenCalled();
+  });
+
+  it("joins the request already in flight instead of starting another", async () => {
+    const { resolve } = deferredName();
+    const onNamed = vi.fn();
+    const { result } = renderHook(() =>
+      useGeneratedConversationName("c8", onNamed),
+    );
+
+    act(() => {
+      void result.current.generateName();
+      void result.current.generateName();
+    });
+    await act(async () =>
+      resolve({ id: "c8", name: "Trip planning", isGenerated: true }),
+    );
+
+    expect(hermesApi.generateConversationName).toHaveBeenCalledOnce();
+    expect(onNamed).toHaveBeenCalledExactlyOnceWith("Trip planning");
+  });
 });
