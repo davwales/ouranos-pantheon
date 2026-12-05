@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStreamingMessage } from "@/hooks/use-streaming-message";
 import { ApiError } from "@/lib/api-client";
 import { hermesApi, streamCompletion, streamCompact, streamRun } from "@/lib/api/hermes";
@@ -10,6 +10,7 @@ import {
   type MessageInput,
   type ReasoningEffort,
   Role,
+  type SavedConversation,
 } from "@/lib/api/hermes-types";
 import { type LoraFormInput, TraitFormInput } from "@/app/(hermes)/hermes/types";
 import {
@@ -24,21 +25,35 @@ import {
   toolCallsOf,
   withEditedText,
 } from "@/app/(hermes)/hermes/components/message-parts";
+import {
+  type MessageTree,
+  append,
+  branchOf,
+  latestLeafOf,
+  prune,
+  splice,
+  update,
+} from "@/app/(hermes)/hermes/components/message-tree";
 import { generateID } from "@/lib/utils";
 
 const FALLBACK_ERROR = "The response could not be generated. Please try again.";
 const LOST_ERROR =
   "The connection was lost. Retry or reload the page to pick the reply up again.";
 
-/** A message with a client-side id that stays stable while it streams and when it is edited. */
-export type ChatMessage = MessageInput & { clientId: string };
-
-export function toChatMessage(message: MessageInput): ChatMessage {
-  return { ...message, clientId: generateID() };
-}
-
-export function toMessageInput({ clientId: _clientId, ...message }: ChatMessage): MessageInput {
-  return message;
+/**
+ * The messages of a saved conversation and the branch to show. While a reply is being generated
+ * the active message is the one being answered, so the reply goes right under it; otherwise the
+ * branch it is on is shown to its end.
+ */
+export function toMessageTree(
+  saved: Pick<SavedConversation, "messages" | "activeMessageId" | "hasActiveRun">,
+): MessageTree {
+  return {
+    all: saved.messages,
+    leafId: saved.hasActiveRun
+      ? saved.activeMessageId
+      : latestLeafOf(saved.messages, saved.activeMessageId),
+  };
 }
 
 export type TokenUsage = {
@@ -48,7 +63,7 @@ export type TokenUsage = {
 };
 
 export function useMessageController(params: {
-  initialMessages: MessageInput[];
+  initialMessages: MessageTree;
   initialTokenUsage: TokenUsage | null;
   model: {
     modelIdentifier: string;
@@ -71,9 +86,16 @@ export function useMessageController(params: {
   hasActiveRun?: boolean;
   onTokenUsageChange?: (usage: TokenUsage | null) => void;
   onSystemPromptChange?: (prompt: string | null) => void;
-  onMessagesPersist?: (messages: MessageInput[]) => void;
+  /** Saves a change made here. Without `messages`, only the shown branch changed. */
+  onMessagesPersist?: (change: {
+    messages?: MessageInput[];
+    activeMessageId: string | null;
+  }) => void;
 }): {
-  messages: ChatMessage[];
+  /** The shown branch. */
+  messages: MessageInput[];
+  /** The messages on every branch. */
+  allMessages: MessageInput[];
   streamingParts: AssistantChatPart[] | null;
   isGenerating: boolean;
   generationError: string | null;
@@ -82,12 +104,12 @@ export function useMessageController(params: {
   compactionError: string | null;
   tokenUsage: TokenUsage | null;
   addUserMessage: (content: string, image?: ImageMessagePart) => Promise<void>;
-  updateMessageContent: (index: number, content: string) => void;
+  editMessage: (index: number, content: string) => Promise<void>;
   deleteMessage: (index: number) => void;
   retryMessage: (index: number) => Promise<void>;
   retryGeneration: () => Promise<void>;
-  compactMessages: (messagesToCompact: ChatMessage[]) => Promise<void>;
-  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  compactMessages: () => Promise<void>;
+  showBranch: (messageId: string) => void;
 } {
   const {
     initialMessages,
@@ -105,9 +127,8 @@ export function useMessageController(params: {
     onMessagesPersist,
   } = params;
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    initialMessages.map(toChatMessage),
-  );
+  const [tree, setTree] = useState(initialMessages);
+  const messages = useMemo(() => branchOf(tree), [tree]);
   const [isCompacting, setIsCompacting] = useState(false);
   const [compactionError, setCompactionError] = useState<string | null>(null);
   const [tokenUsage, setTokenUsage] = useState<TokenUsage | null>(
@@ -146,14 +167,14 @@ export function useMessageController(params: {
   // stream, if anything did.
   const followReply = useCallback(
     async (
+      replyId: string,
       open: (signal: AbortSignal) => AsyncGenerator<CompletionChunk>,
     ): Promise<unknown> => {
       const controller = new AbortController();
       abortRef.current = controller;
-      const clientId = generateID();
       setGenerationError(null);
       setStreamingParts([]);
-      setMessages((prev) => [...prev, { clientId, role: Role.Assistant, content: "" }]);
+      setTree((prev) => append(prev, { id: replyId, role: Role.Assistant, content: "" }));
 
       let parts: AssistantChatPart[] = [];
       let failure: string | null = null;
@@ -202,15 +223,11 @@ export function useMessageController(params: {
       const content = textOf(finished);
       const isAnswered = content !== "" || finished.some((part) => part.kind === "image");
 
-      setMessages((prev) => {
-        const updated = prev.slice(0, -1);
-        return isAnswered
-          ? [
-              ...updated,
-              { clientId, role: Role.Assistant, content, parts: toMessageParts(finished) },
-            ]
-          : updated;
-      });
+      setTree((prev) =>
+        isAnswered
+          ? update(prev, replyId, { content, parts: toMessageParts(finished) })
+          : prune(prev, replyId),
+      );
 
       setGenerationError(failure);
       setStreamingParts(null);
@@ -221,7 +238,8 @@ export function useMessageController(params: {
 
   // A saved conversation's turn runs on the server whether or not anyone is watching. After a
   // reload or a lost connection the saved messages are the truth again, and a turn that is
-  // still running is followed from its start.
+  // still running is followed from its start. The followed reply's id is the server's to know,
+  // so the saved messages are loaded once more when the turn ends.
   const resume = useCallback(async () => {
     if (!conversationId || isResumingRef.current) return;
 
@@ -229,14 +247,13 @@ export function useMessageController(params: {
     try {
       while (true) {
         const saved = await hermesApi.getConversation(conversationId);
-        setMessages(saved.messages.map(toChatMessage));
+        setTree(toMessageTree(saved));
         setTokenUsage(saved.tokenUsage ?? null);
         setGenerationError(null);
 
         if (!saved.hasActiveRun) return;
 
-        const broken = await followReply((signal) => streamRun(conversationId, signal));
-        if (!broken) return;
+        await followReply(generateID(), (signal) => streamRun(conversationId, signal));
       }
     } catch {
       setGenerationError(LOST_ERROR);
@@ -254,11 +271,15 @@ export function useMessageController(params: {
     if (hasActiveRun) void resumeRef.current();
   }, [hasActiveRun]);
 
+  // Asks for a reply to the last message of the given tree's shown branch.
   const generateCompletion = useCallback(
-    async (currentMessages: ChatMessage[]) => {
-      if (isGenerating) return;
+    async (current: MessageTree) => {
+      const currentMessages = branchOf(current);
+      const last = currentMessages.at(-1);
+      if (isGenerating || !last) return;
 
-      const broken = await followReply((signal) =>
+      const replyId = generateID();
+      const broken = await followReply(replyId, (signal) =>
         streamCompletion(
           {
             conversation: {
@@ -291,7 +312,10 @@ export function useMessageController(params: {
               toolSetId,
             },
             ...(conversationId
-              ? { conversationId, messageCount: currentMessages.length }
+              ? {
+                  conversationId,
+                  turn: { messageId: last.id, parentId: last.parentId, replyId },
+                }
               : {}),
           },
           signal,
@@ -333,69 +357,89 @@ export function useMessageController(params: {
     async (content: string, image?: ImageMessagePart) => {
       if (!content.trim() || isCompacting || isGenerating) return;
 
-      const userMessage = toChatMessage(
-        image ? { role: Role.User, content, parts: [image] } : { role: Role.User, content },
-      );
-      const updatedMessages = [...messages, userMessage];
-      setMessages(updatedMessages);
-      await generateCompletion(updatedMessages);
-    },
-    [messages, isCompacting, isGenerating, generateCompletion],
-  );
-
-  const updateMessageContent = useCallback(
-    (index: number, content: string) => {
-      setMessages((prev) => {
-        const updatedMessages = [...prev];
-        const message = updatedMessages[index];
-        updatedMessages[index] = {
-          ...message,
-          content,
-          parts: withEditedText(message.parts, content),
-        };
-        if (conversationId) {
-          onMessagesPersist?.(updatedMessages.map(toMessageInput));
-        }
-        return updatedMessages;
+      const next = append(tree, {
+        id: generateID(),
+        role: Role.User,
+        content,
+        ...(image ? { parts: [image] } : {}),
       });
+      setTree(next);
+      await generateCompletion(next);
     },
-    [conversationId, onMessagesPersist],
+    [tree, isCompacting, isGenerating, generateCompletion],
   );
 
+  const persist = useCallback(
+    (next: MessageTree) => onMessagesPersist?.({ messages: next.all, activeMessageId: next.leafId }),
+    [onMessagesPersist],
+  );
+
+  // An edited user message is a new question: it starts a branch beside the original and is
+  // answered there, so the original and what followed it stay. Any other message is a reply
+  // being corrected, which changes where it stands.
+  const editMessage = useCallback(
+    async (index: number, content: string) => {
+      const message = messages[index];
+
+      if (message.role === Role.User) {
+        const next = append(
+          { ...tree, leafId: message.parentId },
+          { ...message, id: generateID(), content },
+        );
+        setTree(next);
+        await generateCompletion(next);
+        return;
+      }
+
+      const next = update(tree, message.id, {
+        content,
+        parts: withEditedText(message.parts, content),
+      });
+      setTree(next);
+      persist(next);
+    },
+    [tree, messages, generateCompletion, persist],
+  );
+
+  // Deleting a message deletes its branch: the message and what follows it. A summary alone is
+  // lifted out, which brings back the messages it stood for.
   const deleteMessage = useCallback(
     (index: number) => {
-      setMessages((prev) => {
-        const updatedMessages =
-          prev[index].role === Role.Summary
-            ? prev.filter((_, i) => i !== index)
-            : prev.filter((_, i) => i < index);
-        if (conversationId) {
-          onMessagesPersist?.(updatedMessages.map(toMessageInput));
-        }
-        return updatedMessages;
-      });
+      const { id, role } = messages[index];
+      const next = role === Role.Summary ? splice(tree, id) : prune(tree, id);
+      setTree(next);
+      persist(next);
     },
-    [conversationId, onMessagesPersist],
+    [tree, messages, persist],
   );
 
-  const compactMessages = useCallback(async (messagesToCompact: ChatMessage[]) => {
+  const showBranch = useCallback(
+    (messageId: string) => {
+      if (isGenerating || isCompacting) return;
+
+      const leafId = latestLeafOf(tree.all, messageId);
+      setTree({ ...tree, leafId });
+      onMessagesPersist?.({ activeMessageId: leafId });
+    },
+    [tree, isGenerating, isCompacting, onMessagesPersist],
+  );
+
+  // Summarizes the given tree's shown branch into a summary at its end.
+  const compact = useCallback(async (current: MessageTree) => {
     if (isCompacting || isGenerating) return;
 
-    const compactableMessages = messagesToCompact.filter(
-      (m) => m.role === Role.User || m.role === Role.Assistant,
-    );
-    if (compactableMessages.length === 0) return;
+    const messagesToCompact = branchOf(current);
+    if (!messagesToCompact.some((m) => m.role === Role.User || m.role === Role.Assistant)) return;
 
     setIsCompacting(true);
     setCompactionError(null);
 
-    const summaryMessage = toChatMessage({ role: Role.Summary, content: "" });
-    setMessages((prev) => [...prev, summaryMessage]);
+    const summaryId = generateID();
+    let summary = "";
+    setTree(append(current, { id: summaryId, role: Role.Summary, content: "" }));
 
     const failCompaction = (message: string) => {
-      setMessages((prev) =>
-        prev.at(-1)?.role === Role.Summary ? prev.slice(0, -1) : prev,
-      );
+      setTree((prev) => prune(prev, summaryId));
       setCompactionError(message);
       setIsCompacting(false);
     };
@@ -403,22 +447,18 @@ export function useMessageController(params: {
     await startStream({
       generator: () =>
         streamCompact({
-          ...(conversationId ? { conversationId } : {}),
+          ...(conversationId
+            ? { conversationId, summaryMessageId: summaryId, parentMessageId: current.leafId }
+            : {}),
           modelIdentifier: model.modelIdentifier,
           personaName: persona.name,
           personaDescription: persona.description,
-          messages: messagesToCompact.map(toMessageInput),
+          messages: messagesToCompact,
         }),
       chunkHandlers: {
         onContent: (content) => {
-          setMessages((prev) => {
-            const updated = [...prev];
-            updated[updated.length - 1] = {
-              ...updated[updated.length - 1],
-              content: updated[updated.length - 1].content + content,
-            };
-            return updated;
-          });
+          summary += content;
+          setTree((prev) => update(prev, summaryId, { content: summary }));
         },
         onUsage: (usage) => {
           const compactUsage = {
@@ -451,22 +491,24 @@ export function useMessageController(params: {
     onTokenUsageChange,
   ]);
 
-  // Retrying a reply or a summary replaces it. Retrying a user message asks again for the reply
-  // it never got, keeping the message itself.
+  const compactMessages = useCallback(() => compact(tree), [compact, tree]);
+
+  // Retrying a reply or a summary starts a branch beside it: the original, and whatever followed
+  // it, can be returned to. Retrying a user message asks for the reply it never got.
   const retryMessage = useCallback(
     async (index: number) => {
-      const isUser = messages[index].role === Role.User;
-      const updatedMessages = messages.slice(0, isUser ? index + 1 : index);
-      setMessages(updatedMessages);
+      const message = messages[index];
+      const next = message.role === Role.User ? tree : { ...tree, leafId: message.parentId };
+      setTree(next);
 
-      if (messages[index].role === Role.Summary) {
-        await compactMessages(updatedMessages);
+      if (message.role === Role.Summary) {
+        await compact(next);
         return;
       }
 
-      await generateCompletion(updatedMessages);
+      await generateCompletion(next);
     },
-    [messages, compactMessages, generateCompletion],
+    [tree, messages, compact, generateCompletion],
   );
 
   // Retries the turn that failed without the user having to send anything new. After a lost
@@ -487,6 +529,7 @@ export function useMessageController(params: {
 
   return {
     messages,
+    allMessages: tree.all,
     streamingParts,
     isGenerating,
     generationError,
@@ -495,11 +538,11 @@ export function useMessageController(params: {
     compactionError,
     tokenUsage,
     addUserMessage,
-    updateMessageContent,
+    editMessage,
     deleteMessage,
     retryMessage,
     retryGeneration,
     compactMessages,
-    setMessages,
+    showBranch,
   };
 }

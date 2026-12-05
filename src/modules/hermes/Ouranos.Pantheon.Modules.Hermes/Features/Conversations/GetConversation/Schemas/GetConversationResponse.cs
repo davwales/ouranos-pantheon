@@ -17,7 +17,11 @@ public sealed record GetConversationResponse(
     GetConversationModelResponse Model,
     List<GetConversationTraitResponse> Traits,
     List<GetConversationLoraResponse> Loras,
+    // Every message on any branch, each after its parent.
     List<GetConversationMessageResponse> Messages,
+    // The message whose branch is shown. While a reply is being generated it is the message
+    // being answered, even when it already has other replies.
+    Id<Message>? ActiveMessageId,
     GetConversationTokenUsageResponse? TokenUsage,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,

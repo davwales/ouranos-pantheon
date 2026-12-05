@@ -338,27 +338,75 @@ public sealed class GenerateConversationNameConsumerTests
         await handle.ShouldThrowAsync<OperationCanceledException>();
     }
 
+    [Fact]
+    public async Task Handle_WhenTheConversationHasBranches_ShouldNameItFromTheShownOne()
+    {
+        // Arrange
+        var conversation = await SeedConversationAsync(("Hello", Role.User));
+        conversation.AddMessage(
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversation.Id,
+                "Goodbye",
+                Role.User,
+                1
+            )
+        );
+        await _dbContext.SaveChangesAsync();
+        ModelReturns("Farewell");
+
+        // Act
+        await _consumer.Handle(new GenerateConversationNameRequested(conversation.Id));
+
+        // Assert
+        await _mlClient
+            .Received(1)
+            .GenerateResponseAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Is<IReadOnlyList<ResponseInputItemDto>>(input =>
+                    input.SequenceEqual(
+                        new ResponseInputItemDto[]
+                        {
+                            new MessageInputItemDto(new MessageDto("Goodbye", RoleDto.User)),
+                        }
+                    )
+                ),
+                Arg.Any<float?>(),
+                Arg.Any<int?>(),
+                Arg.Any<ReasoningEffort?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private async Task<Conversation> SeedConversationAsync(
         params (string Content, Role Role)[] messages
     )
     {
         var conversationId = DatabaseExtensions.CreateId<Conversation>();
         var entries = messages.Length > 0 ? messages : [("Plan a trip", Role.User)];
+        var branch = new List<Message>();
+        foreach (var (content, role) in entries)
+        {
+            branch.Add(
+                Message.Create(
+                    DatabaseExtensions.CreateId<Message>(),
+                    conversationId,
+                    content,
+                    role,
+                    branch.Count,
+                    parentId: branch.LastOrDefault()?.Id
+                )
+            );
+        }
+
         var conversation = Conversation.Create(
             conversationId,
             new Id<Persona>(Guid.NewGuid().ToString()),
             new Id<ModelConfig>(Guid.NewGuid().ToString()),
-            entries.Select(
-                (m, index) =>
-                    Message.Create(
-                        DatabaseExtensions.CreateId<Message>(),
-                        conversationId,
-                        m.Content,
-                        m.Role,
-                        index
-                    )
-            ),
-            []
+            branch,
+            [],
+            activeMessageId: branch[^1].Id
         );
         await _dbContext.SeedData(conversation);
 

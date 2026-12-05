@@ -21,5 +21,8 @@ public sealed record UpdateConversationInput(
     Id<Folder>? FolderId = null,
     ReasoningEffort? ReasoningEffort = null,
     Id<Lora>[]? LoraIds = null,
-    Id<ToolSet>? ToolSetId = null
+    Id<ToolSet>? ToolSetId = null,
+    // The message whose branch is shown. Omitted, the shown branch stays as it is, unless the
+    // messages are replaced.
+    Id<Message>? ActiveMessageId = null
 );

@@ -11,6 +11,7 @@ export default function ChatInput({
   inputText,
   isGenerating,
   isEditing,
+  editLabel = "Save",
   onInputChange,
   onNewMessage,
   onUpdateMessage,
@@ -26,6 +27,8 @@ export default function ChatInput({
   inputText: string;
   isGenerating: boolean;
   isEditing: boolean;
+  /** What submitting an edit does, on its button. */
+  editLabel?: string;
   onInputChange: (value: string) => void;
   onNewMessage: () => void;
   onUpdateMessage: () => void;
@@ -164,7 +167,7 @@ export default function ChatInput({
             type="submit"
             className="w-full"
           >
-            Save
+            {editLabel}
           </Button>
           <Button
             variant="outline"

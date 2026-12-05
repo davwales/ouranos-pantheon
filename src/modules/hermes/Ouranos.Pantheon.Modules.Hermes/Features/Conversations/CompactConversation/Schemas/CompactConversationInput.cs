@@ -8,5 +8,10 @@ public sealed record CompactConversationInput(
     string ModelIdentifier,
     string PersonaName,
     string PersonaDescription,
-    List<CompactConversationMessageInput> Messages
+    // The shown branch, which the summary is added to.
+    List<CompactConversationMessageInput> Messages,
+    // For a saved conversation: the id the client gave the summary and the message it follows,
+    // the branch's last.
+    Id<Message>? SummaryMessageId = null,
+    Id<Message>? ParentMessageId = null
 );

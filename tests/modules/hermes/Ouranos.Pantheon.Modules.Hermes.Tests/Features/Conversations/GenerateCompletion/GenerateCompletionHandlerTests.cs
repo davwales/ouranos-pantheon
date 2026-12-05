@@ -251,6 +251,15 @@ public sealed class GenerateCompletionHandlerTests
         return events;
     }
 
+    private static CompletionTurnInput NewTurn()
+    {
+        return new CompletionTurnInput(
+            DatabaseExtensions.CreateId<Message>(),
+            null,
+            DatabaseExtensions.CreateId<Message>()
+        );
+    }
+
     private async Task<Id<Conversation>> SeedConversationAsync()
     {
         var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
@@ -392,7 +401,11 @@ public sealed class GenerateCompletionHandlerTests
         var conversationId = await SeedConversationAsync();
         var toolSetId = await SeedToolSetAsync(limits: new ToolLimits(MaxToolRounds: 1));
         var handler = CreateHandler([new EchoTool()]);
-        var command = CreateCommand(toolSetId) with { ConversationId = conversationId };
+        var command = CreateCommand(toolSetId) with
+        {
+            ConversationId = conversationId,
+            Turn = NewTurn(),
+        };
 
         // Act
         var events = await CollectAsync(handler.Handle(command, CancellationToken.None));
@@ -927,7 +940,8 @@ public sealed class GenerateCompletionHandlerTests
                     Images: [ImagePart(FoxId)]
                 )
             ),
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -968,7 +982,8 @@ public sealed class GenerateCompletionHandlerTests
             {
                 ToolSetId = toolSetId,
             },
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -1009,7 +1024,8 @@ public sealed class GenerateCompletionHandlerTests
 
         var command = new GenerateCompletionInput(
             CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -1042,7 +1058,8 @@ public sealed class GenerateCompletionHandlerTests
 
         var command = new GenerateCompletionInput(
             CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -1069,7 +1086,8 @@ public sealed class GenerateCompletionHandlerTests
 
         var command = new GenerateCompletionInput(
             CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -1091,7 +1109,8 @@ public sealed class GenerateCompletionHandlerTests
 
         var command = new GenerateCompletionInput(
             CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            conversationId
+            conversationId,
+            NewTurn()
         );
 
         // Act
@@ -1107,71 +1126,133 @@ public sealed class GenerateCompletionHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenATurnIsRetried_ShouldReplaceWhatWasSavedFromItsPosition()
+    public async Task Handle_WhenTheTurnIsSaved_ShouldPlaceItUnderItsParentAndShowItsBranch()
     {
         // Arrange
         var conversationId = await SeedConversationAsync();
         SetupStream(CreateStream([Text("First")]), CreateStream([Text("Second")]));
-
-        var command = new GenerateCompletionInput(
-            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            conversationId,
-            MessageCount: 1
-        );
-
-        // Act
-        await CollectAsync(_handler.Handle(command, CancellationToken.None));
-        await CollectAsync(_handler.Handle(command, CancellationToken.None));
-
-        // Assert
-        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
-        var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
-        saved
-            .Select(m => (m.Role, m.Content, m.SortOrder))
-            .ShouldBe([(Role.User, "Hello", 0), (Role.Assistant, "Second", 1)]);
-    }
-
-    [Fact]
-    public async Task Handle_WhenTheChatEndsWithAReply_ShouldSaveOnlyTheNewReplyAfterIt()
-    {
-        // Arrange
-        var conversationId = await SeedConversationAsync();
-        SetupStream(CreateStream([Text("First")]), CreateStream([Text("Again")]));
-
+        var chat = CreateConversation(messages: new CompletionMessageInput("Hello", Role.User));
+        var first = NewTurn();
         await CollectAsync(
             _handler.Handle(
-                new GenerateCompletionInput(
-                    CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-                    conversationId,
-                    MessageCount: 1
-                ),
+                new GenerateCompletionInput(chat, conversationId, first),
                 CancellationToken.None
             )
         );
 
-        var command = new GenerateCompletionInput(
-            CreateConversation(
-                null,
-                new CompletionMessageInput("Hello", Role.User),
-                new CompletionMessageInput("First", Role.Assistant)
-            ),
-            conversationId,
-            MessageCount: 2
+        var followUp = new CompletionTurnInput(
+            DatabaseExtensions.CreateId<Message>(),
+            first.ReplyId,
+            DatabaseExtensions.CreateId<Message>()
         );
 
         // Act
-        await CollectAsync(_handler.Handle(command, CancellationToken.None));
+        await CollectAsync(
+            _handler.Handle(
+                new GenerateCompletionInput(chat, conversationId, followUp),
+                CancellationToken.None
+            )
+        );
 
         // Assert
         await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
         var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
         saved
-            .Select(m => (m.Role, m.Content, m.SortOrder))
+            .Select(m => (m.Id, m.ParentId, m.SortOrder))
             .ShouldBe([
-                (Role.User, "Hello", 0),
-                (Role.Assistant, "First", 1),
-                (Role.Assistant, "Again", 2),
+                (first.MessageId, null, 0),
+                (first.ReplyId, first.MessageId, 1),
+                (followUp.MessageId, first.ReplyId, 2),
+                (followUp.ReplyId, followUp.MessageId, 3),
             ]);
+        (await checkContext.Conversations.SingleAsync()).ActiveMessageId.ShouldBe(followUp.ReplyId);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAReplyIsRegenerated_ShouldKeepTheFirstReplyAsAnotherBranch()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        SetupStream(CreateStream([Text("First")]), CreateStream([Text("Second")]));
+        var chat = CreateConversation(messages: new CompletionMessageInput("Hello", Role.User));
+        var turn = NewTurn();
+        await CollectAsync(
+            _handler.Handle(
+                new GenerateCompletionInput(chat, conversationId, turn),
+                CancellationToken.None
+            )
+        );
+
+        var regenerated = turn with { ReplyId = DatabaseExtensions.CreateId<Message>() };
+
+        // Act
+        await CollectAsync(
+            _handler.Handle(
+                new GenerateCompletionInput(chat, conversationId, regenerated),
+                CancellationToken.None
+            )
+        );
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        var saved = await checkContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
+        saved
+            .Select(m => (m.Role, m.Content, m.ParentId))
+            .ShouldBe([
+                (Role.User, "Hello", null),
+                (Role.Assistant, "First", turn.MessageId),
+                (Role.Assistant, "Second", turn.MessageId),
+            ]);
+        (await checkContext.Conversations.SingleAsync()).ActiveMessageId.ShouldBe(
+            regenerated.ReplyId
+        );
+    }
+
+    [Fact]
+    public async Task Handle_WhenARegeneratedReplyIsStillRunning_ShouldShowTheMessageItAnswers()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        SetupStream(CreateStream([Text("First")]), CreateStream([Text("Second")]));
+        var chat = CreateConversation(messages: new CompletionMessageInput("Hello", Role.User));
+        var turn = NewTurn();
+        await CollectAsync(
+            _handler.Handle(
+                new GenerateCompletionInput(chat, conversationId, turn),
+                CancellationToken.None
+            )
+        );
+
+        var regenerated = turn with { ReplyId = DatabaseExtensions.CreateId<Message>() };
+
+        // Act
+        await using var events = _handler
+            .Handle(
+                new GenerateCompletionInput(chat, conversationId, regenerated),
+                CancellationToken.None
+            )
+            .GetAsyncEnumerator();
+        await events.MoveNextAsync();
+
+        // Assert
+        await using var checkContext = DbContextExtensions.Mock<HermesDbContext>(_dbName);
+        (await checkContext.Conversations.SingleAsync()).ActiveMessageId.ShouldBe(turn.MessageId);
+    }
+
+    [Fact]
+    public async Task Handle_WhenASavedConversationHasNoTurn_ShouldThrowArgumentNullException()
+    {
+        // Arrange
+        var conversationId = await SeedConversationAsync();
+        var command = new GenerateCompletionInput(
+            CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
+            conversationId
+        );
+
+        // Act & Assert
+        await Should.ThrowAsync<ArgumentNullException>(() =>
+            CollectAsync(_handler.Handle(command, CancellationToken.None))
+        );
     }
 
     [Fact]
@@ -1205,7 +1286,8 @@ public sealed class GenerateCompletionHandlerTests
 
         var command = new GenerateCompletionInput(
             CreateConversation(messages: new CompletionMessageInput("Hello", Role.User)),
-            new Id<Conversation>(Guid.NewGuid().ToString())
+            new Id<Conversation>(Guid.NewGuid().ToString()),
+            NewTurn()
         );
 
         // Act & Assert

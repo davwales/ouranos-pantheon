@@ -315,6 +315,71 @@ public sealed class GetConversationHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenConversationHasBranches_ShouldReturnEveryMessageAndTheActiveOne()
+    {
+        // Arrange
+        var persona = Persona.Create(
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            _fixture.Create<string>()
+        );
+        var modelConfig = ModelConfig.Create(
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            _fixture.Create<string>(),
+            _fixture.Create<string>()
+        );
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        var hello = Message.Create(
+            new Id<Message>(Guid.NewGuid().ToString()),
+            conversationId,
+            "Hello",
+            Role.User,
+            0
+        );
+        var first = Message.Create(
+            new Id<Message>(Guid.NewGuid().ToString()),
+            conversationId,
+            "First",
+            Role.Assistant,
+            1,
+            parentId: hello.Id
+        );
+        var second = Message.Create(
+            new Id<Message>(Guid.NewGuid().ToString()),
+            conversationId,
+            "Second",
+            Role.Assistant,
+            2,
+            parentId: hello.Id
+        );
+        var conversation = Conversation.Create(
+            conversationId,
+            persona.Id,
+            modelConfig.Id,
+            [hello, first, second],
+            [],
+            activeMessageId: first.Id
+        );
+
+        await _dbContext.SeedData(persona);
+        await _dbContext.SeedData(modelConfig);
+        await _dbContext.SeedData(conversation);
+
+        // Act
+        var result = await _handler.Handle(
+            new GetConversationInput(conversationId),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.ActiveMessageId.ShouldBe(first.Id);
+        result
+            .Messages.Select(m => (m.Id, m.ParentId))
+            .ShouldBe([(hello.Id, null), (first.Id, hello.Id), (second.Id, hello.Id)]);
+    }
+
+    [Fact]
     public async Task Handle_WhenMessageHasParts_ShouldReturnThemInOrder()
     {
         // Arrange

@@ -248,7 +248,7 @@ export async function* streamCompletion(
     {
       conversation: input.conversation,
       ...(input.conversationId
-        ? { conversationId: input.conversationId, messageCount: input.messageCount }
+        ? { conversationId: input.conversationId, turn: input.turn }
         : {}),
     },
     signal,

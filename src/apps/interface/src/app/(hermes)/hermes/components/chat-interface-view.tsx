@@ -8,6 +8,7 @@ import { ContextUsageBar } from "@/app/(hermes)/hermes/components/context-usage-
 import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
 import { ConversationConfigSheet } from "@/app/(hermes)/hermes/components/conversation-config-sheet";
 import { toImagePart } from "@/app/(hermes)/hermes/components/message-parts";
+import { EMPTY_TREE, type MessageTree } from "@/app/(hermes)/hermes/components/message-tree";
 import {
   ANIMATE_IMAGE_TOOL,
   GENERATE_IMAGE_TOOL,
@@ -33,7 +34,7 @@ import {
   Role,
   type UpdateConversationInput,
 } from "@/lib/api/hermes";
-import { toMessageInput, useMessageController } from "@/hooks/use-message-controller";
+import { useMessageController } from "@/hooks/use-message-controller";
 import { toUploadImageInput } from "@/lib/photo-upload";
 import { Button } from "@/components/ui/button";
 import { Bookmark, SlidersHorizontal } from "lucide-react";
@@ -81,7 +82,7 @@ export default function ChatInterfaceView({
   conversationName?: string;
   conversationIsPublic?: boolean;
   conversationFolderId?: string | null;
-  initialMessages?: MessageInput[];
+  initialMessages?: MessageTree;
   initialTokenUsage?: {
     inputTokens: number;
     outputTokens: number;
@@ -109,6 +110,7 @@ export default function ChatInterfaceView({
 
   const {
     messages,
+    allMessages,
     streamingParts,
     isGenerating,
     generationError,
@@ -117,13 +119,14 @@ export default function ChatInterfaceView({
     compactionError,
     tokenUsage,
     addUserMessage,
-    updateMessageContent,
+    editMessage,
     deleteMessage,
     retryMessage,
     retryGeneration,
     compactMessages,
+    showBranch,
   } = useMessageController({
-    initialMessages: initialMessages ?? [],
+    initialMessages: initialMessages ?? EMPTY_TREE,
     initialTokenUsage: initialTokenUsage ?? null,
     model,
     reasoningEffort,
@@ -135,12 +138,9 @@ export default function ChatInterfaceView({
     hasActiveRun,
     onSystemPromptChange: setComposedSystemPrompt,
     onMessagesPersist: conversationId
-      ? (updatedMessages: MessageInput[]) => {
+      ? (change) => {
           hermesApi
-            .updateConversation(
-              conversationId,
-              buildUpdatePayload({ messages: updatedMessages }),
-            )
+            .updateConversation(conversationId, buildUpdatePayload(change))
             .catch((err) =>
               console.error("Failed to update conversation:", err),
             );
@@ -151,6 +151,7 @@ export default function ChatInterfaceView({
   const buildUpdatePayload = useCallback(
     (overrides: {
       messages?: MessageInput[];
+      activeMessageId?: string | null;
       personaId?: string;
       modelConfigId?: string;
       traitIds?: string[];
@@ -165,6 +166,7 @@ export default function ChatInterfaceView({
         activeTraits.filter((t) => t.id && !t.isEphemeral).map((t) => t.id!),
       loraIds: overrides.loraIds ?? loraIdsOf(activeLoras),
       messages: overrides.messages,
+      activeMessageId: overrides.activeMessageId,
       isPublic: conversationIsPublic,
       folderId: conversationFolderId,
       reasoningEffort:
@@ -195,7 +197,8 @@ export default function ChatInterfaceView({
           .filter((t) => t.id && !t.isEphemeral)
           .map((t) => t.id!),
         loraIds: loraIdsOf(activeLoras),
-        messages: messages.map(toMessageInput),
+        messages: allMessages,
+        activeMessageId: messages.at(-1)?.id ?? null,
         inputTokenCount: tokenUsage?.inputTokens ?? null,
         outputTokenCount: tokenUsage?.outputTokens ?? null,
         totalTokenCount: tokenUsage?.totalTokens ?? null,
@@ -212,6 +215,7 @@ export default function ChatInterfaceView({
     activeTraits,
     activeLoras,
     messages,
+    allMessages,
     tokenUsage,
     reasoningEffort,
     toolSetId,
@@ -306,9 +310,11 @@ export default function ChatInterfaceView({
 
   const handleUpdateMessage = () => {
     if (editingMessageIndex === null || !inputText.trim()) return;
-    updateMessageContent(editingMessageIndex, inputText);
+    const index = editingMessageIndex;
+    const text = inputText;
     setEditingMessageIndex(null);
     setInputText("");
+    void editMessage(index, text);
   };
 
   const handleNewMessage = async () => {
@@ -342,6 +348,8 @@ export default function ChatInterfaceView({
       <ImageActionsContext.Provider value={imageActions}>
         <ChatMessageList
           messages={messages}
+          allMessages={allMessages}
+          onShowBranch={showBranch}
           streamingParts={streamingParts}
           personaName={persona.name}
           onDeleteMessage={handleMessageDeleted}
@@ -393,6 +401,11 @@ export default function ChatInterfaceView({
             inputText={inputText}
             isGenerating={isGenerating}
             isEditing={editingMessageIndex !== null}
+            editLabel={
+              editingMessageIndex !== null && messages[editingMessageIndex]?.role === Role.User
+                ? "Send"
+                : "Save"
+            }
             onInputChange={setInputText}
             onNewMessage={handleNewMessage}
             onUpdateMessage={handleUpdateMessage}
@@ -425,7 +438,7 @@ export default function ChatInterfaceView({
         contextWindow={model.contextWindow}
         isCompacting={isCompacting}
         composedSystemPrompt={composedSystemPrompt}
-        onCompact={messages.length > 0 ? () => compactMessages(messages) : undefined}
+        onCompact={messages.length > 0 ? compactMessages : undefined}
         onPersonaChange={(p) => {
           onPersonaChange?.(p);
           if (conversationId && p.id) {

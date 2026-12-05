@@ -88,7 +88,9 @@ public sealed class CompactConversationHandlerTests
         Id<Conversation>? conversationId = null,
         string? personaName = null,
         string? personaDescription = null,
-        List<CompactConversationMessageInput>? messages = null
+        List<CompactConversationMessageInput>? messages = null,
+        Id<Message>? summaryMessageId = null,
+        Id<Message>? parentMessageId = null
     )
     {
         return new CompactConversationInput(
@@ -96,7 +98,9 @@ public sealed class CompactConversationHandlerTests
             ModelIdentifier: "test-model",
             PersonaName: personaName ?? "TestBot",
             PersonaDescription: personaDescription ?? "A test persona",
-            Messages: messages ?? []
+            Messages: messages ?? [],
+            SummaryMessageId: summaryMessageId,
+            ParentMessageId: parentMessageId
         );
     }
 
@@ -196,6 +200,62 @@ public sealed class CompactConversationHandlerTests
         savedSummary.Id.ShouldBe(complete.SummaryMessageId!.Value);
         savedSummary.Content.ShouldBe(expectedSummary);
         savedSummary.SortOrder.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheSummaryIsPlaced_ShouldSaveItUnderItsParentAndShowItsBranch()
+    {
+        // Arrange
+        var dbName = Guid.NewGuid().ToString();
+        _dbContextFactory
+            .CreateDbContextAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(DbContextExtensions.Mock<HermesDbContext>(dbName)));
+
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        var hello = Message.Create(
+            new Id<Message>(Guid.NewGuid().ToString()),
+            conversationId,
+            "Hello",
+            Role.User,
+            0
+        );
+        var dbContext = DbContextExtensions.Mock<HermesDbContext>(dbName);
+        await dbContext.Conversations.AddAsync(
+            CreateConversationWithMessages(conversationId, [hello])
+        );
+        await dbContext.SaveChangesAsync();
+
+        var summaryId = new Id<Message>(Guid.NewGuid().ToString());
+        var command = CreateCommand(
+            conversationId,
+            messages: [new("Hello", Role.User)],
+            summaryMessageId: summaryId,
+            parentMessageId: hello.Id
+        );
+
+        _mlClient
+            .StreamResponseAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<IReadOnlyList<ResponseInputItemDto>>(),
+                Arg.Any<IReadOnlyList<FunctionToolDto>>(),
+                Arg.Any<float?>(),
+                Arg.Any<int?>(),
+                Arg.Any<ReasoningEffort?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(CreateStream(["A summary."]));
+
+        // Act
+        await foreach (var _ in _handler.Handle(command, CancellationToken.None)) { }
+
+        // Assert
+        var checkContext = DbContextExtensions.Mock<HermesDbContext>(dbName);
+        var summary = await checkContext.Messages.SingleAsync(m => m.Role == Role.Summary);
+        summary.Id.ShouldBe(summaryId);
+        summary.ParentId.ShouldBe(hello.Id);
+        summary.SortOrder.ShouldBe(1);
+        (await checkContext.Conversations.SingleAsync()).ActiveMessageId.ShouldBe(summaryId);
     }
 
     [Fact]

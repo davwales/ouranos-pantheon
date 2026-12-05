@@ -144,7 +144,8 @@ the formats OuranosMl edits) and `ImageGeneration:MaxUploadBytes`.
 reply or a user message that attached it, and unsaved chats have no message rows, so their
 images are unreferenced. `PurgeImagesJob` deletes every
 unreferenced image older than `UnsavedRetention` (24 hours by default). That one rule covers
-abandoned unsaved chats, replies dropped by retry, edit or delete, and deleted conversations.
+abandoned unsaved chats, branches dropped by delete, and deleted conversations. A reply on a
+branch that is not shown still references its images, so they are kept.
 Saving an unsaved chat within the window writes its image parts, which keeps the images.
 OuranosMl is called with `save=false`, so SwarmUI keeps no copy either.
 
@@ -188,3 +189,36 @@ without dangling separators or a half tag), and the stored prompt and alt text k
 own wording, so "more like this" doesn't repeat them. An
 incompatible LoRA is still sent if the user switched it on; OuranosMl only logs a warning.
 
+
+## 8.6 Conversation Branches
+
+A conversation's messages form a tree. Every message names the one it follows
+(`Message.ParentId`), messages that share a parent are alternatives, and a path from a first
+message to a last is a **branch**. The conversation shows one branch at a time, named by its
+**active message** (`Conversation.ActiveMessageId`). Unsaved chats hold the same tree in the
+Interface only.
+
+**When a branch starts.** Whenever an action would otherwise replace what is there:
+
+- Retrying a reply (or a summary) writes a new one beside it. The original and everything
+  that followed it stay on their branch.
+- Editing a user message sends the new text as a message beside the original and answers it.
+  Editing a reply or a summary is a correction, not a new question, and changes it in place.
+
+Deleting a message deletes its branch, the message and everything that follows it, and the
+newest alternative beside it is shown instead. Where a message has alternatives the Interface
+shows a `‹ 2/3 ›` switcher on it; switching shows the newest branch through the chosen one.
+Everything else (the model's input, compaction, naming) works on the shown branch alone.
+
+**Ids.** The Interface chooses message ids, so it can name a message's parent before either
+is saved and never has to wait for a turn to learn them. A completion and a compaction say
+where their messages go (`turn`, `summaryMessageId` / `parentMessageId`), and
+`PUT /api/hermes/conversations/{id}` takes the whole tree: a message whose id is already
+saved keeps its row, the rest are added or removed. The same request with only
+`activeMessageId` switches branch.
+
+**Shown branch.** `SortOrder` is a message's place among all of the conversation's messages in
+the order they were written, so a message always sorts after its parent. The active message is
+normally the end of a branch. While a reply is generated it is the message being answered,
+and it stays there if the reply says nothing; the Interface then shows the newest branch
+through it. It has no foreign key, because messages already reference their conversation.

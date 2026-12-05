@@ -1,13 +1,12 @@
 import ChatMessageList from "@/app/(hermes)/hermes/components/chat-message-list";
 import { type AssistantChatPart } from "@/components/shared/ai-assistant/assistant-chat-parts";
-import { type ChatMessage } from "@/hooks/use-message-controller";
-import { Role } from "@/lib/api/hermes";
+import { type MessageInput, Role } from "@/lib/api/hermes";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const MESSAGES: ChatMessage[] = [
-  { clientId: "user-1", role: Role.User, content: "Draw a fox" },
-  { clientId: "assistant-1", role: Role.Assistant, content: "Here is a fox." },
+const MESSAGES: MessageInput[] = [
+  { id: "user-1", parentId: null, role: Role.User, content: "Draw a fox" },
+  { id: "assistant-1", parentId: "user-1", role: Role.Assistant, content: "Here is a fox." },
 ];
 
 function toolbars() {
@@ -59,9 +58,9 @@ describe("ChatMessageList", () => {
   it("WhenTheLastMessageIsTheUsers_ShouldOfferToRetryIt", () => {
     // Arrange
     const onRetryMessage = vi.fn();
-    const unanswered: ChatMessage[] = [
+    const unanswered: MessageInput[] = [
       ...MESSAGES,
-      { clientId: "user-2", role: Role.User, content: "Now a wolf" },
+      { id: "user-2", parentId: "assistant-1", role: Role.User, content: "Now a wolf" },
     ];
     render(
       <ChatMessageList
@@ -97,9 +96,9 @@ describe("ChatMessageList", () => {
 
   it("WhenGenerating_ShouldHideTheStreamingMessagesActionsAndDisableTheRest", () => {
     // Arrange
-    const streaming: ChatMessage[] = [
+    const streaming: MessageInput[] = [
       MESSAGES[0],
-      { clientId: "assistant-2", role: Role.Assistant, content: "" },
+      { id: "assistant-2", parentId: "user-1", role: Role.Assistant, content: "" },
     ];
     const parts: AssistantChatPart[] = [{ kind: "text", id: "text-0", content: "Draw" }];
 
@@ -123,7 +122,7 @@ describe("ChatMessageList", () => {
 
   it("WhenAnEarlierMessageIsRemoved_ShouldKeepTheLaterMessagesElement", () => {
     // Arrange
-    const summary: ChatMessage = { clientId: "summary-1", role: Role.Summary, content: "Earlier" };
+    const summary: MessageInput = { id: "summary-1", parentId: null, role: Role.Summary, content: "Earlier" };
     const { rerender } = render(
       <ChatMessageList messages={[summary, ...MESSAGES]} personaName="Hermes" />,
     );
@@ -135,6 +134,34 @@ describe("ChatMessageList", () => {
     // Assert
     expect(before).not.toBeNull();
     expect(screen.getByText("Here is a fox.").closest(".group\\/message")).toBe(before);
+  });
+
+  it("WhenAMessageHasAlternatives_ShouldOfferToSwitchBetweenThem", () => {
+    // Arrange
+    const onShowBranch = vi.fn();
+    const first: MessageInput = {
+      id: "assistant-0",
+      parentId: "user-1",
+      role: Role.Assistant,
+      content: "A fox, first try.",
+    };
+    render(
+      <ChatMessageList
+        messages={MESSAGES}
+        allMessages={[MESSAGES[0], first, MESSAGES[1]]}
+        personaName="Hermes"
+        onShowBranch={onShowBranch}
+      />,
+    );
+
+    // Act
+    fireEvent.click(screen.getByRole("button", { name: "Previous branch" }));
+
+    // Assert
+    expect(screen.getAllByRole("group", { name: "Branches" })).toHaveLength(1);
+    expect(screen.getByLabelText("Branch 2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next branch" })).toBeDisabled();
+    expect(onShowBranch).toHaveBeenCalledWith("assistant-0");
   });
 
   it("WhenScrolledAwayFromTheBottom_ShouldOfferAJumpToLatest", () => {

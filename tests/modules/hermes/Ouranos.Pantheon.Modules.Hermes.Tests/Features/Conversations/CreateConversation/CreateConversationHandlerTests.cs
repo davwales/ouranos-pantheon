@@ -193,9 +193,21 @@ public sealed class CreateConversationHandlerTests
             modelConfigId,
             [],
             [
-                new CreateConversationMessageInput("First", Role.User),
-                new CreateConversationMessageInput("Second", Role.Assistant),
-                new CreateConversationMessageInput("Third", Role.User),
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "First",
+                    Role.User
+                ),
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Second",
+                    Role.Assistant
+                ),
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Third",
+                    Role.User
+                ),
             ],
             _fixture.Create<string>()
         );
@@ -222,8 +234,13 @@ public sealed class CreateConversationHandlerTests
             _modelConfig.Id,
             [],
             [
-                new CreateConversationMessageInput("Hi", Role.User),
                 new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hi",
+                    Role.User
+                ),
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
                     "Hello",
                     Role.Assistant,
                     [new ReasoningMessagePartDto("Thinking"), new TextMessagePartDto("Hello")]
@@ -259,7 +276,13 @@ public sealed class CreateConversationHandlerTests
             personaId,
             modelConfigId,
             [],
-            [new CreateConversationMessageInput("Hello", Role.User)],
+            [
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello",
+                    Role.User
+                ),
+            ],
             _fixture.Create<string>(),
             InputTokenCount: 100,
             OutputTokenCount: 50,
@@ -466,7 +489,13 @@ public sealed class CreateConversationHandlerTests
             _persona.Id,
             _modelConfig.Id,
             [],
-            [new CreateConversationMessageInput("Hello", Role.User)]
+            [
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello",
+                    Role.User
+                ),
+            ]
         );
 
         // Act
@@ -494,7 +523,13 @@ public sealed class CreateConversationHandlerTests
             _persona.Id,
             _modelConfig.Id,
             [],
-            [new CreateConversationMessageInput("Hello", Role.User)],
+            [
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello",
+                    Role.User
+                ),
+            ],
             "My chat"
         );
 
@@ -514,7 +549,13 @@ public sealed class CreateConversationHandlerTests
             _persona.Id,
             _modelConfig.Id,
             [],
-            [new CreateConversationMessageInput("Hello", Role.User)]
+            [
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello",
+                    Role.User
+                ),
+            ]
         );
 
         // Act
@@ -541,7 +582,13 @@ public sealed class CreateConversationHandlerTests
             _persona.Id,
             _modelConfig.Id,
             [],
-            [new CreateConversationMessageInput("Hello", Role.User)]
+            [
+                new CreateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello",
+                    Role.User
+                ),
+            ]
         );
 
         // Act
@@ -563,5 +610,48 @@ public sealed class CreateConversationHandlerTests
             CompactionReasoningEffort: ReasoningEffort.Low,
             ImageGeneration: new HermesImageGenerationOptions()
         );
+    }
+
+    [Fact]
+    public async Task Handle_WhenMessagesBranch_ShouldSaveTheirIdsParentsAndTheShownBranch()
+    {
+        // Arrange
+        var helloId = DatabaseExtensions.CreateId<Message>();
+        var firstId = DatabaseExtensions.CreateId<Message>();
+        var secondId = DatabaseExtensions.CreateId<Message>();
+        var command = new CreateConversationInput(
+            _persona.Id,
+            _modelConfig.Id,
+            [],
+            [
+                new CreateConversationMessageInput(helloId, "Hello", Role.User),
+                new CreateConversationMessageInput(
+                    firstId,
+                    "First",
+                    Role.Assistant,
+                    ParentId: helloId
+                ),
+                new CreateConversationMessageInput(
+                    secondId,
+                    "Second",
+                    Role.Assistant,
+                    ParentId: helloId
+                ),
+            ],
+            _fixture.Create<string>(),
+            ActiveMessageId: firstId
+        );
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var saved = await _dbContext.Conversations.FindAsync(result.Id);
+        saved.ShouldNotBeNull();
+        saved.ActiveMessageId.ShouldBe(firstId);
+        saved
+            .Messages.OrderBy(m => m.SortOrder)
+            .Select(m => (m.Id, m.ParentId))
+            .ShouldBe([(helloId, null), (firstId, helloId), (secondId, helloId)]);
     }
 }

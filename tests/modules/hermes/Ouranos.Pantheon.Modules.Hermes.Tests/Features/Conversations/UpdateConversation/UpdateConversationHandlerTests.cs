@@ -206,7 +206,13 @@ public sealed class UpdateConversationHandlerTests
             conversation.ModelConfigId,
             [],
             true,
-            [new UpdateConversationMessageInput("Hello World", Role.User)]
+            [
+                new UpdateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hello World",
+                    Role.User
+                ),
+            ]
         );
 
         // Act
@@ -338,8 +344,13 @@ public sealed class UpdateConversationHandlerTests
             [],
             true,
             [
-                new UpdateConversationMessageInput("Hi", Role.User),
                 new UpdateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
+                    "Hi",
+                    Role.User
+                ),
+                new UpdateConversationMessageInput(
+                    DatabaseExtensions.CreateId<Message>(),
                     "Hello",
                     Role.Assistant,
                     [new ReasoningMessagePartDto("Thinking"), new TextMessagePartDto("Hello")]
@@ -612,5 +623,110 @@ public sealed class UpdateConversationHandlerTests
         updated.ShouldNotBeNull();
         updated.Name.ShouldBe("Generated name");
         updated.IsPublic.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_WhenABranchIsDeleted_ShouldKeepTheOtherMessagesRowsAndShowTheGivenBranch()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = await SeedBranchedConversationAsync();
+
+        var command = new UpdateConversationInput(
+            conversation.Id,
+            null,
+            conversation.PersonaId,
+            conversation.ModelConfigId,
+            [],
+            true,
+            [
+                new UpdateConversationMessageInput(hello.Id, "Hello, edited", Role.User),
+                new UpdateConversationMessageInput(
+                    first.Id,
+                    "First reply",
+                    Role.Assistant,
+                    ParentId: hello.Id
+                ),
+            ],
+            ActiveMessageId: first.Id
+        );
+
+        // Act
+        await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var saved = await _dbContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
+        saved.ShouldBe([hello, first]);
+        saved.ShouldNotContain(second);
+        hello.Content.ShouldBe("Hello, edited");
+        first.ParentId.ShouldBe(hello.Id);
+        conversation.ActiveMessageId.ShouldBe(first.Id);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOnlyTheActiveMessageIsGiven_ShouldSwitchBranch()
+    {
+        // Arrange
+        var (conversation, _, first, _) = await SeedBranchedConversationAsync();
+
+        var command = new UpdateConversationInput(
+            conversation.Id,
+            null,
+            conversation.PersonaId,
+            conversation.ModelConfigId,
+            [],
+            true,
+            ActiveMessageId: first.Id
+        );
+
+        // Act
+        await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        conversation.ActiveMessageId.ShouldBe(first.Id);
+        (await _dbContext.Messages.CountAsync()).ShouldBe(3);
+    }
+
+    private async Task<(
+        Conversation Conversation,
+        Message Hello,
+        Message First,
+        Message Second
+    )> SeedBranchedConversationAsync()
+    {
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        var hello = Message.Create(
+            DatabaseExtensions.CreateId<Message>(),
+            conversationId,
+            "Hello",
+            Role.User,
+            0
+        );
+        var first = Message.Create(
+            DatabaseExtensions.CreateId<Message>(),
+            conversationId,
+            "First reply",
+            Role.Assistant,
+            1,
+            parentId: hello.Id
+        );
+        var second = Message.Create(
+            DatabaseExtensions.CreateId<Message>(),
+            conversationId,
+            "Second reply",
+            Role.Assistant,
+            2,
+            parentId: hello.Id
+        );
+        var conversation = Conversation.Create(
+            conversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            [hello, first, second],
+            [],
+            activeMessageId: second.Id
+        );
+        await _dbContext.SeedData(conversation);
+
+        return (conversation, hello, first, second);
     }
 }

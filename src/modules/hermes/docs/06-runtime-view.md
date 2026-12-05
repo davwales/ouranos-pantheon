@@ -17,7 +17,7 @@ sequenceDiagram
     UI ->> EP: send conversation (persona, model, traits, LoRA ids, active tool set, messages + earlier tool calls)
     EP ->> H: GenerateCompletionInput
     opt conversation provided
-        H ->> DB: save the user message at the turn's position
+        H ->> DB: save the user message under its parent, show its branch
     end
     H ->> R: active tool set id
     R ->> DB: load tool set and its tools
@@ -36,7 +36,7 @@ sequenceDiagram
     end
     L -->> UI: usage event
     opt conversation provided
-        H ->> DB: save the reply with its ordered parts
+        H ->> DB: save the reply under the message it answers, show its branch
     end
     H -->> UI: done
 ```
@@ -44,9 +44,10 @@ sequenceDiagram
 The server is stateless with respect to chat history: the client sends the whole
 conversation on every request, and the handler persists only the newest turn. It saves the
 user message before the reply starts and the reply when the turn ends, also when the turn
-was stopped or failed, as long as the reply has text or an image. `messageCount` (the chat's
-length, the new user message included) is the turn's position: whatever was saved from there
-on is replaced, so a retried turn takes the place of the one it retries.
+was stopped or failed, as long as the reply has text or an image. `turn` says where both go
+in the conversation's message tree ([8.6](08-concepts.md#86-conversation-branches)): the id
+of the message being answered, its parent, and the id of the reply. A message that is already
+saved is not saved again, so a regenerated reply becomes another reply to the same message.
 
 ### Runs
 
@@ -82,7 +83,8 @@ handler in a service scope of its own, and buffers every event, so the starting 
 only the first of any number of readers. A disconnect ends a reader, never the turn; only
 the stop endpoint cancels it. The Interface follows a run when a conversation loads with
 `hasActiveRun`, and after a lost connection it reloads the saved messages and follows the
-run again. An unsaved chat has nothing to come back to, so its turn still lives and dies
+run again. It does not know the id of a reply it only followed, so it reloads the saved
+messages once more when that run ends. An unsaved chat has nothing to come back to, so its turn still lives and dies
 with its request and Stop aborts that request.
 
 ## 6.2 Conversation Compaction
@@ -95,7 +97,7 @@ sequenceDiagram
     participant ML as OuranosMl (Responses)
     participant DB as Postgres (schema hermes)
 
-    UI ->> H: conversation messages, persona, model
+    UI ->> H: shown branch's messages, persona, model
     alt no user or assistant messages since the last summary
         H -->> UI: error event ("Nothing to compact.")
     else
@@ -107,7 +109,7 @@ sequenceDiagram
             H -->> UI: error event
         else
             opt conversation provided
-                H ->> DB: insert Summary message, record summary size as token usage
+                H ->> DB: insert Summary message under the branch's last, record summary size as token usage
             end
             H -->> UI: usage event, then complete
         end

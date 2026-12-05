@@ -10,6 +10,8 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Trait** | A named, reusable system-prompt fragment attached to a conversation and merged with the persona and model config when the system prompt is built |
 | **Conversation** | A chat thread with an LLM using one persona and model config at a chosen reasoning effort; tracks token usage and may sit in a folder |
 | **Message** | An individual message within a conversation (system, user, assistant or summary role) |
+| **Branch** | One path through a conversation's message tree, from a first message to a last. Messages that share a parent are alternatives, and each starts a branch of its own |
+| **Active message** | The message whose branch a conversation shows (`Conversation.ActiveMessageId`) |
 | **Run** | One turn of a saved conversation while it is being generated, held in memory by the gateway apart from any request so it survives a reload or a lost connection |
 | **Message part** | One ordered piece of a saved message: reasoning, text, a tool call, an image or a tool limit note in a reply, or an image a user message refers to |
 | **Tool set** | A named collection of enabled tools, each with optional additional description appended to the tool's own, plus optional instructions appended to the system prompt when its tools are offered |

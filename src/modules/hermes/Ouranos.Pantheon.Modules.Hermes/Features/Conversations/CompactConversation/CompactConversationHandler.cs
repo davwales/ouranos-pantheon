@@ -214,14 +214,15 @@ public sealed class CompactConversationHandler
         );
 
         var summaryMessage = Message.Create(
-            DatabaseExtensions.CreateId<Message>(),
+            command.SummaryMessageId ?? DatabaseExtensions.CreateId<Message>(),
             command.ConversationId.Value,
             summary,
             Role.Summary,
-            existingCount
+            existingCount,
+            parentId: command.ParentMessageId
         );
 
-        await dbContext.Messages.AddAsync(summaryMessage, cancellationToken);
+        conversation.AddMessage(summaryMessage);
 
         if (tokenUsage is not null)
         {

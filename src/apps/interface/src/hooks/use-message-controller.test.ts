@@ -1,10 +1,8 @@
+import { EMPTY_TREE, type MessageTree } from "@/app/(hermes)/hermes/components/message-tree";
+import { toMessageTree, useMessageController } from "@/hooks/use-message-controller";
+import { hermesApi, streamCompact, streamCompletion, streamRun } from "@/lib/api/hermes";
 import {
-  toChatMessage,
-  toMessageInput,
-  useMessageController,
-} from "@/hooks/use-message-controller";
-import { hermesApi, streamCompletion, streamRun } from "@/lib/api/hermes";
-import {
+  type CompactChunk,
   type CompletionChunk,
   Role,
   type SavedConversation,
@@ -31,18 +29,43 @@ async function* events(
   }
 }
 
+// Each message follows the one before it, as in a conversation without branches.
 function message(role: Role, content: string, sortOrder: number) {
-  return { id: `m${sortOrder}`, role, content, sortOrder, parts: [] };
+  return {
+    id: `m${sortOrder}`,
+    parentId: sortOrder === 0 ? null : `m${sortOrder - 1}`,
+    role,
+    content,
+    sortOrder,
+    parts: [],
+  };
 }
 
 function saved(update: Partial<SavedConversation>): SavedConversation {
-  return { messages: [], tokenUsage: null, hasActiveRun: false, ...update } as SavedConversation;
+  return {
+    messages: [],
+    activeMessageId: null,
+    tokenUsage: null,
+    hasActiveRun: false,
+    ...update,
+  } as SavedConversation;
 }
 
-function renderController(params: { conversationId?: string; hasActiveRun?: boolean } = {}) {
+function reply(content: string): AsyncGenerator<CompletionChunk> {
+  return events([{ $type: "content", content }, { $type: "done" }]);
+}
+
+function renderController(
+  params: {
+    conversationId?: string;
+    hasActiveRun?: boolean;
+    initialMessages?: MessageTree;
+    onMessagesPersist?: Parameters<typeof useMessageController>[0]["onMessagesPersist"];
+  } = {},
+) {
   return renderHook(() =>
     useMessageController({
-      initialMessages: [],
+      initialMessages: EMPTY_TREE,
       initialTokenUsage: null,
       model: { modelIdentifier: "model", systemPrompt: "Prompt." },
       reasoningEffort: null,
@@ -75,8 +98,12 @@ describe("useMessageController", () => {
     await act(() => result.current.addUserMessage("Hi"));
 
     // Assert
+    const [user, assistant] = result.current.messages;
     expect(streamCompletion).toHaveBeenCalledWith(
-      expect.objectContaining({ conversationId: "c1", messageCount: 1 }),
+      expect.objectContaining({
+        conversationId: "c1",
+        turn: { messageId: user.id, parentId: null, replyId: assistant.id },
+      }),
       expect.any(AbortSignal),
     );
     expect(shown(result)).toEqual([
@@ -110,9 +137,16 @@ describe("useMessageController", () => {
 
   it("WhenAReplyIsRunningOnLoad_ShouldFollowItFromItsStart", async () => {
     // Arrange
-    vi.mocked(hermesApi.getConversation).mockResolvedValue(
-      saved({ messages: [message(Role.User, "Hi", 0)], hasActiveRun: true }),
-    );
+    vi.mocked(hermesApi.getConversation)
+      .mockResolvedValueOnce(
+        saved({ messages: [message(Role.User, "Hi", 0)], activeMessageId: "m0", hasActiveRun: true }),
+      )
+      .mockResolvedValueOnce(
+        saved({
+          messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
+          activeMessageId: "m1",
+        }),
+      );
     vi.mocked(streamRun).mockReturnValueOnce(
       events([{ $type: "content", content: "Hello" }, { $type: "done" }]),
     );
@@ -128,6 +162,7 @@ describe("useMessageController", () => {
       ]),
     );
     expect(streamRun).toHaveBeenCalledWith("c1", expect.any(AbortSignal));
+    await waitFor(() => expect(result.current.messages[1].id).toBe("m1"));
     expect(result.current.isGenerating).toBe(false);
   });
 
@@ -136,9 +171,16 @@ describe("useMessageController", () => {
     vi.mocked(streamCompletion).mockReturnValueOnce(
       events([{ $type: "content", content: "Hel" }], new TypeError("network error")),
     );
-    vi.mocked(hermesApi.getConversation).mockResolvedValue(
-      saved({ messages: [message(Role.User, "Hi", 0)], hasActiveRun: true }),
-    );
+    vi.mocked(hermesApi.getConversation)
+      .mockResolvedValueOnce(
+        saved({ messages: [message(Role.User, "Hi", 0)], activeMessageId: "m0", hasActiveRun: true }),
+      )
+      .mockResolvedValueOnce(
+        saved({
+          messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
+          activeMessageId: "m1",
+        }),
+      );
     vi.mocked(streamRun).mockReturnValueOnce(
       events([{ $type: "content", content: "Hello" }, { $type: "done" }]),
     );
@@ -199,7 +241,7 @@ describe("useMessageController", () => {
     expect(result.current.generationError).toBeNull();
   });
 
-  it("WhenAReplyFailsPartWayThrough_ShouldRetryInPlaceOfThePartialReply", async () => {
+  it("WhenAReplyFailsPartWayThrough_ShouldRetryOnABranchBesideThePartialReply", async () => {
     // Arrange
     vi.mocked(streamCompletion)
       .mockReturnValueOnce(
@@ -220,6 +262,7 @@ describe("useMessageController", () => {
       { role: Role.User, content: "Hi" },
       { role: Role.Assistant, content: "Hello" },
     ]);
+    expect(result.current.allMessages.map((m) => m.content)).toEqual(["Hi", "Hel", "Hello"]);
   });
 
   it("WhenTheConnectionWasLost_ShouldPickTheRunUpInsteadOfStartingAnother", async () => {
@@ -268,33 +311,169 @@ describe("useMessageController", () => {
       { role: Role.Assistant, content: "Hello" },
     ]);
   });
-});
 
-describe("toChatMessage", () => {
-  it("ShouldGiveEachMessageItsOwnClientId", () => {
+  it("WhenAReplyIsRetried_ShouldKeepTheOriginalOnABranchThatCanBeShownAgain", async () => {
     // Arrange
-    const message = { role: Role.User, content: "Hi" };
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(reply("First"))
+      .mockReturnValueOnce(reply("More"))
+      .mockReturnValueOnce(reply("Second"));
+    const onMessagesPersist = vi.fn();
+    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
+    await act(() => result.current.addUserMessage("Hi"));
+    await act(() => result.current.addUserMessage("Go on"));
+    const original = result.current.messages[1];
 
     // Act
-    const first = toChatMessage(message);
-    const second = toChatMessage(message);
+    await act(() => result.current.retryMessage(1));
+    const retried = shown(result);
+    act(() => result.current.showBranch(original.id));
 
     // Assert
-    expect(first).toMatchObject(message);
-    expect(first.clientId).toBeTruthy();
-    expect(first.clientId).not.toBe(second.clientId);
+    expect(retried).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Second" },
+    ]);
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "First", "Go on", "More"]);
+    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
+      activeMessageId: result.current.messages[3].id,
+    });
+  });
+
+  it("WhenAUserMessageIsEdited_ShouldAnswerItOnANewBranch", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(reply("Hello"))
+      .mockReturnValueOnce(reply("Good day"));
+    const { result } = renderController({ conversationId: "c1" });
+    await act(() => result.current.addUserMessage("Hi"));
+    const original = result.current.messages[0];
+
+    // Act
+    await act(() => result.current.editMessage(0, "Greetings"));
+
+    // Assert
+    const [edited, answer] = result.current.messages;
+    expect(shown(result).map((m) => m.content)).toEqual(["Greetings", "Good day"]);
+    expect(edited.id).not.toBe(original.id);
+    expect(result.current.allMessages).toContainEqual(original);
+    expect(streamCompletion).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        turn: { messageId: edited.id, parentId: null, replyId: answer.id },
+      }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("WhenAReplyIsEdited_ShouldChangeItWhereItStandsAndSaveIt", async () => {
+    // Arrange
+    vi.mocked(streamCompletion).mockReturnValueOnce(reply("Helo"));
+    const onMessagesPersist = vi.fn();
+    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
+    await act(() => result.current.addUserMessage("Hi"));
+
+    // Act
+    await act(() => result.current.editMessage(1, "Hello"));
+
+    // Assert
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Hello"]);
+    expect(result.current.allMessages).toHaveLength(2);
+    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
+      messages: result.current.allMessages,
+      activeMessageId: result.current.messages[1].id,
+    });
+  });
+
+  it("WhenAMessageIsDeleted_ShouldDeleteItsBranchAndShowTheOneBesideIt", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(reply("First"))
+      .mockReturnValueOnce(reply("Second"));
+    const onMessagesPersist = vi.fn();
+    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
+    await act(() => result.current.addUserMessage("Hi"));
+    await act(() => result.current.retryMessage(1));
+
+    // Act
+    act(() => result.current.deleteMessage(1));
+
+    // Assert
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "First"]);
+    expect(result.current.allMessages).toHaveLength(2);
+    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
+      messages: result.current.allMessages,
+      activeMessageId: result.current.messages[1].id,
+    });
+  });
+
+  it("WhenARetriedReplySaysNothing_ShouldGoBackToTheReplyItHad", async () => {
+    // Arrange
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(reply("First"))
+      .mockReturnValueOnce(events([{ $type: "error", message: "The model is busy." }]));
+    const { result } = renderController();
+    await act(() => result.current.addUserMessage("Hi"));
+
+    // Act
+    await act(() => result.current.retryMessage(1));
+
+    // Assert
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "First"]);
+    expect(result.current.generationError).toBe("The model is busy.");
+  });
+
+  it("WhenASavedConversationIsCompacted_ShouldSayWhereTheSummaryIsSaved", async () => {
+    // Arrange
+    async function* summary(): AsyncGenerator<CompactChunk> {
+      yield { $type: "content", content: "They greeted." };
+      yield { $type: "complete", summaryMessageId: null };
+    }
+    vi.mocked(streamCompletion).mockReturnValueOnce(reply("Hello"));
+    vi.mocked(streamCompact).mockReturnValueOnce(summary());
+    const { result } = renderController({ conversationId: "c1" });
+    await act(() => result.current.addUserMessage("Hi"));
+    const last = result.current.messages[1];
+
+    // Act
+    await act(() => result.current.compactMessages());
+
+    // Assert
+    const added = result.current.messages[2];
+    expect(added).toMatchObject({ role: Role.Summary, content: "They greeted.", parentId: last.id });
+    expect(streamCompact).toHaveBeenCalledWith(
+      expect.objectContaining({ summaryMessageId: added.id, parentMessageId: last.id }),
+    );
   });
 });
 
-describe("toMessageInput", () => {
-  it("ShouldDropTheClientIdBeforeTheMessageIsSent", () => {
-    // Arrange
-    const message = { clientId: "client-1", role: Role.Assistant, content: "Hello", sortOrder: 2 };
+describe("toMessageTree", () => {
+  const messages = [
+    message(Role.User, "Hi", 0),
+    message(Role.Assistant, "First", 1),
+    { ...message(Role.Assistant, "Second", 2), parentId: "m0" },
+  ];
 
+  it("ShouldShowTheActiveMessagesBranchToItsEnd", () => {
     // Act
-    const input = toMessageInput(message);
+    const tree = toMessageTree(saved({ messages, activeMessageId: "m0" }));
 
     // Assert
-    expect(input).toEqual({ role: Role.Assistant, content: "Hello", sortOrder: 2 });
+    expect(tree).toEqual({ all: messages, leafId: "m2" });
+  });
+
+  it("WhenAReplyIsBeingGenerated_ShouldEndAtTheMessageBeingAnswered", () => {
+    // Act
+    const tree = toMessageTree(saved({ messages, activeMessageId: "m0", hasActiveRun: true }));
+
+    // Assert
+    expect(tree.leafId).toBe("m0");
+  });
+
+  it("WhenNoMessageIsActive_ShouldShowTheNewestBranch", () => {
+    // Act
+    const tree = toMessageTree(saved({ messages }));
+
+    // Assert
+    expect(tree.leafId).toBe("m2");
   });
 });

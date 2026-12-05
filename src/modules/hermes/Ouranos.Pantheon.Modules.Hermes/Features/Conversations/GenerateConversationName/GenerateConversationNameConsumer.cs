@@ -71,7 +71,7 @@ public sealed class GenerateConversationNameConsumer(
         CancellationToken cancellationToken
     )
     {
-        var messages = conversation.Messages.OrderBy(m => m.SortOrder).ToList();
+        var messages = conversation.ActiveBranch();
         if (messages.Count == 0 || !_options.IsConversationNameGenerationEnabled)
         {
             return null;

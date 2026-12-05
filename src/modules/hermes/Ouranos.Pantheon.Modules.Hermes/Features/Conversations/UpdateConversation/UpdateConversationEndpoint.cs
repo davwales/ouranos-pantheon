@@ -36,7 +36,8 @@ public static class UpdateConversationEndpoint
             body.FolderId,
             body.ReasoningEffort,
             body.LoraIds,
-            body.ToolSetId
+            body.ToolSetId,
+            body.ActiveMessageId
         );
         return Results.Ok(await bus.InvokeAsync<IdResponse<Conversation>>(input, ct));
     }

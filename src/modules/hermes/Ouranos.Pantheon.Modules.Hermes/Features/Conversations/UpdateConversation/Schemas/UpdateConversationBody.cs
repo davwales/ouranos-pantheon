@@ -1,3 +1,4 @@
+using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Folders;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Loras;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Models;
@@ -19,5 +20,8 @@ public sealed record UpdateConversationBody(
     Id<Folder>? FolderId = null,
     ReasoningEffort? ReasoningEffort = null,
     Id<Lora>[]? LoraIds = null,
-    Id<ToolSet>? ToolSetId = null
+    Id<ToolSet>? ToolSetId = null,
+    // The message whose branch is shown. Omitted, the shown branch stays as it is, unless the
+    // messages are replaced.
+    Id<Message>? ActiveMessageId = null
 );
