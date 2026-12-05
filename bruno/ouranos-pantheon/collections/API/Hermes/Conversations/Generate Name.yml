@@ -1,0 +1,19 @@
+info:
+  name: Generate Name
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{BASE_URL}}/api/hermes/conversations/{{CONVERSATION_ID}}/name"
+  params:
+    - name: ""
+      value: ""
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

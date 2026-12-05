@@ -22,8 +22,6 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
 
     public string Name { get; private set; }
 
-    public bool HasDefaultName => Name == DefaultName;
-
     public Id<Persona> PersonaId { get; private set; }
 
     public Id<ModelConfig> ModelConfigId { get; private set; }
@@ -110,12 +108,14 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
             Guard.Against.InvalidInput(folder, nameof(folder), f => f.Id == folderId);
         }
 
+        List<Message> messageList = [.. messages];
+
         var conversation = new Conversation(id)
         {
-            Name = string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim(),
+            Name = string.IsNullOrWhiteSpace(name) ? FallbackName(messageList) : name.Trim(),
             PersonaId = personaId,
             ModelConfigId = modelConfigId,
-            Messages = [.. messages],
+            Messages = messageList,
             Traits = [.. traits],
             IsPublic = isPublic,
             _persona = persona,
@@ -229,9 +229,10 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
     /// <summary>
     /// Sets a generated name unless the conversation was renamed while it was being generated.
     /// </summary>
-    public bool ApplyGeneratedName(string name)
+    /// <param name="replacedName">The name the conversation had when generation started.</param>
+    public bool ApplyGeneratedName(string name, string replacedName)
     {
-        if (!HasDefaultName || string.IsNullOrWhiteSpace(name))
+        if (Name != replacedName || string.IsNullOrWhiteSpace(name))
         {
             return false;
         }
@@ -239,6 +240,21 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         Name = name.Trim();
         Update();
         return true;
+    }
+
+    /// <summary>
+    /// A conversation saved without a name is named after what the user first said, so it is
+    /// recognisable before, or without, a generated name.
+    /// </summary>
+    private static string FallbackName(List<Message> messages)
+    {
+        var opening = messages
+            .Where(m => m.Role == Role.User)
+            .OrderBy(m => m.SortOrder)
+            .Select(m => ConversationName.FromText(m.Content))
+            .FirstOrDefault(n => n is not null);
+
+        return opening ?? DefaultName;
     }
 
     public void RecordTokenUsage(int inputTokens, int outputTokens, int totalTokens)

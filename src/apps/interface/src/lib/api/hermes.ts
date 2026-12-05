@@ -211,6 +211,12 @@ export const hermesApi = {
   updateConversation: (id: string, input: UpdateConversationInput) =>
     api.put<{ id: string }>(`/api/hermes/conversations/${id}`, input),
 
+  /** Replaces the name with a generated title; `isGenerated` is false when the name was kept. */
+  generateConversationName: (id: string) =>
+    api.post<{ id: string; name: string; isGenerated: boolean }>(
+      `/api/hermes/conversations/${id}/name`,
+    ),
+
   stopRun: (id: string) => api.post<void>(`/api/hermes/conversations/${id}/run/stop`),
 
   deleteConversation: (id: string) =>

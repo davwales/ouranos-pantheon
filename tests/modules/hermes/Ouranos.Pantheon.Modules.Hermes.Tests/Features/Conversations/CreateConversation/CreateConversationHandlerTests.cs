@@ -1,12 +1,9 @@
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.CreateConversation;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.CreateConversation.Schemas;
-using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GenerateConversationName.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Schemas;
-using Ouranos.Pantheon.Modules.Hermes.Shared;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Folders;
@@ -20,7 +17,6 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
 using Ouranos.Pantheon.Tests.Utils.AutoFixture.IdConfiguration;
 using Ouranos.Pantheon.Tests.Utils.Extensions;
-using Wolverine;
 using DbContextExtensions = Ouranos.Pantheon.Tests.Utils.Extensions.DbContextExtensions;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Tests.Features.Conversations.CreateConversation;
@@ -33,7 +29,6 @@ public sealed class CreateConversationHandlerTests
         ILogger<CreateConversationHandler>
     >();
     private readonly HermesDbContext _dbContext;
-    private readonly IMessageBus _bus = Substitute.For<IMessageBus>();
     private readonly Persona _persona = Persona.Create(
         DatabaseExtensions.CreateId<Persona>(),
         "Persona",
@@ -53,8 +48,7 @@ public sealed class CreateConversationHandlerTests
         _dbContext.Personas.Add(_persona);
         _dbContext.ModelConfigs.Add(_modelConfig);
         _dbContext.SaveChanges();
-        var options = Options.Create(new HermesOptions());
-        _handler = new CreateConversationHandler(_logger, _dbContext, _bus, options);
+        _handler = new CreateConversationHandler(_logger, _dbContext);
     }
 
     [Fact]
@@ -471,20 +465,12 @@ public sealed class CreateConversationHandlerTests
         );
         exception.Message.ShouldContain(unknown);
         (await _dbContext.Conversations.CountAsync()).ShouldBe(0);
-        await _bus.DidNotReceiveWithAnyArgs()
-            .PublishAsync(default(GenerateConversationNameRequested));
     }
 
     [Fact]
-    public async Task Handle_WhenNameMissingAndNamingEnabled_ShouldRequestANameWithoutWaitingForIt()
+    public async Task Handle_WhenNameMissing_ShouldNameTheConversationAfterTheFirstUserMessage()
     {
         // Arrange
-        var handler = new CreateConversationHandler(
-            _logger,
-            _dbContext,
-            _bus,
-            Options.Create(NamingEnabledOptions())
-        );
         var command = new CreateConversationInput(
             _persona.Id,
             _modelConfig.Id,
@@ -492,124 +478,20 @@ public sealed class CreateConversationHandlerTests
             [
                 new CreateConversationMessageInput(
                     DatabaseExtensions.CreateId<Message>(),
-                    "Hello",
+                    "How do I learn Rust?",
                     Role.User
                 ),
             ]
         );
 
         // Act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await _handler.Handle(command, CancellationToken.None);
 
         // Assert
-        result.Name.ShouldBe("New Conversation");
-        await _bus.Received(1)
-            .PublishAsync(
-                Arg.Is<GenerateConversationNameRequested>(m => m.ConversationId == result.Id)
-            );
-    }
-
-    [Fact]
-    public async Task Handle_WhenNameProvided_ShouldNotRequestAName()
-    {
-        // Arrange
-        var handler = new CreateConversationHandler(
-            _logger,
-            _dbContext,
-            _bus,
-            Options.Create(NamingEnabledOptions())
-        );
-        var command = new CreateConversationInput(
-            _persona.Id,
-            _modelConfig.Id,
-            [],
-            [
-                new CreateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hello",
-                    Role.User
-                ),
-            ],
-            "My chat"
-        );
-
-        // Act
-        await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        await _bus.DidNotReceiveWithAnyArgs()
-            .PublishAsync(default(GenerateConversationNameRequested));
-    }
-
-    [Fact]
-    public async Task Handle_WhenNamingDisabled_ShouldNotRequestAName()
-    {
-        // Arrange
-        var command = new CreateConversationInput(
-            _persona.Id,
-            _modelConfig.Id,
-            [],
-            [
-                new CreateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hello",
-                    Role.User
-                ),
-            ]
-        );
-
-        // Act
-        await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        await _bus.DidNotReceiveWithAnyArgs()
-            .PublishAsync(default(GenerateConversationNameRequested));
-    }
-
-    [Fact]
-    public async Task Handle_WhenRequestingANameFails_ShouldStillSaveTheConversation()
-    {
-        // Arrange
-        _bus.PublishAsync(Arg.Any<GenerateConversationNameRequested>())
-            .Returns(_ => throw new InvalidOperationException("Queue unavailable"));
-        var handler = new CreateConversationHandler(
-            _logger,
-            _dbContext,
-            _bus,
-            Options.Create(NamingEnabledOptions())
-        );
-        var command = new CreateConversationInput(
-            _persona.Id,
-            _modelConfig.Id,
-            [],
-            [
-                new CreateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hello",
-                    Role.User
-                ),
-            ]
-        );
-
-        // Act
-        var result = await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        (await _dbContext.Conversations.FindAsync(result.Id)).ShouldNotBeNull();
-    }
-
-    private static HermesOptions NamingEnabledOptions()
-    {
-        return new HermesOptions(
-            ConversationNameSystemPrompt: "Generate a name.",
-            ConversationNameModel: "test-model",
-            ConversationNameReasoningEffort: ReasoningEffort.None,
-            CompactionSummaryPrompt: HermesOptions.DefaultCompactionSummaryPrompt,
-            CompactionTemperature: HermesOptions.DefaultCompactionTemperature,
-            CompactionMaxTokens: HermesOptions.DefaultCompactionMaxTokens,
-            CompactionReasoningEffort: ReasoningEffort.Low,
-            ImageGeneration: new HermesImageGenerationOptions()
-        );
+        result.Name.ShouldBe("How do I learn Rust?");
+        (await _dbContext.Conversations.FindAsync(result.Id))
+            .ShouldNotBeNull()
+            .Name.ShouldBe("How do I learn Rust?");
     }
 
     [Fact]

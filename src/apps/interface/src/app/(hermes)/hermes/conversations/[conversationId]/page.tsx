@@ -45,12 +45,8 @@ export default function ResumeConversationPage() {
     setFolderId,
     setIsPublic,
   } = settings;
-  const generatedName = useGeneratedConversationName(
-    savedConversationId,
-    conversationName ?? saved?.name,
-    saved?.createdAt,
-  );
-  const displayName = conversationName ?? generatedName ?? saved?.name;
+  useGeneratedConversationName(savedConversationId, setConversationName);
+  const displayName = conversationName ?? saved?.name;
   useBreadcrumbLabel(conversationId, displayName, state.status === "error");
 
   const folderTree = useMemo(
