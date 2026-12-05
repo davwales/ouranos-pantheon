@@ -28,8 +28,8 @@ import {
   type ReasoningEffort,
   type ToolSetSummary,
 } from "@/lib/api/hermes";
-import { generateID } from "@/lib/utils";
-import { ChevronDown, Minimize2, Plus, Trash2 } from "lucide-react";
+import { cn, generateID } from "@/lib/utils";
+import { ChevronDown, Minimize2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { SystemPromptView } from "@/app/(hermes)/hermes/components/system-prompt-view";
 import { ReasoningEffortSelect } from "@/app/(hermes)/hermes/components/reasoning-effort-select";
@@ -57,6 +57,8 @@ export function ConversationConfigSheet({
   conversationName,
   conversationIsPublic,
   onRename,
+  onGenerateName,
+  isNaming = false,
   onDelete,
   onVisibilityChange,
   tokenUsage,
@@ -82,6 +84,8 @@ export function ConversationConfigSheet({
   conversationName?: string;
   conversationIsPublic?: boolean;
   onRename?: (name: string) => void;
+  onGenerateName?: () => void;
+  isNaming?: boolean;
   onDelete?: () => void;
   onVisibilityChange?: (isPublic: boolean) => void;
   tokenUsage?: {
@@ -359,6 +363,20 @@ export function ConversationConfigSheet({
                     >
                       Rename
                     </Button>
+                    {onGenerateName && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={isNaming}
+                        onClick={onGenerateName}
+                        aria-label="Generate a name"
+                        title="Generate a name"
+                      >
+                        <Sparkles
+                          className={cn("h-4 w-4", isNaming && "animate-pulse")}
+                        />
+                      </Button>
+                    )}
                   </div>
                 )}
                 {onDelete && (

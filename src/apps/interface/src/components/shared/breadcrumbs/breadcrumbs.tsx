@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TypedText } from "@/components/shared/typed-text";
 import { cn } from "@/lib/utils";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
@@ -31,7 +32,7 @@ function CrumbLabel({ crumb }: { crumb: BreadcrumbCrumb }) {
       </>
     );
   }
-  return <>{label}</>;
+  return <TypedText text={label} />;
 }
 
 function CrumbSeparator({ className }: { className?: string }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { hermesApi } from "@/lib/api/hermes";
 
@@ -11,34 +11,70 @@ import { hermesApi } from "@/lib/api/hermes";
  */
 const pendingNames = new Map<string, Promise<string | undefined>>();
 
+const listeners = new Set<() => void>();
+
+function notifyListeners(): void {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /**
- * Asks the gateway to title a conversation that was just saved without a name. It carries a name
- * taken from its first message until the title arrives, so a failure needs no handling.
+ * Asks the gateway to title a conversation, joining the request already in flight for it if there
+ * is one. Resolves to the generated name, or to undefined when the conversation kept the name it
+ * had, which is why a failure needs no handling.
  */
-export function requestConversationName(conversationId: string): void {
+export function requestConversationName(
+  conversationId: string,
+): Promise<string | undefined> {
+  const inFlight = pendingNames.get(conversationId);
+  if (inFlight) return inFlight;
+
   const pending = hermesApi
     .generateConversationName(conversationId)
-    .then((result) => result.name)
+    .then((result) => (result.isGenerated ? result.name : undefined))
     .catch((error) => {
       console.error("Failed to generate a conversation name:", error);
       return undefined;
-    })
-    .finally(() => {
-      if (pendingNames.get(conversationId) === pending) {
-        pendingNames.delete(conversationId);
-      }
     });
 
   pendingNames.set(conversationId, pending);
+  notifyListeners();
+  void pending.finally(() => {
+    pendingNames.delete(conversationId);
+    notifyListeners();
+  });
+
+  return pending;
 }
 
-/** Reports the name of a just-saved conversation once the gateway has generated it. */
+type ConversationNaming = {
+  /** True while a name is being generated for the conversation. */
+  isNaming: boolean;
+  /** Generates a new name on demand; resolves to false when the conversation kept its name. */
+  generateName: () => Promise<boolean>;
+};
+
+/**
+ * Reports the name the gateway generates for a conversation, whether the request was made when it
+ * was saved or on demand through `generateName`.
+ */
 export function useGeneratedConversationName(
   conversationId: string,
   onNamed: (name: string) => void,
-): void {
+): ConversationNaming {
+  const pending = useSyncExternalStore(
+    subscribe,
+    () => pendingNames.get(conversationId),
+    () => undefined,
+  );
+
   useEffect(() => {
-    const pending = pendingNames.get(conversationId);
     if (!pending) return;
 
     let cancelled = false;
@@ -49,5 +85,12 @@ export function useGeneratedConversationName(
     return () => {
       cancelled = true;
     };
-  }, [conversationId, onNamed]);
+  }, [pending, onNamed]);
+
+  const generateName = useCallback(
+    async () => (await requestConversationName(conversationId)) !== undefined,
+    [conversationId],
+  );
+
+  return { isNaming: pending !== undefined, generateName };
 }

@@ -45,7 +45,15 @@ export default function ResumeConversationPage() {
     setFolderId,
     setIsPublic,
   } = settings;
-  useGeneratedConversationName(savedConversationId, setConversationName);
+  const { isNaming, generateName } = useGeneratedConversationName(
+    savedConversationId,
+    setConversationName,
+  );
+  const [hasNamingFailed, setHasNamingFailed] = useState(false);
+  const handleGenerateName = useCallback(async () => {
+    setHasNamingFailed(false);
+    setHasNamingFailed(!(await generateName()));
+  }, [generateName]);
   const displayName = conversationName ?? saved?.name;
   useBreadcrumbLabel(conversationId, displayName, state.status === "error");
 
@@ -133,6 +141,9 @@ export default function ResumeConversationPage() {
         folders={allFolders}
         currentFolderId={resolvedFolderId}
         onMove={isPublicMode ? undefined : handleMoveToFolder}
+        onGenerateName={isPublicMode ? undefined : handleGenerateName}
+        isNaming={isNaming}
+        hasNamingFailed={hasNamingFailed}
       />
 
       <ChatInterfaceView
@@ -169,6 +180,8 @@ export default function ResumeConversationPage() {
                 setConversationName(name);
               }
         }
+        onGenerateName={isPublicMode ? undefined : handleGenerateName}
+        isNaming={isNaming}
         onDelete={
           isPublicMode
             ? undefined

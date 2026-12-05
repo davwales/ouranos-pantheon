@@ -63,6 +63,8 @@ export default function ChatInterfaceView({
   hasActiveRun = false,
   onConversationSaved,
   onRename,
+  onGenerateName,
+  isNaming,
   onDelete,
   onVisibilityChange,
   ...props
@@ -92,6 +94,8 @@ export default function ChatInterfaceView({
   hasActiveRun?: boolean;
   onConversationSaved?: (id: string, name: string) => void;
   onRename?: (name: string) => void;
+  onGenerateName?: () => void;
+  isNaming?: boolean;
   onDelete?: () => void;
   onVisibilityChange?: (isPublic: boolean) => void;
 }) {
@@ -206,7 +210,7 @@ export default function ChatInterfaceView({
         reasoningEffort,
         toolSetId,
       });
-      requestConversationName(result.id);
+      void requestConversationName(result.id);
       onConversationSaved?.(result.id, result.name);
     } catch (error) {
       console.error("Error saving conversation:", error);
@@ -434,6 +438,8 @@ export default function ChatInterfaceView({
         conversationName={conversationName}
         conversationIsPublic={conversationIsPublic}
         onRename={onRename}
+        onGenerateName={onGenerateName}
+        isNaming={isNaming}
         onDelete={onDelete}
         onVisibilityChange={onVisibilityChange}
         tokenUsage={tokenUsage}
