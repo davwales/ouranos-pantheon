@@ -129,6 +129,8 @@ the image needs at runtime must not match it.
 Write every issue and PR from the platform templates in [`docs/templates/`](docs/templates/README.md):
 `issues/feature.md`, `issues/bug.md`, `issues/tech-debt.md` and `pull-request.md`.
 
+- **Finished work ends in a PR:** once the work is complete, commit, push and open a PR for the user
+  to review (or update the branch's open one) without being asked. Never merge it.
 - **Issue titles:** `<Module> | <Title>` (`Core`, `Hermes`, `Hestia`, `Plutus`), plus the module
   label and `bug` / `enhancement` where it applies.
 - **PR titles:** Conventional Commits, `<type>(<scope>): <summary>`.
