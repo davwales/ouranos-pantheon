@@ -9,6 +9,7 @@ import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode"
 import { ConversationConfigSheet } from "@/app/(hermes)/hermes/components/conversation-config-sheet";
 import { toImagePart } from "@/app/(hermes)/hermes/components/message-parts";
 import { EMPTY_TREE, type MessageTree } from "@/app/(hermes)/hermes/components/message-tree";
+import { requestConversationName } from "@/app/(hermes)/hermes/conversations/lib/use-generated-conversation-name";
 import {
   ANIMATE_IMAGE_TOOL,
   GENERATE_IMAGE_TOOL,
@@ -205,6 +206,7 @@ export default function ChatInterfaceView({
         reasoningEffort,
         toolSetId,
       });
+      requestConversationName(result.id);
       onConversationSaved?.(result.id, result.name);
     } catch (error) {
       console.error("Error saving conversation:", error);

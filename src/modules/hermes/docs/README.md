@@ -48,11 +48,13 @@ shared kernel.
   `bruno/ouranos-pantheon/collections/API/Hermes/`.
 - **SSE**: chat completion (the shared assistant event contract, see the
   [Shared concepts](../../shared/docs/08-concepts.md)) and conversation compaction.
-- **Messages**: module-internal only. `GenerateConversationNameRequested` runs on the in-process
-  Wolverine queue `hermes-conversation-name`: saving a conversation without a name returns at
-  once with the default name, and the consumer names it from its messages afterwards. Naming is
-  best-effort, so a failed or lost request (e.g. on restart) keeps the default name, and a
-  conversation renamed in the meantime keeps the user's name.
+- **Messages**: none.
+
+Saving a conversation without a name names it after the user's first message, so the save never
+waits on a model. `POST /api/hermes/conversations/{id}/name` then replaces that with a title
+generated from the opening of the shown branch, and returns the resulting name with whether it
+was generated. Naming is best-effort: when the model fails or returns nothing the conversation
+keeps its name, and one renamed while the title was being generated keeps the user's name.
 
 ### Scheduled Jobs
 
@@ -80,11 +82,13 @@ see [8.6](08-concepts.md#86-conversation-branches).
 
 ## Configuration
 
-`Ouranos:Hermes` (`HermesOptions`): conversation-naming prompt, model and reasoning effort,
-and the compaction prompt, temperature, max tokens and reasoning effort.
+`Ouranos:Hermes` (`HermesOptions`): conversation-naming prompt, model, reasoning effort and max
+tokens, and the compaction prompt, temperature, max tokens and reasoning effort.
 `CompactionMaxInputCharacters` (default 32000; zero or negative uses the default) bounds the
-conversation history sent for compaction. Conversation naming is off unless both the prompt
-and the model are set.
+conversation history sent for compaction. Conversation naming uses the platform default model
+(`ModelDefaults`) rather than the conversation's own, with reasoning off;
+`ConversationNameModel` overrides it, and `ConversationNameMaxInputCharacters` (default 2000)
+bounds the excerpt sent. A blank or non-positive naming setting uses its default.
 
 `Ouranos:Hermes:ImageGeneration` (`HermesImageGenerationOptions`): `IsEnabled` (default
 true; off also skips the LoRA sync), `Model` (null uses OuranosMl's default image model; LoRA

@@ -1,55 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { hermesApi } from "@/lib/api/hermes";
 
-export const DEFAULT_CONVERSATION_NAME = "New Conversation";
-export const NAME_POLL_INTERVAL_MS = 2_000;
-export const NAME_POLL_WINDOW_MS = 60_000;
+/**
+ * Naming requests still in flight, by conversation. Saving a chat navigates to the conversation's
+ * page, so the request outlives the component that started it and the page that shows the name
+ * has to be able to find it.
+ */
+const pendingNames = new Map<string, Promise<string | undefined>>();
 
 /**
- * The gateway names a new conversation in the background after saving it, so a freshly saved
- * conversation still carries the default name; poll briefly until the generated one lands.
+ * Asks the gateway to title a conversation that was just saved without a name. It carries a name
+ * taken from its first message until the title arrives, so a failure needs no handling.
  */
+export function requestConversationName(conversationId: string): void {
+  const pending = hermesApi
+    .generateConversationName(conversationId)
+    .then((result) => result.name)
+    .catch((error) => {
+      console.error("Failed to generate a conversation name:", error);
+      return undefined;
+    })
+    .finally(() => {
+      if (pendingNames.get(conversationId) === pending) {
+        pendingNames.delete(conversationId);
+      }
+    });
+
+  pendingNames.set(conversationId, pending);
+}
+
+/** Reports the name of a just-saved conversation once the gateway has generated it. */
 export function useGeneratedConversationName(
   conversationId: string,
-  name: string | undefined,
-  createdAt: string | undefined,
-): string | undefined {
-  const [generatedName, setGeneratedName] = useState<string>();
-
+  onNamed: (name: string) => void,
+): void {
   useEffect(() => {
-    if (name !== DEFAULT_CONVERSATION_NAME || !createdAt) return;
-
-    const deadline = Date.parse(createdAt) + NAME_POLL_WINDOW_MS;
-    if (Number.isNaN(deadline) || Date.now() >= deadline) return;
+    const pending = pendingNames.get(conversationId);
+    if (!pending) return;
 
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
+    void pending.then((name) => {
+      if (!cancelled && name) onNamed(name);
+    });
 
-    const poll = async () => {
-      try {
-        const conversation = await hermesApi.getConversation(conversationId);
-        if (cancelled) return;
-        if (conversation.name !== DEFAULT_CONVERSATION_NAME) {
-          setGeneratedName(conversation.name);
-          return;
-        }
-      } catch {
-        if (cancelled) return;
-      }
-      if (Date.now() < deadline) {
-        timer = setTimeout(poll, NAME_POLL_INTERVAL_MS);
-      }
-    };
-
-    timer = setTimeout(poll, NAME_POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
-      clearTimeout(timer);
     };
-  }, [conversationId, name, createdAt]);
-
-  return name === DEFAULT_CONVERSATION_NAME ? generatedName : undefined;
+  }, [conversationId, onNamed]);
 }

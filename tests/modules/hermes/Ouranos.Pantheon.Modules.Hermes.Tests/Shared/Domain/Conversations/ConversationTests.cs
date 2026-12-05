@@ -430,7 +430,115 @@ public sealed class ConversationTests
     }
 
     [Fact]
-    public void ApplyGeneratedName_WhenNameIsDefault_ShouldSetTheName()
+    public void Create_WhenNameMissing_ShouldUseTheFirstUserMessage()
+    {
+        // Arrange
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        List<Message> messages =
+        [
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversationId,
+                "I am a helpful assistant.",
+                Role.System,
+                0
+            ),
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversationId,
+                "  How do I\nlearn Rust?  ",
+                Role.User,
+                1
+            ),
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversationId,
+                "Read the book.",
+                Role.Assistant,
+                2
+            ),
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversationId,
+                "Which chapter?",
+                Role.User,
+                3
+            ),
+        ];
+
+        // Act
+        var conversation = Conversation.Create(
+            conversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            messages,
+            []
+        );
+
+        // Assert
+        conversation.Name.ShouldBe("How do I learn Rust?");
+    }
+
+    [Fact]
+    public void Create_WhenNameMissingAndTheFirstUserMessageIsLong_ShouldShortenIt()
+    {
+        // Arrange
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        var opening = string.Join(' ', Enumerable.Repeat("word", 40));
+
+        // Act
+        var conversation = Conversation.Create(
+            conversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            [
+                Message.Create(
+                    DatabaseExtensions.CreateId<Message>(),
+                    conversationId,
+                    opening,
+                    Role.User,
+                    0
+                ),
+            ],
+            []
+        );
+
+        // Assert
+        conversation.Name.Length.ShouldBeLessThanOrEqualTo(ConversationName.MaxLength);
+        conversation.Name.ShouldEndWith("word…");
+    }
+
+    [Fact]
+    public void Create_WhenNameMissingAndTheUserSaidNothing_ShouldUseTheDefaultName()
+    {
+        // Arrange
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        List<Message> messages =
+        [
+            Message.Create(
+                DatabaseExtensions.CreateId<Message>(),
+                conversationId,
+                "Hello!",
+                Role.Assistant,
+                0
+            ),
+        ];
+
+        // Act
+        var conversation = Conversation.Create(
+            conversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            messages,
+            []
+        );
+
+        // Assert
+        conversation.Name.ShouldBe("New Conversation");
+    }
+
+    [Fact]
+    public void ApplyGeneratedName_WhenNameIsUnchanged_ShouldSetTheName()
     {
         // Arrange
         var conversation = Conversation.Create(
@@ -438,16 +546,16 @@ public sealed class ConversationTests
             new Id<Persona>(Guid.NewGuid().ToString()),
             new Id<ModelConfig>(Guid.NewGuid().ToString()),
             [],
-            []
+            [],
+            "How do I learn Rust?"
         );
 
         // Act
-        var applied = conversation.ApplyGeneratedName("  Trip planning ");
+        var applied = conversation.ApplyGeneratedName("  Learning Rust ", "How do I learn Rust?");
 
         // Assert
         applied.ShouldBeTrue();
-        conversation.Name.ShouldBe("Trip planning");
-        conversation.HasDefaultName.ShouldBeFalse();
+        conversation.Name.ShouldBe("Learning Rust");
     }
 
     [Fact]
@@ -464,7 +572,7 @@ public sealed class ConversationTests
         );
 
         // Act
-        var applied = conversation.ApplyGeneratedName("Trip planning");
+        var applied = conversation.ApplyGeneratedName("Learning Rust", "How do I learn Rust?");
 
         // Assert
         applied.ShouldBeFalse();
@@ -474,7 +582,7 @@ public sealed class ConversationTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public void ApplyGeneratedName_WhenNameIsBlank_ShouldKeepTheDefault(string name)
+    public void ApplyGeneratedName_WhenNameIsBlank_ShouldKeepTheCurrentName(string name)
     {
         // Arrange
         var conversation = Conversation.Create(
@@ -482,15 +590,16 @@ public sealed class ConversationTests
             new Id<Persona>(Guid.NewGuid().ToString()),
             new Id<ModelConfig>(Guid.NewGuid().ToString()),
             [],
-            []
+            [],
+            "My name"
         );
 
         // Act
-        var applied = conversation.ApplyGeneratedName(name);
+        var applied = conversation.ApplyGeneratedName(name, "My name");
 
         // Assert
         applied.ShouldBeFalse();
-        conversation.HasDefaultName.ShouldBeTrue();
+        conversation.Name.ShouldBe("My name");
     }
 
     [Fact]
