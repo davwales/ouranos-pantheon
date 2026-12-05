@@ -492,4 +492,151 @@ public sealed class ConversationTests
         applied.ShouldBeFalse();
         conversation.HasDefaultName.ShouldBeTrue();
     }
+
+    [Fact]
+    public void AddMessage_WhenCalled_ShouldShowTheBranchTheMessageIsOn()
+    {
+        // Arrange
+        var (conversation, hello, first, _) = CreateBranchedConversation();
+        var followUp = NewMessage(conversation.Id, "More", first.Id);
+
+        // Act
+        conversation.AddMessage(followUp);
+
+        // Assert
+        conversation.ActiveMessageId.ShouldBe(followUp.Id);
+        conversation.ActiveBranch().ShouldBe([hello, first, followUp]);
+    }
+
+    [Fact]
+    public void ShowBranchOf_WhenTheMessageIsOnAnotherBranch_ShouldShowThatBranch()
+    {
+        // Arrange
+        var (conversation, hello, first, _) = CreateBranchedConversation();
+
+        // Act
+        conversation.ShowBranchOf(first.Id);
+
+        // Assert
+        conversation.ActiveBranch().ShouldBe([hello, first]);
+    }
+
+    [Fact]
+    public void ShowBranchOf_WhenTheMessageIsNotInTheConversation_ShouldThrowArgumentException()
+    {
+        // Arrange
+        var (conversation, _, _, _) = CreateBranchedConversation();
+
+        // Act & Assert
+        Should.Throw<ArgumentException>(() =>
+            conversation.ShowBranchOf(DatabaseExtensions.CreateId<Message>())
+        );
+    }
+
+    [Fact]
+    public void ActiveBranch_WhenNoMessageIsActive_ShouldEndAtTheLastMessage()
+    {
+        // Arrange
+        var (conversation, hello, _, second) = CreateBranchedConversation();
+        conversation.Update(
+            null,
+            conversation.PersonaId,
+            conversation.ModelConfigId,
+            conversation.Messages,
+            [],
+            true,
+            null
+        );
+
+        // Act
+        var branch = conversation.ActiveBranch();
+
+        // Assert
+        conversation.ActiveMessageId.ShouldBeNull();
+        branch.ShouldBe([hello, second]);
+    }
+
+    [Fact]
+    public void Update_WhenOnlyTheActiveMessageIsGiven_ShouldSwitchBranchAndKeepTheMessages()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+
+        // Act
+        conversation.Update(
+            null,
+            conversation.PersonaId,
+            conversation.ModelConfigId,
+            null,
+            [],
+            true,
+            null,
+            activeMessageId: first.Id
+        );
+
+        // Assert
+        conversation.Messages.ShouldBe([hello, first, second]);
+        conversation.ActiveMessageId.ShouldBe(first.Id);
+    }
+
+    [Fact]
+    public void Update_WhenTheActiveMessageIsNotAmongTheNewMessages_ShouldThrowArgumentException()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+
+        // Act & Assert
+        Should.Throw<ArgumentException>(() =>
+            conversation.Update(
+                null,
+                conversation.PersonaId,
+                conversation.ModelConfigId,
+                [hello, first],
+                [],
+                true,
+                null,
+                activeMessageId: second.Id
+            )
+        );
+    }
+
+    private static (
+        Conversation Conversation,
+        Message Hello,
+        Message First,
+        Message Second
+    ) CreateBranchedConversation()
+    {
+        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
+        var hello = NewMessage(conversationId, "Hello", null, 0);
+        var first = NewMessage(conversationId, "First reply", hello.Id, 1);
+        var second = NewMessage(conversationId, "Second reply", hello.Id, 2);
+        var conversation = Conversation.Create(
+            conversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            [hello, first, second],
+            [],
+            activeMessageId: second.Id
+        );
+
+        return (conversation, hello, first, second);
+    }
+
+    private static Message NewMessage(
+        Id<Conversation> conversationId,
+        string content,
+        Id<Message>? parentId,
+        int sortOrder = 3
+    )
+    {
+        return Message.Create(
+            DatabaseExtensions.CreateId<Message>(),
+            conversationId,
+            content,
+            Role.User,
+            sortOrder,
+            parentId: parentId
+        );
+    }
 }

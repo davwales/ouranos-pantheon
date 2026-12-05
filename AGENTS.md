@@ -8,17 +8,16 @@ overview (modules, setup, configuration) lives in [`README.md`](README.md). If a
 
 1. **⛔ Run `automation/format.sh` after changing any `.cs`, `.ts`, or `.tsx` file.** CI rejects
    unformatted code (see [Formatting](#formatting)).
-2. **⛔ Never stage or commit on your own initiative.** Leave changes unstaged until the user asks
-   you to stage, commit or push them. Offering is fine, especially for small, targeted changesets:
-   ask once the work is done and verified. Approval covers only that changeset.
-3. **⛔ No null-forgiving operator (`!`) in production code** (see [.NET](#net)).
-4. **⛔ Endpoint changes update Bruno** in the same change (see [Bruno](#bruno-api-collection)).
-5. **⛔ Architectural changes update arc42 at the level that owns them** in the same change: module
+2. **⛔ No null-forgiving operator (`!`) in production code** (see [.NET](#net)).
+3. **⛔ Endpoint changes update Bruno** in the same change (see [Bruno](#bruno-api-collection)).
+4. **⛔ Architectural changes update arc42 at the level that owns them** in the same change: module
    changes in `src/modules/<module>/docs/`, platform changes in `docs/` (see
    [Docs](#architecture-documentation-arc42--adrs)).
-6. **Comment only the non-obvious *why*** (workarounds, business rules, constraints), in C# and
+5. **Comment only the non-obvious *why*** (workarounds, business rules, constraints), in C# and
    TypeScript. Code must otherwise be self-documenting. The test `// Arrange` / `// Act` /
-   `// Assert` markers are the only structural comments.
+   `// Assert` markers are the only structural comments. A comment on a declaration is a doc
+   comment (`///` in C#, `/** */` in TypeScript), never `//` (see [.NET](#net),
+   [TypeScript](#typescript--frontend)).
 
 ## Project Overview
 
@@ -281,7 +280,26 @@ share the tool loop in `Shared.Contract/Application/Assistants/`.
 - **Accessibility keywords required** (`dotnet_style_require_accessibility_keywords = always:warning`)
 - **One type per file** - each schema, record, enum, or class gets its own file named after the
   type. Never put multiple types in a single `*Schemas.cs` file.
-- XML doc generation is enabled but CS1591 (missing docs) is silent.
+- **Comments on declarations are XML docs, never `//`.** Anything that describes a type, member
+  or parameter goes in `///` above the declaration: `<summary>` for the type or member, `<param>`
+  for a parameter - including positional record parameters, whose `<param>` tags sit above the
+  record. Never put a `//` line above a parameter inside a parameter list. `//` is only for notes
+  on statements inside a method body.
+
+  ```csharp
+  /// <param name="ActiveMessageId">
+  /// The message whose branch is shown. Omitted, the shown branch stays as it is.
+  /// </param>
+  public sealed record UpdateConversationInput(
+      Id<Conversation> ConversationId,
+      string? Name,
+      Id<Message>? ActiveMessageId = null
+  );
+  ```
+
+  Docs stay optional and follow Hard Rule 5: document only the parameters and members that have
+  a non-obvious why, and leave the rest without tags rather than restating their names (CS1591
+  missing docs and CS1573 partly documented parameters are both silent).
 - Package versions live only in `Directory.Packages.props` (central management, transitive pinning).
 
 ### TypeScript / Frontend
@@ -304,6 +322,10 @@ touched code**; existing violations are known and are not a licence to copy the 
   hook (state, effects, context, router, `useApi`, `usePlutusStore`, …), event handlers like
   `onClick`/`onChange`, or browser-only globals. Pure presentational components that receive props
   and render JSX do NOT need `"use client"` - the parent that owns the state provides it.
+- **Comments on declarations are JSDoc (`/** ... */`), never `//`** - exported functions and
+  types, and the fields of a type or props object, so editors show them on hover. `//` is only
+  for notes on statements inside a function body. As in C#, document only what has a non-obvious
+  why.
 - **Extract components instead of comment blocks** - `{/* Header */}`, `{/* Stats Grid */}` etc.
   are a code smell; replace them with named components (e.g. `<StrategyHeader>`). Target: page
   files under ~200 lines, composing extracted components.

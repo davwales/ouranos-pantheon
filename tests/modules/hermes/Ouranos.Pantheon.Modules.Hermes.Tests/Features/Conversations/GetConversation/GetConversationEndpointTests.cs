@@ -43,6 +43,7 @@ public sealed class GetConversationEndpointTests
             [],
             [],
             null,
+            null,
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow,
             false

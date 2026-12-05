@@ -120,9 +120,11 @@ public sealed class GetConversationHandler(
                     m.Content,
                     m.Role,
                     m.SortOrder,
-                    [.. m.Parts.Select(MessagePartMapping.ToDto)]
+                    [.. m.Parts.Select(MessagePartMapping.ToDto)],
+                    m.ParentId
                 )),
             ],
+            conversation.ActiveMessageId,
             tokenUsage,
             conversation.CreatedAt,
             conversation.UpdatedAt,

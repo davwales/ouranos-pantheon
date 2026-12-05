@@ -1,3 +1,4 @@
+using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Folders;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Loras;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Models;
@@ -22,5 +23,6 @@ public sealed record CreateConversationInput(
     Id<Folder>? FolderId = null,
     ReasoningEffort? ReasoningEffort = null,
     Id<Lora>[]? LoraIds = null,
-    Id<ToolSet>? ToolSetId = null
+    Id<ToolSet>? ToolSetId = null,
+    Id<Message>? ActiveMessageId = null
 );

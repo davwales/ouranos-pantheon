@@ -60,7 +60,13 @@ export type ImageMessagePart = {
   altText: string;
 };
 
+/**
+ * One message of a conversation. Messages form a tree: each names the message it follows, and
+ * messages that share a parent are alternative branches. The client chooses the id.
+ */
 export type MessageInput = {
+  id: string;
+  parentId: string | null;
   role: Role;
   content: string;
   sortOrder?: number;
@@ -83,7 +89,7 @@ export type CompletionMessageInput = {
 };
 
 export type UploadImageInput = {
-  // Base64, without a data URL prefix.
+  /** Base64, without a data URL prefix. */
   content: string;
   width: number;
   height: number;
@@ -132,8 +138,15 @@ export type ConversationInput = {
 export type GenerateCompletionInput = {
   conversation: ConversationInput;
   conversationId?: string;
-  // How many messages the chat holds, the new user message included; the turn is saved from there.
-  messageCount?: number;
+  /** Required with a conversation id: where the turn is saved among the conversation's messages. */
+  turn?: CompletionTurnInput;
+};
+
+export type CompletionTurnInput = {
+  /** The message the reply answers, the chat's last, saved under parentId unless it already is. */
+  messageId: string;
+  parentId: string | null;
+  replyId: string;
 };
 
 export type FolderSummary = {
@@ -189,6 +202,8 @@ export type SavedConversationLora = {
 };
 
 export type SavedConversationMessage = {
+  id: string;
+  parentId: string | null;
   content: string;
   role: Role;
   sortOrder: number;
@@ -206,7 +221,10 @@ export type SavedConversation = {
   model: SavedConversationModel;
   traits: SavedConversationTrait[];
   loras: SavedConversationLora[];
+  /** Every message on any branch, each after its parent. */
   messages: SavedConversationMessage[];
+  /** The message whose branch is shown; while a reply is generated, the message being answered. */
+  activeMessageId: string | null;
   tokenUsage?: {
     inputTokens: number;
     outputTokens: number;
@@ -214,7 +232,7 @@ export type SavedConversation = {
   } | null;
   createdAt: string;
   updatedAt: string;
-  // A reply is being generated right now; follow it with streamRun.
+  /** A reply is being generated right now; follow it with streamRun. */
   hasActiveRun: boolean;
 };
 
@@ -224,6 +242,10 @@ export type CompactConversationInput = {
   personaName: string;
   personaDescription: string;
   messages: MessageInput[];
+  /** For a saved conversation: the id the client gave the summary. */
+  summaryMessageId?: string;
+  /** For a saved conversation: the message the summary follows, the branch's last. */
+  parentMessageId?: string | null;
 };
 
 export type CompactChunk =
@@ -245,6 +267,7 @@ export type CreateConversationInput = {
   modelConfigId: string;
   traitIds: string[];
   messages: MessageInput[];
+  activeMessageId?: string | null;
   name?: string;
   isPublic?: boolean;
   folderId?: string | null;
@@ -265,6 +288,8 @@ export type UpdateConversationInput = {
   isPublic: boolean;
   folderId: string | null;
   messages?: MessageInput[];
+  /** Omit to keep showing the same branch. Send it whenever the messages are sent. */
+  activeMessageId?: string | null;
   reasoningEffort?: ReasoningEffort | null;
   loraIds?: string[];
   toolSetId: string | null;

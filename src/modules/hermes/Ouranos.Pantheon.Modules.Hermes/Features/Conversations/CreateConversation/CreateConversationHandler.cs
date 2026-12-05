@@ -62,12 +62,13 @@ public sealed class CreateConversationHandler
             .Messages.Select(
                 (m, index) =>
                     Message.Create(
-                        DatabaseExtensions.CreateId<Message>(),
+                        m.Id,
                         conversationId,
                         m.Content,
                         m.Role,
                         index,
-                        m.Parts?.Select(MessagePartMapping.ToEntity)
+                        m.Parts?.Select(MessagePartMapping.ToEntity),
+                        m.ParentId
                     )
             )
             .ToList();
@@ -120,7 +121,8 @@ public sealed class CreateConversationHandler
             folder: folder,
             reasoningEffort: command.ReasoningEffort,
             loras: loras,
-            toolSetId: command.ToolSetId
+            toolSetId: command.ToolSetId,
+            activeMessageId: command.ActiveMessageId
         );
 
         if (

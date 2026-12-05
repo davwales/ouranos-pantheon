@@ -5,20 +5,22 @@ import {
   ResponsiveContextMenu,
 } from "@/components/shared/responsive-context-menu";
 import { Message } from "@/components/shared/ai-assistant/message";
+import { BranchSwitcher } from "@/app/(hermes)/hermes/components/branch-switcher";
 import { MessageActionBar } from "@/app/(hermes)/hermes/components/message-action-bar";
+import { siblingsOf } from "@/app/(hermes)/hermes/components/message-tree";
 import SummaryView from "@/app/(hermes)/hermes/components/summary-view";
 import { toChatParts } from "@/app/(hermes)/hermes/components/message-parts";
 import { type AssistantChatPart } from "@/components/shared/ai-assistant/assistant-chat-parts";
 import { Button } from "@/components/ui/button";
-import { type ChatMessage } from "@/hooks/use-message-controller";
 import { useStickToBottom } from "@/hooks/use-stick-to-bottom";
-import { Role } from "@/lib/api/hermes";
+import { type MessageInput, Role } from "@/lib/api/hermes";
 import { cn } from "@/lib/utils";
 import { ArrowDown, Copy, Pencil, RotateCcw, Trash } from "lucide-react";
 import { useEffect } from "react";
 
 export default function ChatMessageList({
   messages,
+  allMessages = messages,
   streamingParts,
   personaName,
   isGenerating,
@@ -28,22 +30,27 @@ export default function ChatMessageList({
   onDeleteMessage,
   onRetryMessage,
   onRetryCompact,
+  onShowBranch,
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  messages: ChatMessage[];
+  /** The shown branch. */
+  messages: MessageInput[];
+  /** The messages on every branch, which tell where the shown one has alternatives. */
+  allMessages?: MessageInput[];
   streamingParts?: AssistantChatPart[] | null;
   personaName: string;
   onEditMessage?: (index: number) => void;
   onDeleteMessage?: (index: number) => void;
   onRetryMessage?: (index: number) => void;
   onRetryCompact?: () => void;
+  onShowBranch?: (messageId: string) => void;
   isGenerating?: boolean;
   isCompacting?: boolean;
   compactionError?: string | null;
 }) {
   const { contentRef, isAtBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>();
-  const lastUserMessageId = messages.findLast((m) => m.role === Role.User)?.clientId;
+  const lastUserMessageId = messages.findLast((m) => m.role === Role.User)?.id;
 
   // Sending a message jumps back to the conversation's end, even after scrolling up to read.
   useEffect(() => {
@@ -107,9 +114,11 @@ export default function ChatMessageList({
               ? toChatParts(msg.parts)
               : undefined;
         const actions = getMenuActions(index);
+        const siblings = siblingsOf(allMessages, msg);
+        const position = siblings.indexOf(msg);
 
         return (
-          <div key={msg.clientId} className="mx-auto w-full max-w-3xl">
+          <div key={msg.id} className="mx-auto w-full max-w-3xl">
             {isSummary && (
               <SummaryView
                 content={msg.content}
@@ -136,12 +145,22 @@ export default function ChatMessageList({
                 />
               </ResponsiveContextMenu>
               {!isStreaming && (
-                <MessageActionBar
-                  actions={actions}
-                  disabled={isGenerating}
-                  isPinned={isLast && (msg.role === Role.Assistant || isUser)}
-                  className={cn("mt-1", isUser && "justify-end")}
-                />
+                <div className={cn("mt-1 flex items-center gap-1", isUser && "justify-end")}>
+                  {siblings.length > 1 && (
+                    <BranchSwitcher
+                      position={position + 1}
+                      count={siblings.length}
+                      disabled={isGenerating || isCompacting}
+                      onPrevious={() => onShowBranch?.(siblings[position - 1].id)}
+                      onNext={() => onShowBranch?.(siblings[position + 1].id)}
+                    />
+                  )}
+                  <MessageActionBar
+                    actions={actions}
+                    disabled={isGenerating}
+                    isPinned={isLast && (msg.role === Role.Assistant || isUser)}
+                  />
+                </div>
               )}
             </div>
           </div>

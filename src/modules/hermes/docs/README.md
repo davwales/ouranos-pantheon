@@ -74,7 +74,9 @@ lifetime. The synced LoRA catalogue lives in `available_loras`; LoRA configs liv
 tools in `tool_set_tools` (unique per set on source and name). `PUT /api/hermes/conversations/{id}` sets every
 metadata field exactly (a `null` `folderId` means the root folder) but keeps the name when `name`
 is omitted and replaces the messages only when `messages` is supplied, so metadata updates leave
-a generated name and turns persisted by completions untouched.
+a generated name and turns persisted by completions untouched. Messages form a tree
+(`messages.parent_id`), and `conversations.active_message_id` names the branch that is shown;
+see [8.6](08-concepts.md#86-conversation-branches).
 
 ## Configuration
 

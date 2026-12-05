@@ -9,5 +9,6 @@ public sealed record GetConversationMessageResponse(
     string Content,
     Role Role,
     int SortOrder,
-    IReadOnlyList<MessagePartDto> Parts
+    IReadOnlyList<MessagePartDto> Parts,
+    Id<Message>? ParentId
 );

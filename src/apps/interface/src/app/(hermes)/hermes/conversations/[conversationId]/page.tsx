@@ -7,6 +7,7 @@ import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
 import { hermesApi, type UpdateConversationInput } from "@/lib/api/hermes";
 import { useParams, useRouter } from "next/navigation";
+import { toMessageTree } from "@/hooks/use-message-controller";
 import { useCallback, useMemo, useState } from "react";
 import { buildFolderTree, flattenFolders } from "../lib/folder-utils";
 import { useGeneratedConversationName } from "../lib/use-generated-conversation-name";
@@ -151,7 +152,7 @@ export default function ResumeConversationPage() {
         onLorasChange={settings.setActiveLoras}
         onReasoningEffortChange={settings.setReasoningEffort}
         onToolSetChange={settings.setToolSetId}
-        initialMessages={saved.messages}
+        initialMessages={toMessageTree(saved)}
         initialTokenUsage={saved.tokenUsage}
         hasActiveRun={!isPublicMode && saved.hasActiveRun}
         // Public mode continues a saved conversation as an unsaved copy: without its id, nothing

@@ -17,7 +17,17 @@ public sealed class Message : BaseEntity<Id<Message>>
 
     public Role Role { get; private set; }
 
+    /// <summary>
+    /// The message's place among all of its conversation's messages, in the order they were
+    /// written, so a message always sorts after its parent.
+    /// </summary>
     public int SortOrder { get; private set; }
+
+    /// <summary>
+    /// The message this one follows. Messages that share a parent are alternative branches of
+    /// the conversation; a first message has none.
+    /// </summary>
+    public Id<Message>? ParentId { get; private set; }
 
     public List<MessagePart> Parts { get; private set; } = [];
 
@@ -27,11 +37,37 @@ public sealed class Message : BaseEntity<Id<Message>>
         string content,
         Role role,
         int sortOrder,
-        IEnumerable<MessagePart>? parts = null
+        IEnumerable<MessagePart>? parts = null,
+        Id<Message>? parentId = null
     )
     {
         Guard.Against.Null(conversationId);
+
+        var message = new Message(id) { ConversationId = conversationId, Role = role };
+        message.Set(content, sortOrder, parts, parentId);
+        return message;
+    }
+
+    public void Update(
+        string content,
+        int sortOrder,
+        IEnumerable<MessagePart>? parts,
+        Id<Message>? parentId
+    )
+    {
+        Set(content, sortOrder, parts, parentId);
+        Update();
+    }
+
+    private void Set(
+        string content,
+        int sortOrder,
+        IEnumerable<MessagePart>? parts,
+        Id<Message>? parentId
+    )
+    {
         Guard.Against.Null(content);
+        Guard.Against.InvalidInput(parentId, nameof(parentId), p => p != Id);
 
         List<MessagePart> ordered = [.. parts ?? []];
         if (ordered.Count == 0)
@@ -44,13 +80,9 @@ public sealed class Message : BaseEntity<Id<Message>>
             ordered[i].Order(i);
         }
 
-        return new Message(id)
-        {
-            ConversationId = conversationId,
-            Content = content,
-            Role = role,
-            SortOrder = sortOrder,
-            Parts = ordered,
-        };
+        Content = content;
+        SortOrder = sortOrder;
+        ParentId = parentId;
+        Parts = ordered;
     }
 }

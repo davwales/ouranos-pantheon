@@ -38,7 +38,16 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
     public ModelConfig ModelConfig =>
         _modelConfig ?? throw new NavigationPropertyNotLoadedException<Conversation>();
 
+    /// <summary>
+    /// Every message of the conversation, on any branch.
+    /// </summary>
     public List<Message> Messages { get; private set; } = [];
+
+    /// <summary>
+    /// The message whose branch the conversation shows. It has no foreign key: messages already
+    /// reference their conversation, and the two would depend on each other.
+    /// </summary>
+    public Id<Message>? ActiveMessageId { get; private set; }
 
     public bool IsPublic { get; private set; }
 
@@ -77,7 +86,8 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         Folder? folder = null,
         ReasoningEffort? reasoningEffort = null,
         IEnumerable<Lora>? loras = null,
-        Id<ToolSet>? toolSetId = null
+        Id<ToolSet>? toolSetId = null,
+        Id<Message>? activeMessageId = null
     )
     {
         Guard.Against.Null(personaId);
@@ -117,6 +127,11 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
             ToolSetId = toolSetId,
         };
 
+        if (activeMessageId is { } activeId)
+        {
+            conversation.ActiveMessageId = conversation.Existing(activeId);
+        }
+
         return conversation;
     }
 
@@ -130,7 +145,8 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         Id<Folder>? folderId,
         ReasoningEffort? reasoningEffort = null,
         IEnumerable<Lora>? loras = null,
-        Id<ToolSet>? toolSetId = null
+        Id<ToolSet>? toolSetId = null,
+        Id<Message>? activeMessageId = null
     )
     {
         Guard.Against.Null(personaId);
@@ -146,6 +162,12 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         if (messages is not null)
         {
             Messages = [.. messages];
+            ActiveMessageId = null;
+        }
+
+        if (activeMessageId is { } activeId)
+        {
+            ActiveMessageId = Existing(activeId);
         }
 
         Traits = [.. traits];
@@ -155,6 +177,53 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         Loras = [.. loras ?? []];
         ToolSetId = toolSetId;
         Update();
+    }
+
+    /// <summary>
+    /// Adds a message and shows the branch it is on.
+    /// </summary>
+    public void AddMessage(Message message)
+    {
+        Guard.Against.Null(message);
+
+        Messages.Add(message);
+        ActiveMessageId = message.Id;
+        Update();
+    }
+
+    public void ShowBranchOf(Id<Message> messageId)
+    {
+        ActiveMessageId = Existing(messageId);
+        Update();
+    }
+
+    /// <summary>
+    /// The shown branch, from the conversation's first message to its active one. A conversation
+    /// saved before branches existed has no active message and shows up to its last.
+    /// </summary>
+    public List<Message> ActiveBranch()
+    {
+        var byId = Messages.ToDictionary(m => m.Id);
+        var message = ActiveMessageId is { } activeId
+            ? byId.GetValueOrDefault(activeId)
+            : Messages.MaxBy(m => m.SortOrder);
+
+        List<Message> branch = [];
+        while (message is not null)
+        {
+            branch.Add(message);
+            message = message.ParentId is { } parentId ? byId.GetValueOrDefault(parentId) : null;
+        }
+
+        branch.Reverse();
+        return branch;
+    }
+
+    private Id<Message> Existing(Id<Message> messageId)
+    {
+        return Guard.Against.InvalidInput(messageId, nameof(messageId), id =>
+            Messages.Any(m => m.Id == id)
+        );
     }
 
     /// <summary>

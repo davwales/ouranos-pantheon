@@ -13,7 +13,6 @@ using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Traits;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
-using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation;
 
@@ -49,6 +48,7 @@ public sealed class UpdateConversationHandler
             .Conversations.Include(c => c.Traits)
             .Include(c => c.Loras)
             .Include(c => c.Messages)
+                .ThenInclude(m => m.Parts)
             .Include(c => c.Folder)
             .FirstOrDefaultAsync(c => c.Id == command.ConversationId, cancellationToken);
 
@@ -99,16 +99,29 @@ public sealed class UpdateConversationHandler
             cancellationToken
         );
 
+        // A message the client already had keeps its row, so the messages that name it as their
+        // parent still do.
+        var saved = conversation.Messages.ToDictionary(m => m.Id);
         var newMessages = command.Messages?.Select(
             (m, index) =>
-                Message.Create(
-                    DatabaseExtensions.CreateId<Message>(),
+            {
+                var parts = m.Parts?.Select(MessagePartMapping.ToEntity);
+                if (saved.TryGetValue(m.Id, out var message))
+                {
+                    message.Update(m.Content, index, parts, m.ParentId);
+                    return message;
+                }
+
+                return Message.Create(
+                    m.Id,
                     command.ConversationId,
                     m.Content,
                     m.Role,
                     index,
-                    m.Parts?.Select(MessagePartMapping.ToEntity)
-                )
+                    parts,
+                    m.ParentId
+                );
+            }
         );
 
         conversation.Update(
@@ -121,7 +134,8 @@ public sealed class UpdateConversationHandler
             command.FolderId,
             command.ReasoningEffort,
             loras,
-            command.ToolSetId
+            command.ToolSetId,
+            command.ActiveMessageId
         );
 
         await _dbContext.SaveChangesAsync(cancellationToken);
