@@ -89,7 +89,7 @@ export type CompletionMessageInput = {
 };
 
 export type UploadImageInput = {
-  // Base64, without a data URL prefix.
+  /** Base64, without a data URL prefix. */
   content: string;
   width: number;
   height: number;
@@ -138,12 +138,12 @@ export type ConversationInput = {
 export type GenerateCompletionInput = {
   conversation: ConversationInput;
   conversationId?: string;
-  // Required with a conversation id: where the turn is saved among the conversation's messages.
+  /** Required with a conversation id: where the turn is saved among the conversation's messages. */
   turn?: CompletionTurnInput;
 };
 
 export type CompletionTurnInput = {
-  // The message the reply answers, the chat's last, saved under parentId unless it already is.
+  /** The message the reply answers, the chat's last, saved under parentId unless it already is. */
   messageId: string;
   parentId: string | null;
   replyId: string;
@@ -221,9 +221,9 @@ export type SavedConversation = {
   model: SavedConversationModel;
   traits: SavedConversationTrait[];
   loras: SavedConversationLora[];
-  // Every message on any branch, each after its parent.
+  /** Every message on any branch, each after its parent. */
   messages: SavedConversationMessage[];
-  // The message whose branch is shown; while a reply is generated, the message being answered.
+  /** The message whose branch is shown; while a reply is generated, the message being answered. */
   activeMessageId: string | null;
   tokenUsage?: {
     inputTokens: number;
@@ -232,7 +232,7 @@ export type SavedConversation = {
   } | null;
   createdAt: string;
   updatedAt: string;
-  // A reply is being generated right now; follow it with streamRun.
+  /** A reply is being generated right now; follow it with streamRun. */
   hasActiveRun: boolean;
 };
 
@@ -242,8 +242,9 @@ export type CompactConversationInput = {
   personaName: string;
   personaDescription: string;
   messages: MessageInput[];
-  // For a saved conversation: the summary's id and the message it follows.
+  /** For a saved conversation: the id the client gave the summary. */
   summaryMessageId?: string;
+  /** For a saved conversation: the message the summary follows, the branch's last. */
   parentMessageId?: string | null;
 };
 

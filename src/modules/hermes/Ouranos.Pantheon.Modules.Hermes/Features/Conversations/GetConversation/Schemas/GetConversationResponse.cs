@@ -6,6 +6,14 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.GetConversation.Schemas;
 
+/// <param name="Messages">Every message on any branch, each after its parent.</param>
+/// <param name="ActiveMessageId">
+/// The message whose branch is shown. While a reply is being generated it is the message being
+/// answered, even when it already has other replies.
+/// </param>
+/// <param name="HasActiveRun">
+/// A reply is being generated right now; follow it with the run stream.
+/// </param>
 public sealed record GetConversationResponse(
     Id<Conversation> Id,
     string Name,
@@ -17,14 +25,10 @@ public sealed record GetConversationResponse(
     GetConversationModelResponse Model,
     List<GetConversationTraitResponse> Traits,
     List<GetConversationLoraResponse> Loras,
-    // Every message on any branch, each after its parent.
     List<GetConversationMessageResponse> Messages,
-    // The message whose branch is shown. While a reply is being generated it is the message
-    // being answered, even when it already has other replies.
     Id<Message>? ActiveMessageId,
     GetConversationTokenUsageResponse? TokenUsage,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    // A reply is being generated right now; follow it with the run stream.
     bool HasActiveRun
 );

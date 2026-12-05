@@ -36,7 +36,7 @@ export default function ChatInput({
   onStop?: () => void;
   attachment?: AssistantChatImagePart | null;
   onRemoveAttachment?: () => void;
-  // Left out when the chat cannot use a photo, which hides the button.
+  /** Left out when the chat cannot use a photo, which hides the button. */
   onAttachPhoto?: (file: File) => void;
   isAttachingPhoto?: boolean;
 }) {

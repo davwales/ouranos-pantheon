@@ -3,15 +3,19 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.CompactConversation.Schemas;
 
+/// <param name="Messages">The shown branch, which the summary is added to.</param>
+/// <param name="SummaryMessageId">
+/// For a saved conversation: the id the client gave the summary.
+/// </param>
+/// <param name="ParentMessageId">
+/// For a saved conversation: the message the summary follows, the branch's last.
+/// </param>
 public sealed record CompactConversationInput(
     Id<Conversation>? ConversationId,
     string ModelIdentifier,
     string PersonaName,
     string PersonaDescription,
-    // The shown branch, which the summary is added to.
     List<CompactConversationMessageInput> Messages,
-    // For a saved conversation: the id the client gave the summary and the message it follows,
-    // the branch's last.
     Id<Message>? SummaryMessageId = null,
     Id<Message>? ParentMessageId = null
 );
