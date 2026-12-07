@@ -20,10 +20,10 @@
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="Flagsmith" Version="9.1.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
-    <PackageVersion Include="WolverineFx" Version="6.67.0" />
-    <PackageVersion Include="WolverineFx.Marten" Version="6.67.0" />
-    <PackageVersion Include="WolverineFx.RabbitMq" Version="6.67.0" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.Marten" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.RabbitMq" Version="6.67.1" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
