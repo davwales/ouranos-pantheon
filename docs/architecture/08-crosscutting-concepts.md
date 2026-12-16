@@ -62,7 +62,11 @@ every module follows; how a module applies them is documented by that module (se
 - **`PostgresModule`**: `AddCorePostgresModule<TContext>()` / `ApplyCorePostgresMigrations<TContext>()`
   provide the shared DAL registration/migration path so modules stay consistent.
 - The Quartz job store has no EF context: Quartz provisions its `scheduler.qrtz_*` tables at
-  startup; `SharedDbContext` migrations only create and drop the `scheduler` schema.
+  startup; `SharedDbContext` migrations only create and drop the `scheduler` schema. Provisioning
+  creates missing tables but never adds a column to an existing one, and Quartz refuses to start
+  without the columns it expects. Before merging a Quartz update, run the new version's Postgres
+  scripts (`database/migrations/` in the Quartz.NET repository) on every existing database, with
+  `search_path` set to `scheduler`.
 
 ## 8.4 Messaging (Wolverine + RabbitMQ)
 

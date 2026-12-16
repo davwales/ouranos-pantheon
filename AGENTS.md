@@ -118,7 +118,7 @@ after every build. **Pre-commit** checks .NET formatting only (CSharpier + style
 
 Actions are pinned by commit SHA with a `# vX.Y.Z` comment; keep that form when adding a step.
 `codeql.yml` scans C#, TypeScript and workflows. `dependabot-auto-merge.yml` auto-merges
-minor/patch Dependabot PRs.
+minor/patch Dependabot PRs, except Quartz.
 
 Images: both Dockerfiles build from the repo root and run as non-root with a `HEALTHCHECK`; the
 interface uses Next.js `output: "standalone"`. `.dockerignore` excludes local settings, so a file

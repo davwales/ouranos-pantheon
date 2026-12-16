@@ -14,7 +14,7 @@ reused.
 | D2 | **No authentication**: gateway is open by design ([security posture](08-crosscutting-concepts.md#813-security)) | [ADR 0008](../adr/0008-no-authentication-single-user.md) | Any host on the home network has full write access (delete strategies, import recipes); acceptable while network is trusted | Accepted (documented) |
 | D4 | *Resolved*: exceptions map to ProblemDetails statuses (invalid filter 400, missing entity 404, conflict 409); everything else stays 500 | [Section 8.6](08-crosscutting-concepts.md#86-errors-and-validation) | - | - |
 | D5 | **Folder-enforced module boundaries**: single assembly per module; internal layering not compiler-enforced | [Section 5](05-building-block-view.md); trade-off in [4.2](04-solution-strategy.md#42-trade-offs-accepted) | A shortcut could couple module internals without failing the build | Low (accepted trade-off) |
-| D6 | **Manual deployment step**: images are published by CI but promotion to the homelab is manual | [Section 7.4](07-deployment-view.md#74-cicd) | Deploy drift, forgotten migrations (mitigated: migrations run at startup) | Low |
+| D6 | **Unattended deployment**: every `main` build reaches production within minutes, with no staging step | [Section 7.4](07-deployment-view.md#74-cicd) | A change that only fails against existing data takes production down (Quartz 4.10, 2026-12-14: 28 hours); mitigated by holding Quartz updates for review and by rollback on the host | Medium |
 | D7 | *Moved*: local Plutus data | [Plutus docs](../../src/modules/plutus/docs/README.md) as PLUTUS-D1 | - | - |
 | D8 | *Resolved*: unused scaffolding (the frontend `src/proxy.ts` pass-through) was removed; the notification outbox remains as SHARED-D1 in the [Shared docs](../../src/modules/shared/docs/README.md) | - | - | - |
 | D10 | *Moved*: cross-slice type imports | [Plutus docs](../../src/modules/plutus/docs/README.md) as PLUTUS-D2; [Hestia docs](../../src/modules/hestia/docs/README.md) as HESTIA-D1 | - | - |
@@ -45,7 +45,7 @@ quadrantChart
     D2 no auth: [0.2, 0.8]
     D4 error mapping: [0.6, 0.55]
     D5 boundaries: [0.1, 0.35]
-    D6 manual deploy: [0.25, 0.2]
+    D6 unattended deploy: [0.45, 0.6]
     D11 test gaps: [0.65, 0.65]
     D12 single instance: [0.1, 0.45]
     D15 runtime codegen: [0.2, 0.15]
