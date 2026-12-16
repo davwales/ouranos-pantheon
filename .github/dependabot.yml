@@ -18,6 +18,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog.AspNetCore"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog.Settings.Configuration"
+        update-types: ["version-update:semver-major"]
     groups:
       test:
         patterns:
@@ -78,6 +84,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # typescript-eslint rejects TypeScript 7.0, so `npm run lint` cannot run on it.
+    ignore:
+      - dependency-name: "typescript"
+        versions: ["7.0.x"]
     groups:
       next-react:
         patterns:
