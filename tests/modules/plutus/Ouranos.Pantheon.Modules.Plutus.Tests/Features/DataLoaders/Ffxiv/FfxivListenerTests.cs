@@ -190,4 +190,84 @@ public sealed class FfxivListenerTests
         // Assert
         await act.ShouldThrowAsync<OperationCanceledException>();
     }
+
+    [Fact]
+    public async Task HandleMessageAsync_WhenFeedRepeatsASale_ShouldReuseItsTradeId()
+    {
+        // Arrange
+        var sale = CreateSale(price: 100);
+        var otherSale = CreateSale(price: 200);
+
+        // Act
+        var first = await GetQueuedTradeIds(new SaleMessage("sales/add", 1234, 34, [sale]));
+        var repeated = await GetQueuedTradeIds(
+            new SaleMessage("sales/add", 1234, 34, [otherSale, sale])
+        );
+
+        // Assert
+        repeated.Count.ShouldBe(2);
+        repeated[0].ShouldNotBe(first.Single());
+        repeated[1].ShouldBe(first.Single());
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_WhenOneMessageHasIdenticalSales_ShouldKeepThemApart()
+    {
+        // Arrange
+        var sale = CreateSale(price: 100);
+
+        // Act
+        var tradeIds = await GetQueuedTradeIds(
+            new SaleMessage("sales/add", 1234, 34, [sale, sale])
+        );
+
+        // Assert
+        tradeIds.Distinct().Count().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_WhenWorldsDiffer_ShouldUseDifferentTradeIds()
+    {
+        // Arrange
+        var sale = CreateSale(price: 100);
+
+        // Act
+        var first = await GetQueuedTradeIds(new SaleMessage("sales/add", 1234, 34, [sale]));
+        var second = await GetQueuedTradeIds(new SaleMessage("sales/add", 1234, 35, [sale]));
+
+        // Assert
+        second.Single().ShouldNotBe(first.Single());
+    }
+
+    private static SaleDetail CreateSale(int price)
+    {
+        return new SaleDetail(
+            Hq: false,
+            PricePerUnit: price,
+            Quantity: 5,
+            Timestamp: 1_790_000_000,
+            OnMannequin: false,
+            WorldName: null,
+            WorldId: null,
+            BuyerName: "Buyer",
+            Total: price * 5
+        );
+    }
+
+    private async Task<List<string>> GetQueuedTradeIds(SaleMessage message)
+    {
+        _getItems
+            .GetItemAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(new ItemDto("1234", false, "Some Item", new AdditionalFields()));
+
+        IReadOnlyCollection<TradeMessage> queued = [];
+        await _queue.QueueMessages(
+            Arg.Do<IReadOnlyCollection<TradeMessage>>(messages => queued = messages),
+            Arg.Any<CancellationToken>()
+        );
+
+        await _listener.HandleMessageAsync(message, _client, CancellationToken.None);
+
+        return queued.Select(x => x.TradeId.Value).ToList();
+    }
 }
