@@ -93,6 +93,7 @@ All settings bind from `Ouranos:Plutus` (`PlutusOptions`):
 | `Signals` | Signal computation settings |
 | `BacktestData`, `FlipData` | Simulator data settings (e.g. `LimitWindowsPerDay`) |
 | `Optimization` | Genetic-algorithm defaults |
+| `Exits` | Price windows, stop-loss and grace period for held positions (`StopLoss`, `GraceDays`, …) |
 | `SymbolAnalyst`, `MarketAnalyst` | Assistant prompt and model overrides (e.g. `ContextCacheMinutes`) |
 | `AssistantTools` | Row and chart limits shared by the analyst tools (`ChartPoints`, `MaxPositions`, …) |
 

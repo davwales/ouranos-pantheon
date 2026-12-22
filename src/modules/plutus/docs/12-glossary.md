@@ -26,6 +26,9 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Recommendation** | What a strategy's simulator would buy right now for a budget: symbols with score, suggested allocation, volume, price and rationale, plus buy/sell prices and expected profit for flip strategies |
 | **Recommendation gate** | A check a symbol must pass to be recommended (`RecommendationGate`); the recommendations response counts the symbols each gate removed |
 | **Position** | A user-recorded buy or sell for a symbol with cost and quantity; a sell can be linked to a Bought buy of the same market, symbol and strategy, up to the buy's unsold quantity |
+| **Held position** | A Bought buy whose linked sells have not yet Sold its whole quantity |
+| **Exit plan** | What to do with a held position now (`Cut`, `Sell`, `Hold` or `NoPrice`), with the price to list it at |
+| **Cut price** | The market price below which a held position is sold at a loss instead of waiting for break-even |
 | **Forecast** | ML-generated price prediction for a symbol from OuranosMl, produced daily for markets with forecasting enabled |
 | **Forecast path** | A forecast's predicted move from day one to day seven. Its after-tax margin and return (buy at day one's price, sell at day seven's) rank forecasts |
 | **Forecast efficacy** | Accuracy of past forecast records against realized trades, computed on demand |
