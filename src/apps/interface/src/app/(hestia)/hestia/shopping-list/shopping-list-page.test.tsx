@@ -7,6 +7,7 @@ import ShoppingListPage from "./page";
 vi.mock("@/lib/api/hestia", () => ({
   hestiaApi: {
     getShoppingList: vi.fn(),
+    updateCheckedItems: vi.fn(),
   },
 }));
 
@@ -53,5 +54,27 @@ describe("ShoppingListPage", () => {
       expect(hestiaApi.getShoppingList).toHaveBeenCalledTimes(2);
     });
     expect(await screen.findByText(/your shopping list is empty/i)).toBeInTheDocument();
+  });
+
+  it("keeps the list and the check when the connection drops while shopping", async () => {
+    vi.mocked(hestiaApi.getShoppingList)
+      .mockResolvedValueOnce({
+        ...emptyShoppingList,
+        manualItems: [{ id: "m1", text: "milk", category: null }],
+      })
+      .mockRejectedValue(new Error("Failed to fetch"));
+    vi.mocked(hestiaApi.updateCheckedItems).mockRejectedValue(
+      new Error("Failed to fetch"),
+    );
+
+    render(<ShoppingListPage />);
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: /milk/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
+    await waitFor(() => {
+      expect(hestiaApi.getShoppingList).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByRole("checkbox", { name: /milk/i })).toBeChecked();
   });
 });
