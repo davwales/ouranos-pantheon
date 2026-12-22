@@ -13,7 +13,7 @@ export default function ShoppingListPage() {
     return <ShoppingListSkeleton />;
   }
 
-  if (state.status === "error") {
+  if (state.status === "error" && !state.data) {
     return (
       <div className="m-4 space-y-4">
         <div
