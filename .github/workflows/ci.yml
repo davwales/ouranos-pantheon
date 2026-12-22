@@ -52,7 +52,6 @@ jobs:
         working-directory: src/apps/interface
 
   build:
-    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,7 +76,6 @@ jobs:
         working-directory: src/apps/interface
 
   test:
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -111,7 +109,7 @@ jobs:
         working-directory: src/apps/interface
 
   publish:
-    needs: test
+    needs: [lint, build, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read

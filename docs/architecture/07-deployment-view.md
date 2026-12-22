@@ -96,10 +96,12 @@ graph TB
 
 ```mermaid
 graph LR
-    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> build["build:<br/>dotnet build"]
-    build --> test["test: 85% coverage<br/>+ reportgenerator"]
-    test --> publish["publish (push on main):<br/>GHCR images"]
+    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> publish["publish (push on main):<br/>GHCR images"]
+    build["build:<br/>dotnet build"] --> publish
+    test["test: 85% coverage<br/>+ reportgenerator"] --> publish
 ```
+
+Lint, build and test run in parallel because none uses another's output; publish waits for all three.
 
 A new push cancels the run in progress for the same PR or for `main`. A burst of merges therefore
 builds and publishes once, from the newest commit, and an older run cannot overwrite a newer `latest`.

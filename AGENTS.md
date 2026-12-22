@@ -107,7 +107,8 @@ after every build. **Pre-commit** checks .NET formatting only (CSharpier + style
 `--verify-no-changes`); **pre-push** runs `dotnet build`, no tests.
 
 `.github/workflows/ci.yml` runs on pushes to `main` and all PRs. A new push cancels the run in progress
-for the same PR or for `main`, so a burst of merges publishes one image from the newest commit:
+for the same PR or for `main`, so a burst of merges publishes one image from the newest commit. Lint,
+build and test run in parallel; publish waits for all three:
 
 - **lint:** CSharpier check, `dotnet format style` / `analyzers --verify-no-changes`, `npm run lint`,
   plus High/Critical audits (`dotnet list package --vulnerable`, `npm audit --omit=dev`)
