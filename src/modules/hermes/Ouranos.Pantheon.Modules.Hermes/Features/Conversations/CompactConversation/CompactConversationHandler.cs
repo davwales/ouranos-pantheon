@@ -98,7 +98,8 @@ public sealed class CompactConversationHandler
             command,
             userAndAssistantMessages,
             options.EffectiveCompactionSummaryPrompt,
-            options.EffectiveCompactionMaxInputCharacters
+            options.EffectiveCompactionMaxInputCharacters,
+            lastSummaryIndex >= 0 ? command.Messages[lastSummaryIndex].Content : null
         );
         var buffer = new StringBuilder();
         ChatCompletionUsage? tokenUsage = null;
@@ -234,11 +235,16 @@ public sealed class CompactConversationHandler
         return summaryMessage.Id;
     }
 
+    /// <param name="previousSummary">
+    /// The last summary of the branch. The next turn only sees the new summary, so whatever this
+    /// one holds is forgotten unless the new one repeats it.
+    /// </param>
     internal static string ComposeSummaryPrompt(
         CompactConversationInput command,
         IEnumerable<CompactConversationMessageInput> messages,
         string summaryPromptTemplate,
-        int maxInputCharacters
+        int maxInputCharacters,
+        string? previousSummary = null
     )
     {
         var prompt = summaryPromptTemplate
@@ -260,6 +266,13 @@ public sealed class CompactConversationHandler
         var keptLines = new List<string>();
         var remaining = maxInputCharacters;
 
+        if (previousSummary is not null)
+        {
+            // At most half the budget, so a long summary leaves room for the messages after it.
+            previousSummary = Truncate(previousSummary, maxInputCharacters / 2);
+            remaining -= previousSummary.Length;
+        }
+
         for (var i = lines.Count - 1; i >= 0; i--)
         {
             var line = lines[i];
@@ -273,7 +286,7 @@ public sealed class CompactConversationHandler
 
             if (keptLines.Count == 0)
             {
-                keptLines.Add(Truncate(line, maxInputCharacters));
+                keptLines.Add(Truncate(line, remaining));
             }
 
             break;
@@ -282,6 +295,15 @@ public sealed class CompactConversationHandler
         keptLines.Reverse();
 
         var builder = new StringBuilder(prompt);
+
+        if (previousSummary is not null)
+        {
+            builder.AppendLine(
+                "Summary of the conversation before this history. Carry over everything in it that still matters:"
+            );
+            builder.AppendLine(previousSummary);
+            builder.AppendLine();
+        }
 
         builder.AppendLine("Conversation history:");
         if (keptLines.Count < lines.Count)
@@ -299,6 +321,11 @@ public sealed class CompactConversationHandler
 
     private static string Truncate(string value, int maxCharacters)
     {
+        if (value.Length <= maxCharacters)
+        {
+            return value;
+        }
+
         var length = Math.Max(0, maxCharacters - TruncationMarker.Length);
         return $"{value[..length]}{TruncationMarker}";
     }
