@@ -10,7 +10,8 @@ Exactly two container images are built and published (`.github/workflows/ci.yml`
 | `ghcr.io/davwales/ouranos-pantheon/gateway` | `aspnet:11.0` | 8300 | `app` | `GET /health` | `src/apps/gateway/Dockerfile` |
 | `ghcr.io/davwales/ouranos-pantheon/interface` | `node:26-alpine` (Next.js standalone) | 3000 | `node` | `GET /` | `src/apps/interface/Dockerfile` |
 
-Each `main` build is tagged `latest` and `sha-<short commit>`; the SHA tag is the rollback target.
+Each `main` build is tagged `latest` and `sha-<short commit>`; the SHA tag is the rollback target. A
+merge superseded before its build finishes gets no image of its own ([Section 7.4](#74-cicd)).
 Both images are multi-stage and run as a non-root user. The gateway image sets
 `ASPNETCORE_HTTP_PORTS=8300` itself. The gateway health check fails while `GET /health` reports
 Unhealthy ([Shared module](../../src/modules/shared/docs/README.md)), so an outage of any checked
@@ -95,10 +96,16 @@ graph TB
 
 ```mermaid
 graph LR
-    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> build["build:<br/>dotnet build"]
-    build --> test["test: 85% coverage<br/>+ reportgenerator"]
-    test --> publish["publish (push on main):<br/>GHCR images"]
+    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> publish["publish (push on main):<br/>GHCR images"]
+    build["build:<br/>dotnet build"] --> publish
+    test["test: 85% coverage<br/>+ reportgenerator"] --> publish
 ```
+
+Lint, build and test run in parallel because none uses another's output; publish waits for all three.
+
+A new push cancels the run in progress for the same PR or for `main`. A burst of merges therefore
+builds and publishes once, from the newest commit, and an older run cannot overwrite a newer `latest`.
+While merges keep landing before a run finishes, nothing is published until they pause.
 
 Each job also runs the matching frontend step (`npm run lint`, `npm run build`, `npm run test`).
 The lint job fails on High or Critical advisories in NuGet packages (including transitive ones) and
