@@ -51,6 +51,17 @@ function saved(update: Partial<SavedConversation>): SavedConversation {
   } as SavedConversation;
 }
 
+/** The question of the last turn, saved as the server does: under the id it was sent with. */
+function sentQuestion() {
+  const turn = vi.mocked(streamCompletion).mock.lastCall?.[0].turn;
+  return { ...message(Role.User, "Hi", 0), id: turn?.messageId ?? "" };
+}
+
+function answeredQuestion() {
+  const question = sentQuestion();
+  return [question, { ...message(Role.Assistant, "Hello", 1), parentId: question.id }];
+}
+
 function reply(content: string): AsyncGenerator<CompletionChunk> {
   return events([{ $type: "content", content }, { $type: "done" }]);
 }
@@ -172,14 +183,12 @@ describe("useMessageController", () => {
       events([{ $type: "content", content: "Hel" }], new TypeError("network error")),
     );
     vi.mocked(hermesApi.getConversation)
-      .mockResolvedValueOnce(
-        saved({ messages: [message(Role.User, "Hi", 0)], activeMessageId: "m0", hasActiveRun: true }),
-      )
-      .mockResolvedValueOnce(
-        saved({
-          messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
-          activeMessageId: "m1",
-        }),
+      .mockImplementationOnce(async () => {
+        const question = sentQuestion();
+        return saved({ messages: [question], activeMessageId: question.id, hasActiveRun: true });
+      })
+      .mockImplementationOnce(async () =>
+        saved({ messages: answeredQuestion(), activeMessageId: "m1" }),
       );
     vi.mocked(streamRun).mockReturnValueOnce(
       events([{ $type: "content", content: "Hello" }, { $type: "done" }]),
@@ -202,10 +211,8 @@ describe("useMessageController", () => {
     vi.mocked(streamCompletion).mockReturnValueOnce(
       events([{ $type: "content", content: "Hel" }], new TypeError("network error")),
     );
-    vi.mocked(hermesApi.getConversation).mockResolvedValue(
-      saved({
-        messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
-      }),
+    vi.mocked(hermesApi.getConversation).mockImplementation(async () =>
+      saved({ messages: answeredQuestion() }),
     );
     const { result } = renderController({ conversationId: "c1" });
 
@@ -218,6 +225,53 @@ describe("useMessageController", () => {
       { role: Role.Assistant, content: "Hello" },
     ]);
     expect(streamRun).not.toHaveBeenCalled();
+  });
+
+  it("WhenAMessageNeverReachedTheServer_ShouldKeepItAndSendItAgainOnRetry", async () => {
+    // Arrange
+    const earlier = [message(Role.User, "Hey", 0), message(Role.Assistant, "Yes?", 1)];
+    vi.mocked(streamCompletion)
+      .mockReturnValueOnce(events([], new TypeError("Failed to fetch")))
+      .mockReturnValueOnce(reply("Hello"));
+    vi.mocked(hermesApi.getConversation).mockResolvedValue(
+      saved({ messages: earlier, activeMessageId: "m1" }),
+    );
+    const { result } = renderController({
+      conversationId: "c1",
+      initialMessages: { all: earlier, leafId: "m1" },
+    });
+
+    // Act
+    await act(() => result.current.addUserMessage("Hi"));
+    const failedWith = result.current.generationError;
+    const shownAfterFailure = shown(result);
+    await act(() => result.current.retryGeneration());
+
+    // Assert
+    expect(failedWith).toContain("could not be sent");
+    expect(shownAfterFailure.at(-1)).toEqual({ role: Role.User, content: "Hi" });
+    expect(shown(result).slice(-2)).toEqual([
+      { role: Role.User, content: "Hi" },
+      { role: Role.Assistant, content: "Hello" },
+    ]);
+    expect(result.current.generationError).toBeNull();
+  });
+
+  it("WhenTheServerComesBackWithoutTheMessage_ShouldKeepItForAnotherRetry", async () => {
+    // Arrange
+    vi.mocked(streamCompletion).mockReturnValueOnce(events([], new TypeError("Failed to fetch")));
+    vi.mocked(hermesApi.getConversation)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(saved({}));
+    const { result } = renderController({ conversationId: "c1" });
+    await act(() => result.current.addUserMessage("Hi"));
+
+    // Act
+    await act(() => result.current.retryGeneration());
+
+    // Assert
+    expect(shown(result)).toEqual([{ role: Role.User, content: "Hi" }]);
+    expect(result.current.generationError).toContain("could not be sent");
   });
 
   it("WhenAReplyFailsBeforeItSaysAnything_ShouldRetryFromTheSameUserMessage", async () => {
@@ -272,11 +326,7 @@ describe("useMessageController", () => {
     );
     vi.mocked(hermesApi.getConversation)
       .mockRejectedValueOnce(new TypeError("network error"))
-      .mockResolvedValueOnce(
-        saved({
-          messages: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
-        }),
-      );
+      .mockImplementationOnce(async () => saved({ messages: answeredQuestion() }));
     const { result } = renderController({ conversationId: "c1" });
     await act(() => result.current.addUserMessage("Hi"));
     const failedWith = result.current.generationError;
