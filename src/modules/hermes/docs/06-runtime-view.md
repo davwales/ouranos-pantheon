@@ -83,7 +83,8 @@ handler in a service scope of its own, and buffers every event, so the starting 
 only the first of any number of readers. A disconnect ends a reader, never the turn; only
 the stop endpoint cancels it. The Interface follows a run when a conversation loads with
 `hasActiveRun`, and after a lost connection it reloads the saved messages and follows the
-run again. It does not know the id of a reply it only followed, so it reloads the saved
+run again. If the saved messages lack the one it just sent, the turn never arrived, so it
+keeps that message and offers to send it again. It does not know the id of a reply it only followed, so it reloads the saved
 messages once more when that run ends. An unsaved chat has nothing to come back to, so its turn still lives and dies
 with its request and Stop aborts that request.
 

@@ -39,6 +39,7 @@ import { generateID } from "@/lib/utils";
 const FALLBACK_ERROR = "The response could not be generated. Please try again.";
 const LOST_ERROR =
   "The connection was lost. Retry or reload the page to pick the reply up again.";
+const UNSENT_ERROR = "Your message could not be sent. Retry to send it again.";
 
 /**
  * The messages of a saved conversation and the branch to show. While a reply is being generated
@@ -139,6 +140,8 @@ export function useMessageController(params: {
   const [generationError, setGenerationError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const isResumingRef = useRef(false);
+  /** What the last turn was sent with, to put back when it never reached the server. */
+  const attemptedRef = useRef<MessageTree | null>(null);
 
   const { isStreaming: isCompactionStreaming, startStream } = useStreamingMessage();
   const isGenerating = streamingParts !== null || isCompactionStreaming;
@@ -239,7 +242,8 @@ export function useMessageController(params: {
   // A saved conversation's turn runs on the server whether or not anyone is watching. After a
   // reload or a lost connection the saved messages are the truth again, and a turn that is
   // still running is followed from its start. The followed reply's id is the server's to know,
-  // so the saved messages are loaded once more when the turn ends.
+  // so the saved messages are loaded once more when the turn ends. A turn the server never got
+  // is only known here, so its message is kept for the user to send again.
   const resume = useCallback(async () => {
     if (!conversationId || isResumingRef.current) return;
 
@@ -247,9 +251,15 @@ export function useMessageController(params: {
     try {
       while (true) {
         const saved = await hermesApi.getConversation(conversationId);
-        setTree(toMessageTree(saved));
+        const attempted = attemptedRef.current;
+        const isUnsent =
+          attempted !== null &&
+          !saved.hasActiveRun &&
+          !saved.messages.some((m) => m.id === attempted.leafId);
+
+        setTree(isUnsent ? attempted : toMessageTree(saved));
         setTokenUsage(saved.tokenUsage ?? null);
-        setGenerationError(null);
+        setGenerationError(isUnsent ? UNSENT_ERROR : null);
 
         if (!saved.hasActiveRun) return;
 
@@ -278,6 +288,7 @@ export function useMessageController(params: {
       const last = currentMessages.at(-1);
       if (isGenerating || !last) return;
 
+      attemptedRef.current = current;
       const replyId = generateID();
       const broken = await followReply(replyId, (signal) =>
         streamCompletion(
@@ -323,7 +334,7 @@ export function useMessageController(params: {
       );
 
       // The server answered with an error when it is an ApiError; anything else is the
-      // connection, and the turn is still running.
+      // connection, and the turn may be running or may never have arrived.
       if (broken && !(broken instanceof ApiError)) {
         await resume();
       }
