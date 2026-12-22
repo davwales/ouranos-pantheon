@@ -55,6 +55,9 @@ export type {
   PositionSide,
   PositionStatus,
   Position,
+  ExitAction,
+  PositionExit,
+  GetPositionExitsResponse,
   ClosePositionResponse,
   ForecastEfficacyRow,
   PageParams,
@@ -95,6 +98,7 @@ import type {
   RestartBacktestResponse,
   GetRecommendationsResponse,
   Position,
+  GetPositionExitsResponse,
   ClosePositionResponse,
   PageParams,
   CreateStrategyRequest,
@@ -411,6 +415,11 @@ export const plutusApi = {
     api.get<PagedResponse<Position>>("/api/plutus/positions", {
       marketId,
       ...page,
+    }),
+
+  getPositionExits: (marketId: string) =>
+    api.get<GetPositionExitsResponse>("/api/plutus/positions/exits", {
+      marketId,
     }),
 
   getPosition: (positionId: string) =>

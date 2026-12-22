@@ -125,3 +125,26 @@ forecast path return, look up one symbol by an id those lists return, and summar
 heatmap. On the Explorer, `set_explorer_view` returns the validated conditions as an action,
 once per reply, that the page shows as a card and turns into its table filter when the user
 applies it. The composed prompt is cached per market, time frame and view.
+
+## 6.5 Position Exits
+
+`GET /api/plutus/positions/exits` tells the user how to get out of every position they hold: each
+Bought buy, less the units its linked sells have Sold. A pending sell does not reduce the held
+quantity; it is returned next to the suggested price so the user can reprice it.
+
+Prices are volume-weighted percentiles of the symbol's trades over `Exits:LookbackHours`, or
+`Exits:ThinLookbackHours` when there are fewer than `Exits:MinTrades`. `ExitPlanner` picks one
+action per position:
+
+| Action | When | Suggested price |
+|--------|------|-----------------|
+| `Cut` | The median is below the cut price (`Exits:StopLoss` under cost) and the position is at least `Exits:GraceDays` old | 25th percentile, which clears quickly |
+| `Sell` | The patient price (`Exits:SellPercentile`) recovers the cost after tax | The patient price |
+| `Hold` | Neither of the above | Break-even after tax |
+| `NoPrice` | Too few recent trades | None |
+
+The defaults (10% after 7 days) are a judgement call, not a proven edge. In replays over recorded
+prices every stop-loss lowered the average profit per simulated flip, tight ones without a grace
+period most, because they sold ordinary price swings at a loss. With these defaults the profit per
+day held stayed about the same, since the money is freed sooner, and symbols that had fallen 10% in a
+month usually kept falling. The response is computed on request and not cached.

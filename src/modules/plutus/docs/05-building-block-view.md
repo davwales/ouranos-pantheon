@@ -16,7 +16,7 @@ are relative to `Ouranos.Pantheon.Modules.Plutus/`.
 | `Features/Strategies/` | Mode-agnostic strategy slices: strategy CRUD, recommendations, and the backtest lifecycle (run, optimize, get, cancel, restart) plus a cross-strategy list of pending and running backtests. `BacktestJobRunner` owns every status transition of a queued run; `StrategyOptimizer` is the one genetic-algorithm flow for every mode |
 | `Shared/Domain/Strategies/` | The strategy engines. Each `StrategyMode` (`Swing/`, `Flip/`) is one folder with its configuration, data loader, a pure simulator and an `IStrategyEngine` (load, simulate, parameter space, recommend); `Trading/` holds what the simulators share (holdings, equity curve, market tax rules, result metrics) |
 | `Features/Forecasts/` | Daily ML price forecasts via OuranosMl, forecast queries, and on-demand forecast efficacy |
-| `Features/Positions/` | CRUD for user-recorded positions, including closing and linking a sell to its buy |
+| `Features/Positions/` | CRUD for user-recorded positions, including closing and linking a sell to its buy, and exit plans for the ones still held ([runtime view](06-runtime-view.md#65-position-exits)). The exit rules are pure functions in `Shared/Domain/Positions/Exits/` |
 | `Features/SymbolGroups/` | CRUD for named groupings of symbols within a market |
 | `Features/Recipes/` | CRUD for crafting recipes (input/output components, cost) that back the per-recipe trade aggregation and cost analysis |
 | `Shared/Domain/` | Market, Symbol, SymbolGroup, Trade, Recipe, Signal, Strategy, Backtest, Position, Forecast entities |

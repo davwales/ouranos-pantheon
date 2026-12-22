@@ -16,10 +16,14 @@ import { CreatePositionDialog } from "../_components/positions/create-position-d
 import { makePositionColumns } from "../_components/positions/position-columns";
 import {
   type PositionDefaults,
+  type SellDraft,
   defaultsFromRecommendation,
+  sellDraftForBuy,
+  sellDraftForExit,
 } from "../_components/positions/position-defaults";
 import { PortfolioHeader } from "./_components/portfolio-header";
 import { PositionActionDialogs } from "./_components/position-action-dialogs";
+import { PositionExitsPanel } from "./_components/position-exits-panel";
 import { RecommendationsPanel } from "./_components/recommendations-panel";
 import { usePositionsQuery } from "./_components/use-positions-query";
 
@@ -70,8 +74,11 @@ export default function PortfolioPage() {
   const [linkSellPosition, setLinkSellPosition] = useState<Position | null>(
     null,
   );
-  const [createSellForBuy, setCreateSellForBuy] = useState<Position | null>(
-    null,
+  const [sellDraft, setSellDraft] = useState<SellDraft | null>(null);
+
+  const [exitsState, reexecuteExits] = useApi(
+    () => plutusApi.getPositionExits(marketId),
+    [marketId],
   );
 
   const [strategiesState] = useApi(
@@ -92,6 +99,7 @@ export default function PortfolioPage() {
   const refreshAll = () => {
     reexecuteOpen();
     reexecuteClosed();
+    reexecuteExits();
   };
 
   const openColumns = useMemo(
@@ -115,7 +123,7 @@ export default function PortfolioPage() {
           variant: "closed",
           onEdit: (p) => setEditPosition(p),
           onLink: (p) => setLinkSellPosition(p),
-          onCreateSell: (p) => setCreateSellForBuy(p),
+          onCreateSell: (p) => setSellDraft(sellDraftForBuy(p)),
         },
       }),
     [marketId],
@@ -126,7 +134,7 @@ export default function PortfolioPage() {
       <PortfolioHeader
         fetching={fetchingOpen}
         onCreatePosition={() => setCreateOpen(true)}
-        onRefresh={reexecuteOpen}
+        onRefresh={refreshAll}
       />
 
       <Typography variant="h4" className="mt-4 mb-2">
@@ -142,6 +150,14 @@ export default function PortfolioPage() {
         onStateChange={setOpenTableState}
         pageInfo={openPageInfo}
         className="overflow-hidden"
+      />
+
+      <PositionExitsPanel
+        marketId={marketId}
+        state={exitsState}
+        onRetry={reexecuteExits}
+        onCreateSell={(exit) => setSellDraft(sellDraftForExit(exit))}
+        onReprice={setEditPosition}
       />
 
       <Typography variant="h4" className="mt-8 mb-2">
@@ -184,11 +200,11 @@ export default function PortfolioPage() {
 
       <PositionActionDialogs
         marketId={marketId}
-        createSellForBuy={createSellForBuy}
+        sellDraft={sellDraft}
         editPosition={editPosition}
         closePosition={closePosition}
         linkSellPosition={linkSellPosition}
-        setCreateSellForBuy={setCreateSellForBuy}
+        setSellDraft={setSellDraft}
         setEditPosition={setEditPosition}
         setClosePosition={setClosePosition}
         setLinkSellPosition={setLinkSellPosition}
