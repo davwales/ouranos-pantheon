@@ -79,11 +79,14 @@ Topology is named per module: exchange `<module>.<topic>`, queue
 `<module>.<topic>.<action>`, dead-letter queue `<queue>.dlq`. Each module lists its messages
 in its module README.
 
-**Error policy** (centralized in `CoreExtensions`, registered only when `Ouranos:RabbitMq:RetryCount`
-is set): `ArgumentException` and
-`InvalidOperationException` move straight to the error queue (they indicate bugs/bad
-input, not transient faults); any other exception retries with fixed cooldown intervals
-(configured via `Ouranos:RabbitMq:RetryCount`, 250 ms steps) before dead-lettering.
+**Error policy** (`AddRetryPolicy`, registered only when `Ouranos:RabbitMq:RetryCount` is set):
+an exception that a second attempt cannot fix (`NotFoundException`, `ConflictException`,
+`BadRequestException`, `InvalidFilterException`, `ArgumentException`,
+`InvalidOperationException`, `FormatException`) moves straight to the error queue; any other
+exception retries with fixed cooldown intervals (`RetryCount` times, 250 ms apart) before
+dead-lettering. Wolverine applies the same policy to HTTP requests sent through
+`IMessageBus.InvokeAsync`, so a new user-error exception type belongs in that list, or its
+response waits for every retry.
 Consumers of long-running work record failures on their entity instead of throwing, so
 their DLQs only see infrastructure faults.
 
