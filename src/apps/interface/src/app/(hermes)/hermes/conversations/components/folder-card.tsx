@@ -94,24 +94,19 @@ export function FolderCard({
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              {/* Clicks in the menu and its delete dialog bubble through React to the card, which
+                  would open the folder and unmount the dialog. */}
+              <DropdownMenuContent
+                align="end"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {onCreateSubfolder && (
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCreateSubfolder();
-                    }}
-                  >
+                  <DropdownMenuItem onClick={onCreateSubfolder}>
                     <Plus className="size-4 mr-2" /> New Subfolder
                   </DropdownMenuItem>
                 )}
                 {onEdit && (
-                  <DropdownMenuItem
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit();
-                    }}
-                  >
+                  <DropdownMenuItem onClick={onEdit}>
                     <Pencil className="size-4 mr-2" /> Edit
                   </DropdownMenuItem>
                 )}
