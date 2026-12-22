@@ -74,6 +74,10 @@ again (from the dashboard, or by the startup catch-up) adds no duplicates. A bat
 fails on is logged and skipped while the remaining batches are still saved; the run then ends as
 failed, and the next run on that day fills in the symbols it left out.
 
+A symbol needs trades on all but three of the last `Forecasting:HistoryDays` days, including the
+latest; a day without trades repeats the day before it, so an ingestion outage does not stop
+forecasting. A run that produces nothing although earlier days have forecasts ends as failed.
+
 The job sends `Forecasting:ModelName` as the request's `model`, so the recorded run always names
 the model that produced it. The default, `plutus-forecasting-v2`, predicts each of the next seven
 days directly from the last 30 daily points, so `NumPredictions` cannot exceed seven with it.
