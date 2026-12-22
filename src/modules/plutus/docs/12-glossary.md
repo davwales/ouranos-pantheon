@@ -30,7 +30,7 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Forecast path** | A forecast's predicted move from day one to day seven. Its after-tax margin and return (buy at day one's price, sell at day seven's) rank forecasts |
 | **Forecast efficacy** | Accuracy of past forecast records against realized trades, computed on demand |
 | **Symbol group** | A user-defined, per-market named set of symbols for browsing in the UI |
-| **Recipe** | A crafting recipe in a game market: input and output `RecipeComponent`s (symbol + quantity) and a fixed `Cost`, used for crafting-margin analysis. Unrelated to Hestia's cooking recipes |
+| **Recipe** | A crafting recipe in a game market: input and output `RecipeComponent`s (symbol + quantity) and a fixed `Cost`, used for crafting-margin analysis. Margins are after sales tax on the outputs; the listed sell prices are not. Unrelated to Hestia's cooking recipes |
 | **Universalis** | Community FFXIV market data provider |
 | **Alpaca** | Market data provider for US equities (WebSocket trade stream, free IEX feed) |
 | **XIVAPI** | FFXIV game data source; the item list is read from a static GitHub-hosted CSV and cached |

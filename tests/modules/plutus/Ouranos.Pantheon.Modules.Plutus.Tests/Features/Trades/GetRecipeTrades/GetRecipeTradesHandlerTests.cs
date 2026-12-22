@@ -88,13 +88,13 @@ public sealed class GetRecipeTradesHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenRecipesExistWithPriceData_ShouldCalculateMargins()
+    public async Task Handle_WhenRecipesExistWithPriceData_ShouldCalculateMarginsAfterTax()
     {
         // Arrange
         var market = Market.Create(
             new Id<Market>(Guid.NewGuid().ToString()),
             _fixture.Create<string>(),
-            _fixture.Create<Taxes>()
+            new Taxes(new FlatTax(Minimum: 1m, Maximum: 5_000_000m, Rate: 0.02m))
         );
 
         var inputSymbolId = new Id<Symbol>(Guid.NewGuid().ToString());
@@ -106,7 +106,7 @@ public sealed class GetRecipeTradesHandlerTests
             _fixture.Create<string>(),
             cost: 5m,
             [new RecipeComponent(inputSymbolId, "Input", 1)],
-            [new RecipeComponent(outputSymbolId, "Output", 1)]
+            [new RecipeComponent(outputSymbolId, "Output", 2)]
         );
 
         var inputTrade = Trade.Create(
@@ -138,8 +138,10 @@ public sealed class GetRecipeTradesHandlerTests
         result.Items.Count().ShouldBe(1);
         var item = result.Items.ElementAt(0);
         item.LatestBuyPrice.ShouldBe(105m);
-        item.LatestSellPrice.ShouldBe(200m);
-        item.LatestMargin.ShouldBe(95m);
+        item.LatestSellPrice.ShouldBe(400m);
+        item.LatestMargin.ShouldBe(287m);
+        item.AverageSellPrice.ShouldBe(400m);
+        item.AverageMargin.ShouldBe(287m);
         item.RecipeId.ShouldBe(recipe.Id);
         item.RecipeName.ShouldBe(recipe.Name);
     }

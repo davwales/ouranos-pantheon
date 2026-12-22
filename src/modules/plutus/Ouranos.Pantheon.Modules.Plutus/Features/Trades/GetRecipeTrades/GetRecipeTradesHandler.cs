@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Ouranos.Pantheon.Modules.Plutus.Features.Trades.GetRecipeTrades.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Trading;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
@@ -92,6 +93,12 @@ public sealed class GetRecipeTradesHandler
             return new PagedResponse<GetRecipeTradesResponse>([], 0, input.Skip, input.Take);
         }
 
+        var market = await _dbContext
+            .Markets.AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == input.MarketId, cancellationToken);
+        Guard.Against.NotFound(input.MarketId, market);
+        var rules = MarketRules.For(market);
+
         var symbolIds = recipes
             .SelectMany(r => r.Inputs.Select(x => x.SymbolId))
             .Union(recipes.SelectMany(r => r.Outputs.Select(x => x.SymbolId)))
@@ -122,6 +129,12 @@ public sealed class GetRecipeTradesHandler
                 AverageBuyPrice = r.Inputs.Sum(i => prices[i.SymbolId].AveragePrice * i.Quantity)
                     + r.Cost,
                 AverageSellPrice = r.Outputs.Sum(i => prices[i.SymbolId].AveragePrice * i.Quantity),
+                LatestNetSale = r.Outputs.Sum(i =>
+                    rules.NetSale(prices[i.SymbolId].LatestPrice, i.Quantity)
+                ),
+                AverageNetSale = r.Outputs.Sum(i =>
+                    rules.NetSale(prices[i.SymbolId].AveragePrice, i.Quantity)
+                ),
             })
             .Union(
                 recipes
@@ -134,6 +147,8 @@ public sealed class GetRecipeTradesHandler
                         LatestSellPrice = (decimal)0,
                         AverageBuyPrice = (decimal)0,
                         AverageSellPrice = (decimal)0,
+                        LatestNetSale = (decimal)0,
+                        AverageNetSale = (decimal)0,
                     })
             )
             .Select(x => new GetRecipeTradesResponse(
@@ -141,10 +156,10 @@ public sealed class GetRecipeTradesHandler
                 x.Name,
                 x.LatestBuyPrice,
                 x.LatestSellPrice,
-                x.LatestSellPrice - x.LatestBuyPrice,
+                x.LatestNetSale - x.LatestBuyPrice,
                 x.AverageBuyPrice,
                 x.AverageSellPrice,
-                x.AverageSellPrice - x.AverageBuyPrice
+                x.AverageNetSale - x.AverageBuyPrice
             ))
             .ToList();
 
