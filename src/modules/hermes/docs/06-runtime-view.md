@@ -117,9 +117,10 @@ sequenceDiagram
     end
 ```
 
-Compaction summarizes the user and assistant messages since the last summary and stores
-the result as one `Summary`-role message. The summary prompt is bounded: the newest messages
-that fit `CompactionMaxInputCharacters` are kept, older ones are dropped with a note to the
+Compaction summarizes the last summary, if there is one, together with the user and assistant
+messages after it, and stores the result as one `Summary`-role message. The summary prompt is
+bounded by `CompactionMaxInputCharacters`: the last summary takes at most half of it, the newest
+messages that fit the rest are kept, older ones are dropped with a note to the
 model, and a single newest message that exceeds the budget on its own is truncated. Every
 failure (nothing to compact, a stream error, or a summary that comes back empty because
 reasoning used up the output budget) ends the stream with an `error` event and saves nothing;

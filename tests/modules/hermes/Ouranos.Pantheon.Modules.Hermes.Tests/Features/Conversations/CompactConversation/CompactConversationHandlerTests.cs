@@ -104,13 +104,13 @@ public sealed class CompactConversationHandlerTests
         );
     }
 
-    private static bool ContainsAfterLastSummaryOnly(string instructions)
+    private static bool ContainsLastSummaryAndWhatFollows(string instructions)
     {
         var systemContent = instructions;
         return systemContent.Contains("What about X?")
             && systemContent.Contains("Here is info about X.")
             && systemContent.Contains("And more.")
-            && !systemContent.Contains("EARLY SUMMARY")
+            && systemContent.Contains("EARLY SUMMARY")
             && !systemContent.Contains("Hello")
             && !systemContent.Contains("Hi!");
     }
@@ -506,7 +506,7 @@ public sealed class CompactConversationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenExistingSummaryInMessages_ShouldSummarizeOnlyAfterLastSummary()
+    public async Task Handle_WhenExistingSummaryInMessages_ShouldSummarizeItTogetherWithWhatFollows()
     {
         // Arrange
         var messages = new List<CompactConversationMessageInput>
@@ -547,7 +547,7 @@ public sealed class CompactConversationHandlerTests
             .Received(1)
             .StreamResponseAsync(
                 Arg.Any<string>(),
-                Arg.Is<string>(i => ContainsAfterLastSummaryOnly(i)),
+                Arg.Is<string>(i => ContainsLastSummaryAndWhatFollows(i)),
                 Arg.Any<IReadOnlyList<ResponseInputItemDto>>(),
                 Arg.Any<IReadOnlyList<FunctionToolDto>>(),
                 Arg.Any<float?>(),
@@ -954,6 +954,36 @@ public sealed class CompactConversationHandlerTests
         // Assert
         result.ShouldContain("User: Hello!");
         result.ShouldNotContain("(Earlier messages omitted.)");
+    }
+
+    [Fact]
+    public void ComposeSummaryPrompt_WhenPreviousSummaryIsLong_ShouldLeaveHalfTheBudgetForMessages()
+    {
+        // Arrange
+        var command = new CompactConversationInput(null, "test-model", "Bot", "A bot", []);
+
+        var messages = new List<CompactConversationMessageInput>
+        {
+            new("older", Role.Assistant),
+            new(new string('x', 500), Role.User),
+        };
+
+        // Act
+        var result = CompactConversationHandler.ComposeSummaryPrompt(
+            command,
+            messages,
+            "Template.",
+            100,
+            previousSummary: new string('s', 500)
+        );
+
+        // Assert
+        var lines = result.Split(Environment.NewLine);
+        lines.Single(line => line.StartsWith("sss", StringComparison.Ordinal)).Length.ShouldBe(50);
+        lines
+            .Single(line => line.StartsWith("User: ", StringComparison.Ordinal))
+            .Length.ShouldBe(50);
+        result.ShouldNotContain("Bot: older");
     }
 
     [Fact]
