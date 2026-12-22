@@ -20,6 +20,12 @@ public sealed class ForecastGeneratorJob : IScheduledJob
     /// <summary>Daily at midnight UTC.</summary>
     public static string CronExpression => "0 0 0 * * ?";
 
+    /// <summary>
+    /// Days without trades a symbol may have in its history. Requiring every day would stop all
+    /// forecasts for <c>HistoryDays</c> days after one day of ingestion downtime.
+    /// </summary>
+    private const int MaxMissingDays = 3;
+
     private readonly ILogger<ForecastGeneratorJob> _logger;
     private readonly PlutusDbContext _dbContext;
     private readonly IForecastModelClient _forecastModelClient;
@@ -64,7 +70,8 @@ public sealed class ForecastGeneratorJob : IScheduledJob
             return;
         }
 
-        await WarnIfRunsWereMissedAsync(targetBase, ct);
+        var lastGeneratedAt = await GetLastGeneratedAtAsync(ct);
+        WarnIfRunsWereMissed(lastGeneratedAt, targetBase);
 
         var run = ForecastRun.Create(
             DatabaseExtensions.CreateId<ForecastRun>(),
@@ -172,6 +179,15 @@ public sealed class ForecastGeneratorJob : IScheduledJob
                 $"{failedBatches} forecast batches failed; {totalForecasts} forecasts were generated."
             );
         }
+
+        // Without this the scheduler reports a healthy job while forecasts silently run out. A
+        // market that has never been forecast may simply not have enough history yet.
+        if (totalForecasts == 0 && lastGeneratedAt < targetBase)
+        {
+            throw new InvalidOperationException(
+                $"No forecasts were generated for any of {symbols.Count} symbols."
+            );
+        }
     }
 
     /// <summary>One batch's predictions, or null when the model failed for that batch.</summary>
@@ -214,14 +230,17 @@ public sealed class ForecastGeneratorJob : IScheduledJob
         return null;
     }
 
-    private async Task WarnIfRunsWereMissedAsync(DateTimeOffset targetBase, CancellationToken ct)
+    private async Task<DateTimeOffset?> GetLastGeneratedAtAsync(CancellationToken ct)
     {
-        var lastGeneratedAt = await _dbContext
+        return await _dbContext
             .ForecastRuns.AsNoTracking()
             .OrderByDescending(r => r.GeneratedAt)
             .Select(r => (DateTimeOffset?)r.GeneratedAt)
             .FirstOrDefaultAsync(ct);
+    }
 
+    private void WarnIfRunsWereMissed(DateTimeOffset? lastGeneratedAt, DateTimeOffset targetBase)
+    {
         if (lastGeneratedAt is not { } last)
         {
             return;
@@ -302,27 +321,65 @@ public sealed class ForecastGeneratorJob : IScheduledJob
             })
             .ToListAsync(ct);
 
-        var bucketsBySymbol = bucketedTrades
+        var pointsBySymbol = bucketedTrades
             .GroupBy(b => b.SymbolId)
-            .ToDictionary(g => g.Key, g => g.OrderBy(b => b.Bucket).ToList());
-
-        var symbolDict = symbols.ToDictionary(s => s.Id);
-
-        return
-        [
-            .. bucketsBySymbol
-                .Where(kvp => kvp.Value.Count == historyDays)
-                .Select(kvp => new SymbolForecastInput(
-                    symbolDict[kvp.Key],
-                    [
-                        .. kvp.Value.Select(b => new ForecastModelPoint(
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                    g.ToDictionary(
+                        b => b.Bucket.UtcDateTime.Date,
+                        b => new ForecastModelPoint(
                             b.AveragePrice,
                             b.MinPrice,
                             b.MaxPrice,
                             b.Volume
-                        )),
-                    ]
-                )),
-        ];
+                        )
+                    )
+            );
+
+        var inputs = new List<SymbolForecastInput>(pointsBySymbol.Count);
+        foreach (var symbol in symbols)
+        {
+            if (
+                pointsBySymbol.TryGetValue(symbol.Id, out var pointsByDay)
+                && TryFillHistory(pointsByDay, since.UtcDateTime.Date, historyDays) is { } history
+            )
+            {
+                inputs.Add(new SymbolForecastInput(symbol, history));
+            }
+        }
+
+        return inputs;
+    }
+
+    /// <summary>
+    /// One point per day, repeating the previous day where a day has no trades: the model needs
+    /// every day, and a zero volume would read as a collapse in trading. Null when too many days
+    /// are missing, or when the last one is, since the forecast starts from its price.
+    /// </summary>
+    private static List<ForecastModelPoint>? TryFillHistory(
+        Dictionary<DateTime, ForecastModelPoint> pointsByDay,
+        DateTime firstDay,
+        int historyDays
+    )
+    {
+        if (
+            pointsByDay.Count < historyDays - MaxMissingDays
+            || !pointsByDay.ContainsKey(firstDay.AddDays(historyDays - 1))
+        )
+        {
+            return null;
+        }
+
+        var previous = pointsByDay[pointsByDay.Keys.Min()];
+        var history = new List<ForecastModelPoint>(historyDays);
+
+        for (var i = 0; i < historyDays; i++)
+        {
+            previous = pointsByDay.GetValueOrDefault(firstDay.AddDays(i), previous);
+            history.Add(previous);
+        }
+
+        return history;
     }
 }
