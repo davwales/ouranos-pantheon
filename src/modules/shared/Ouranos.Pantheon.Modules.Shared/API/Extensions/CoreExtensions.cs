@@ -18,7 +18,6 @@ using Ouranos.Pantheon.Modules.Shared.Infra.RabbitMq;
 using Ouranos.Pantheon.Modules.Shared.Infra.Scheduling;
 using Serilog;
 using Wolverine;
-using Wolverine.ErrorHandling;
 using Wolverine.RabbitMQ;
 
 namespace Ouranos.Pantheon.Modules.Shared.API.Extensions;
@@ -79,17 +78,9 @@ public static class CoreExtensions
                     })
                     .AutoProvision();
 
-                if (rabbit.RetryCount.HasValue)
+                if (rabbit.RetryCount is { } retryCount)
                 {
-                    var intervals = Enumerable
-                        .Repeat(TimeSpan.FromMilliseconds(250), rabbit.RetryCount.Value)
-                        .ToArray();
-
-                    opts.Policies.OnException<InvalidOperationException>().MoveToErrorQueue();
-
-                    opts.Policies.OnException<ArgumentException>().MoveToErrorQueue();
-
-                    opts.Policies.OnException<Exception>().RetryWithCooldown(intervals);
+                    opts.AddRetryPolicy(retryCount);
                 }
             }
 
