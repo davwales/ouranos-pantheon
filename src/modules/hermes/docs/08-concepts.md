@@ -213,12 +213,18 @@ Everything else (the model's input, compaction, naming) works on the shown branc
 **Ids.** The Interface chooses message ids, so it can name a message's parent before either
 is saved and never has to wait for a turn to learn them. A completion and a compaction say
 where their messages go (`turn`, `summaryMessageId` / `parentMessageId`), and
-`PUT /api/hermes/conversations/{id}` takes the whole tree: a message whose id is already
-saved keeps its row, the rest are added or removed. The same request with only
-`activeMessageId` switches branch.
+`PUT /api/hermes/conversations/{id}` with `activeMessageId` switches branch.
+
+**Edits and deletions from an outdated tab.** The same conversation can be open in several tabs,
+so a client never sends the message list, only its one change:
+`PUT` or `DELETE /api/hermes/conversations/{id}/messages/{messageId}`. A deletion also takes the
+messages that follow, so it names the newest one it expects to delete (`lastMessageId`). When
+newer ones have been added, the API answers 409 and deletes nothing, and the Interface reloads
+the conversation.
 
 **Shown branch.** `SortOrder` is a message's place among all of the conversation's messages in
 the order they were written, so a message always sorts after its parent. The active message is
 normally the end of a branch. While a reply is generated it is the message being answered,
-and it stays there if the reply says nothing; the Interface then shows the newest branch
-through it. It has no foreign key, because messages already reference their conversation.
+and it stays there if the reply says nothing. After its branch is deleted it is the message
+before it. In both cases the Interface shows the newest branch through it. It has no foreign
+key, because messages already reference their conversation.

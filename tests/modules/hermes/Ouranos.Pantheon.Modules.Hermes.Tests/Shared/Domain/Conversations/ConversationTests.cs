@@ -1,9 +1,11 @@
+using Ardalis.GuardClauses;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Loras;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Models;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Personas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Traits;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
@@ -216,20 +218,12 @@ public sealed class ConversationTests
             _fixture.Create<string>(),
             _fixture.Create<string>()
         );
-        var message = Message.Create(
-            new Id<Message>(Guid.NewGuid().ToString()),
-            id,
-            _fixture.Create<string>(),
-            Role.User,
-            0
-        );
 
         // Act
         conversation.Update(
             newName,
             newPersonaId,
             newModelConfigId,
-            [message],
             [trait],
             false,
             null,
@@ -240,7 +234,6 @@ public sealed class ConversationTests
         conversation.Name.ShouldBe(newName);
         conversation.PersonaId.ShouldBe(newPersonaId);
         conversation.ModelConfigId.ShouldBe(newModelConfigId);
-        conversation.Messages.Count.ShouldBe(1);
         conversation.Traits.Count.ShouldBe(1);
         conversation.IsPublic.ShouldBeFalse();
         conversation.ReasoningEffort.ShouldBe(ReasoningEffort.High);
@@ -266,7 +259,6 @@ public sealed class ConversationTests
             conversation.Name,
             conversation.PersonaId,
             conversation.ModelConfigId,
-            [],
             [],
             true,
             null,
@@ -297,7 +289,6 @@ public sealed class ConversationTests
             conversation.PersonaId,
             conversation.ModelConfigId,
             [],
-            [],
             true,
             null,
             toolSetId: newToolSetId
@@ -326,49 +317,12 @@ public sealed class ConversationTests
             conversation.PersonaId,
             conversation.ModelConfigId,
             [],
-            [],
             true,
             null
         );
 
         // Assert
         conversation.ToolSetId.ShouldBeNull();
-    }
-
-    [Fact]
-    public void Update_WhenMessagesAreNull_ShouldKeepTheMessages()
-    {
-        // Arrange
-        var id = new Id<Conversation>(Guid.NewGuid().ToString());
-        var message = Message.Create(
-            new Id<Message>(Guid.NewGuid().ToString()),
-            id,
-            "Hello",
-            Role.User,
-            0
-        );
-        var conversation = Conversation.Create(
-            id,
-            new Id<Persona>(Guid.NewGuid().ToString()),
-            new Id<ModelConfig>(Guid.NewGuid().ToString()),
-            [message],
-            []
-        );
-
-        // Act
-        conversation.Update(
-            "Renamed",
-            conversation.PersonaId,
-            conversation.ModelConfigId,
-            null,
-            [],
-            false,
-            null
-        );
-
-        // Assert
-        conversation.Messages.ShouldBe([message]);
-        conversation.Name.ShouldBe("Renamed");
     }
 
     [Theory]
@@ -391,7 +345,6 @@ public sealed class ConversationTests
             newName,
             new Id<Persona>(Guid.NewGuid().ToString()),
             new Id<ModelConfig>(Guid.NewGuid().ToString()),
-            [],
             [],
             true,
             null
@@ -419,7 +372,6 @@ public sealed class ConversationTests
             null,
             conversation.PersonaId,
             conversation.ModelConfigId,
-            null,
             [],
             true,
             null
@@ -646,22 +598,19 @@ public sealed class ConversationTests
     public void ActiveBranch_WhenNoMessageIsActive_ShouldEndAtTheLastMessage()
     {
         // Arrange
-        var (conversation, hello, _, second) = CreateBranchedConversation();
-        conversation.Update(
-            null,
-            conversation.PersonaId,
-            conversation.ModelConfigId,
-            conversation.Messages,
-            [],
-            true,
-            null
+        var (_, hello, first, second) = CreateBranchedConversation();
+        var conversation = Conversation.Create(
+            hello.ConversationId,
+            new Id<Persona>(Guid.NewGuid().ToString()),
+            new Id<ModelConfig>(Guid.NewGuid().ToString()),
+            [hello, first, second],
+            []
         );
 
         // Act
         var branch = conversation.ActiveBranch();
 
         // Assert
-        conversation.ActiveMessageId.ShouldBeNull();
         branch.ShouldBe([hello, second]);
     }
 
@@ -676,7 +625,6 @@ public sealed class ConversationTests
             null,
             conversation.PersonaId,
             conversation.ModelConfigId,
-            null,
             [],
             true,
             null,
@@ -689,10 +637,10 @@ public sealed class ConversationTests
     }
 
     [Fact]
-    public void Update_WhenTheActiveMessageIsNotAmongTheNewMessages_ShouldThrowArgumentException()
+    public void Update_WhenTheActiveMessageIsNotInTheConversation_ShouldThrowArgumentException()
     {
         // Arrange
-        var (conversation, hello, first, second) = CreateBranchedConversation();
+        var (conversation, _, _, _) = CreateBranchedConversation();
 
         // Act & Assert
         Should.Throw<ArgumentException>(() =>
@@ -700,13 +648,113 @@ public sealed class ConversationTests
                 null,
                 conversation.PersonaId,
                 conversation.ModelConfigId,
-                [hello, first],
                 [],
                 true,
                 null,
-                activeMessageId: second.Id
+                activeMessageId: DatabaseExtensions.CreateId<Message>()
             )
         );
+    }
+
+    [Fact]
+    public void UpdateMessage_WhenCalled_ShouldChangeOnlyThatMessage()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+
+        // Act
+        conversation.UpdateMessage(first.Id, "Corrected", null);
+
+        // Assert
+        conversation
+            .Messages.Select(m => m.Content)
+            .ShouldBe(["Hello", "Corrected", "Second reply"]);
+        conversation.Messages.ShouldBe([hello, first, second]);
+        conversation.ActiveMessageId.ShouldBe(second.Id);
+    }
+
+    [Fact]
+    public void UpdateMessage_WhenTheMessageIsNotInTheConversation_ShouldThrowNotFoundException()
+    {
+        // Arrange
+        var (conversation, _, _, _) = CreateBranchedConversation();
+
+        // Act & Assert
+        Should.Throw<NotFoundException>(() =>
+            conversation.UpdateMessage(DatabaseExtensions.CreateId<Message>(), "Corrected", null)
+        );
+    }
+
+    [Fact]
+    public void DeleteMessage_WhenMessagesFollowIt_ShouldDeleteThemAndCloseTheGap()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+        var followUp = NewMessage(conversation.Id, "More", first.Id);
+        var last = NewMessage(conversation.Id, "Even more", second.Id, 4);
+        conversation.AddMessage(followUp);
+        conversation.AddMessage(last);
+
+        // Act
+        conversation.DeleteMessage(first.Id, followUp.Id);
+
+        // Assert
+        conversation.Messages.ShouldBe([hello, second, last]);
+        conversation.Messages.Select(m => m.SortOrder).ShouldBe([0, 1, 2]);
+        conversation.ActiveMessageId.ShouldBe(last.Id);
+    }
+
+    [Fact]
+    public void DeleteMessage_WhenItsBranchIsShown_ShouldShowTheMessageBeforeIt()
+    {
+        // Arrange
+        var (conversation, hello, _, second) = CreateBranchedConversation();
+
+        // Act
+        conversation.DeleteMessage(second.Id, second.Id);
+
+        // Assert
+        conversation.ActiveMessageId.ShouldBe(hello.Id);
+    }
+
+    [Fact]
+    public void DeleteMessage_WhenANewerMessageFollowsIt_ShouldThrowConflictExceptionAndDeleteNothing()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+        var unseen = NewMessage(conversation.Id, "Sent in another tab", second.Id);
+        conversation.AddMessage(unseen);
+
+        // Act
+        Should.Throw<ConflictException>(() => conversation.DeleteMessage(second.Id, second.Id));
+
+        // Assert
+        conversation.Messages.ShouldBe([hello, first, second, unseen]);
+    }
+
+    [Fact]
+    public void DeleteMessage_WhenItIsASummary_ShouldKeepWhatFollowsIt()
+    {
+        // Arrange
+        var (conversation, hello, first, second) = CreateBranchedConversation();
+        var summary = Message.Create(
+            DatabaseExtensions.CreateId<Message>(),
+            conversation.Id,
+            "Summary",
+            Role.Summary,
+            3,
+            parentId: second.Id
+        );
+        var followUp = NewMessage(conversation.Id, "More", summary.Id, 4);
+        conversation.AddMessage(summary);
+        conversation.AddMessage(followUp);
+
+        // Act
+        conversation.DeleteMessage(summary.Id, summary.Id);
+
+        // Assert
+        conversation.Messages.ShouldBe([hello, first, second, followUp]);
+        conversation.ActiveBranch().ShouldBe([hello, second, followUp]);
     }
 
     private static (

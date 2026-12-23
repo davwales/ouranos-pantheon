@@ -1,7 +1,6 @@
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
@@ -178,59 +177,7 @@ public sealed class UpdateConversationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenMessagesProvided_ShouldReplaceMessages()
-    {
-        // Arrange
-        var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
-        var existingMessage = Message.Create(
-            new Id<Message>(Guid.NewGuid().ToString()),
-            conversationId,
-            "Old message",
-            Role.User,
-            0
-        );
-        var conversation = Conversation.Create(
-            conversationId,
-            new Id<Persona>(Guid.NewGuid().ToString()),
-            new Id<ModelConfig>(Guid.NewGuid().ToString()),
-            [existingMessage],
-            [],
-            _fixture.Create<string>()
-        );
-        await _dbContext.SeedData(conversation);
-
-        var command = new UpdateConversationInput(
-            conversation.Id,
-            _fixture.Create<string>(),
-            conversation.PersonaId,
-            conversation.ModelConfigId,
-            [],
-            true,
-            [
-                new UpdateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hello World",
-                    Role.User
-                ),
-            ]
-        );
-
-        // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.Id.ShouldBe(conversation.Id);
-
-        var messages = await _dbContext
-            .Messages.Where(m => m.ConversationId == conversation.Id)
-            .ToListAsync();
-        var message = messages.ShouldHaveSingleItem();
-        message.Content.ShouldBe("Hello World");
-        message.Role.ShouldBe(Role.User);
-    }
-
-    [Fact]
-    public async Task Handle_WhenMessagesAreNull_ShouldKeepTheExistingMessages()
+    public async Task Handle_WhenSettingsChange_ShouldKeepTheMessages()
     {
         // Arrange
         var conversationId = new Id<Conversation>(Guid.NewGuid().ToString());
@@ -319,56 +266,6 @@ public sealed class UpdateConversationHandlerTests
         var updated = await _dbContext.Conversations.FindAsync(conversation.Id);
         updated.ShouldNotBeNull();
         updated.FolderId.ShouldBe(folder.Id);
-    }
-
-    [Fact]
-    public async Task Handle_WhenMessagesHaveParts_ShouldSaveThePartsInOrder()
-    {
-        // Arrange
-        var conversation = Conversation.Create(
-            new Id<Conversation>(Guid.NewGuid().ToString()),
-            new Id<Persona>(Guid.NewGuid().ToString()),
-            new Id<ModelConfig>(Guid.NewGuid().ToString()),
-            [],
-            [],
-            _fixture.Create<string>()
-        );
-
-        await _dbContext.SeedData(conversation);
-
-        var command = new UpdateConversationInput(
-            conversation.Id,
-            _fixture.Create<string>(),
-            conversation.PersonaId,
-            conversation.ModelConfigId,
-            [],
-            true,
-            [
-                new UpdateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hi",
-                    Role.User
-                ),
-                new UpdateConversationMessageInput(
-                    DatabaseExtensions.CreateId<Message>(),
-                    "Hello",
-                    Role.Assistant,
-                    [new ReasoningMessagePartDto("Thinking"), new TextMessagePartDto("Hello")]
-                ),
-            ]
-        );
-
-        // Act
-        await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        var assistant = await _dbContext
-            .Messages.Include(m => m.Parts)
-            .SingleAsync(m => m.Role == Role.Assistant);
-
-        var parts = assistant.Parts.OrderBy(p => p.SortOrder).ToList();
-        parts[0].ShouldBeOfType<ReasoningMessagePart>().Content.ShouldBe("Thinking");
-        parts[1].ShouldBeOfType<TextMessagePart>().Content.ShouldBe("Hello");
     }
 
     [Fact]
@@ -623,43 +520,6 @@ public sealed class UpdateConversationHandlerTests
         updated.ShouldNotBeNull();
         updated.Name.ShouldBe("Generated name");
         updated.IsPublic.ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task Handle_WhenABranchIsDeleted_ShouldKeepTheOtherMessagesRowsAndShowTheGivenBranch()
-    {
-        // Arrange
-        var (conversation, hello, first, second) = await SeedBranchedConversationAsync();
-
-        var command = new UpdateConversationInput(
-            conversation.Id,
-            null,
-            conversation.PersonaId,
-            conversation.ModelConfigId,
-            [],
-            true,
-            [
-                new UpdateConversationMessageInput(hello.Id, "Hello, edited", Role.User),
-                new UpdateConversationMessageInput(
-                    first.Id,
-                    "First reply",
-                    Role.Assistant,
-                    ParentId: hello.Id
-                ),
-            ],
-            ActiveMessageId: first.Id
-        );
-
-        // Act
-        await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        var saved = await _dbContext.Messages.OrderBy(m => m.SortOrder).ToListAsync();
-        saved.ShouldBe([hello, first]);
-        saved.ShouldNotContain(second);
-        hello.Content.ShouldBe("Hello, edited");
-        first.ParentId.ShouldBe(hello.Id);
-        conversation.ActiveMessageId.ShouldBe(first.Id);
     }
 
     [Fact]

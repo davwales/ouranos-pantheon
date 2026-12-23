@@ -11,8 +11,7 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos
 namespace Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation.Schemas;
 
 /// <param name="ActiveMessageId">
-/// The message whose branch is shown. Omitted, the shown branch stays as it is, unless the
-/// messages are replaced.
+/// The message whose branch is shown. Omitted, the shown branch stays as it is.
 /// </param>
 public sealed record UpdateConversationBody(
     string? Name,
@@ -20,7 +19,6 @@ public sealed record UpdateConversationBody(
     Id<ModelConfig> ModelConfigId,
     Id<Trait>[] TraitIds,
     bool IsPublic,
-    List<UpdateConversationMessageInput>? Messages = null,
     Id<Folder>? FolderId = null,
     ReasoningEffort? ReasoningEffort = null,
     Id<Lora>[]? LoraIds = null,

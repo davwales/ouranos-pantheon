@@ -40,6 +40,9 @@ const FALLBACK_ERROR = "The response could not be generated. Please try again.";
 const LOST_ERROR =
   "The connection was lost. Retry or reload the page to pick the reply up again.";
 const UNSENT_ERROR = "Your message could not be sent. Retry to send it again.";
+const UNSAVED_ERROR = "Your change could not be saved. Please try again.";
+const OUTDATED_ERROR =
+  "This conversation was changed somewhere else, so your change was not saved. You now see the latest messages.";
 
 /**
  * The messages of a saved conversation and the branch to show. While a reply is being generated
@@ -87,11 +90,7 @@ export function useMessageController(params: {
   hasActiveRun?: boolean;
   onTokenUsageChange?: (usage: TokenUsage | null) => void;
   onSystemPromptChange?: (prompt: string | null) => void;
-  /** Saves a change made here. Without `messages`, only the shown branch changed. */
-  onMessagesPersist?: (change: {
-    messages?: MessageInput[];
-    activeMessageId: string | null;
-  }) => void;
+  onShownBranchChange?: (activeMessageId: string | null) => void;
 }): {
   /** The shown branch. */
   messages: MessageInput[];
@@ -100,12 +99,15 @@ export function useMessageController(params: {
   streamingParts: AssistantChatPart[] | null;
   isGenerating: boolean;
   generationError: string | null;
+  /** Why the last edit or deletion was not saved. */
+  saveError: string | null;
   stop: () => void;
   isCompacting: boolean;
   compactionError: string | null;
   tokenUsage: TokenUsage | null;
   addUserMessage: (content: string, image?: ImageMessagePart) => Promise<void>;
-  editMessage: (index: number, content: string) => Promise<void>;
+  /** Resolves to false when the edit was not saved. */
+  editMessage: (messageId: string, content: string) => Promise<boolean>;
   deleteMessage: (index: number) => void;
   retryMessage: (index: number) => Promise<void>;
   retryGeneration: () => Promise<void>;
@@ -125,7 +127,7 @@ export function useMessageController(params: {
     hasActiveRun = false,
     onTokenUsageChange,
     onSystemPromptChange,
-    onMessagesPersist,
+    onShownBranchChange,
   } = params;
 
   const [tree, setTree] = useState(initialMessages);
@@ -138,6 +140,7 @@ export function useMessageController(params: {
 
   const [streamingParts, setStreamingParts] = useState<AssistantChatPart[] | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const isResumingRef = useRef(false);
   /** What the last turn was sent with, to put back when it never reached the server. */
@@ -176,6 +179,7 @@ export function useMessageController(params: {
       const controller = new AbortController();
       abortRef.current = controller;
       setGenerationError(null);
+      setSaveError(null);
       setStreamingParts([]);
       setTree((prev) => append(prev, { id: replyId, role: Role.Assistant, content: "" }));
 
@@ -380,17 +384,40 @@ export function useMessageController(params: {
     [tree, isCompacting, isGenerating, generateCompletion],
   );
 
-  const persist = useCallback(
-    (next: MessageTree) => onMessagesPersist?.({ messages: next.all, activeMessageId: next.leafId }),
-    [onMessagesPersist],
+  // A change is shown at once and undone when it can't be saved. When the conversation changed
+  // somewhere else, its saved messages are shown instead, so the user can decide again.
+  const save = useCallback(
+    async (next: MessageTree, request: (conversationId: string) => Promise<unknown>) => {
+      setSaveError(null);
+      setTree(next);
+      if (!conversationId) return true;
+
+      try {
+        await request(conversationId);
+        return true;
+      } catch (error) {
+        const isOutdated =
+          error instanceof ApiError && (error.status === 404 || error.status === 409);
+        if (isOutdated) {
+          attemptedRef.current = null;
+          await resume();
+        } else {
+          setTree(tree);
+        }
+        setSaveError(isOutdated ? OUTDATED_ERROR : UNSAVED_ERROR);
+        return false;
+      }
+    },
+    [tree, conversationId, resume],
   );
 
   // An edited user message is a new question: it starts a branch beside the original and is
   // answered there, so the original and what followed it stay. Any other message is a reply
   // being corrected, which changes where it stands.
   const editMessage = useCallback(
-    async (index: number, content: string) => {
-      const message = messages[index];
+    async (messageId: string, content: string) => {
+      const message = tree.all.find((m) => m.id === messageId);
+      if (!message) return false;
 
       if (message.role === Role.User) {
         const next = append(
@@ -399,17 +426,15 @@ export function useMessageController(params: {
         );
         setTree(next);
         await generateCompletion(next);
-        return;
+        return true;
       }
 
-      const next = update(tree, message.id, {
-        content,
-        parts: withEditedText(message.parts, content),
-      });
-      setTree(next);
-      persist(next);
+      const change = { content, parts: withEditedText(message.parts, content) };
+      return save(update(tree, messageId, change), (id) =>
+        hermesApi.updateMessage(id, messageId, change),
+      );
     },
-    [tree, messages, generateCompletion, persist],
+    [tree, generateCompletion, save],
   );
 
   // Deleting a message deletes its branch: the message and what follows it. A summary alone is
@@ -418,10 +443,11 @@ export function useMessageController(params: {
     (index: number) => {
       const { id, role } = messages[index];
       const next = role === Role.Summary ? splice(tree, id) : prune(tree, id);
-      setTree(next);
-      persist(next);
+      const kept = new Set(next.all.map((m) => m.id));
+      const lastDeletedId = tree.all.findLast((m) => !kept.has(m.id))?.id ?? id;
+      void save(next, (savedId) => hermesApi.deleteMessage(savedId, id, lastDeletedId));
     },
-    [tree, messages, persist],
+    [tree, messages, save],
   );
 
   const showBranch = useCallback(
@@ -430,9 +456,9 @@ export function useMessageController(params: {
 
       const leafId = latestLeafOf(tree.all, messageId);
       setTree({ ...tree, leafId });
-      onMessagesPersist?.({ activeMessageId: leafId });
+      onShownBranchChange?.(leafId);
     },
-    [tree, isGenerating, isCompacting, onMessagesPersist],
+    [tree, isGenerating, isCompacting, onShownBranchChange],
   );
 
   // Summarizes the given tree's shown branch into a summary at its end.
@@ -544,6 +570,7 @@ export function useMessageController(params: {
     streamingParts,
     isGenerating,
     generationError,
+    saveError,
     stop,
     isCompacting,
     compactionError,

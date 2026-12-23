@@ -32,7 +32,6 @@ public static class UpdateConversationEndpoint
             body.ModelConfigId,
             body.TraitIds,
             body.IsPublic,
-            body.Messages,
             body.FolderId,
             body.ReasoningEffort,
             body.LoraIds,

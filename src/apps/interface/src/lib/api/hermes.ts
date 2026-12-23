@@ -28,6 +28,7 @@ export type {
   CompactChunk,
   CreateConversationInput,
   UpdateConversationInput,
+  UpdateMessageInput,
   CompletionChunk,
   Trait,
   Lora,
@@ -59,6 +60,7 @@ import type {
   SavedConversation,
   CreateConversationInput,
   UpdateConversationInput,
+  UpdateMessageInput,
   CompactConversationInput,
   Trait,
   Lora,
@@ -221,6 +223,18 @@ export const hermesApi = {
 
   deleteConversation: (id: string) =>
     api.del<{ id: string }>(`/api/hermes/conversations/${id}`),
+
+  updateMessage: (conversationId: string, id: string, input: UpdateMessageInput) =>
+    api.put<{ id: string }>(`/api/hermes/conversations/${conversationId}/messages/${id}`, input),
+
+  /**
+   * Deletes a message and what follows it. Fails with a 409 when `lastMessageId` is not the newest
+   * message this deletes, which means that the conversation continued somewhere else.
+   */
+  deleteMessage: (conversationId: string, id: string, lastMessageId: string) =>
+    api.del<{ id: string }>(
+      `/api/hermes/conversations/${conversationId}/messages/${id}?lastMessageId=${lastMessageId}`,
+    ),
 
   createFolder: (input: {
     name: string;

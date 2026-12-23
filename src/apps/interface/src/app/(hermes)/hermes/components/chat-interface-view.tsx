@@ -30,7 +30,6 @@ import {
 import {
   hermesApi,
   hermesImagePath,
-  MessageInput,
   type ReasoningEffort,
   Role,
   type UpdateConversationInput,
@@ -100,9 +99,7 @@ export default function ChatInterfaceView({
   onVisibilityChange?: (isPublic: boolean) => void;
 }) {
   const [inputText, setInputText] = useState("");
-  const [editingMessageIndex, setEditingMessageIndex] = useState<number | null>(
-    null,
-  );
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [attachedImage, setAttachedImage] = useState<AssistantChatImagePart | null>(null);
   const [isAttachingPhoto, setIsAttachingPhoto] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
@@ -119,6 +116,7 @@ export default function ChatInterfaceView({
     streamingParts,
     isGenerating,
     generationError,
+    saveError,
     stop,
     isCompacting,
     compactionError,
@@ -142,10 +140,10 @@ export default function ChatInterfaceView({
     conversationId,
     hasActiveRun,
     onSystemPromptChange: setComposedSystemPrompt,
-    onMessagesPersist: conversationId
-      ? (change) => {
+    onShownBranchChange: conversationId
+      ? (activeMessageId) => {
           hermesApi
-            .updateConversation(conversationId, buildUpdatePayload(change))
+            .updateConversation(conversationId, buildUpdatePayload({ activeMessageId }))
             .catch((err) =>
               console.error("Failed to update conversation:", err),
             );
@@ -155,7 +153,6 @@ export default function ChatInterfaceView({
 
   const buildUpdatePayload = useCallback(
     (overrides: {
-      messages?: MessageInput[];
       activeMessageId?: string | null;
       personaId?: string;
       modelConfigId?: string;
@@ -170,7 +167,6 @@ export default function ChatInterfaceView({
         overrides.traitIds ??
         activeTraits.filter((t) => t.id && !t.isEphemeral).map((t) => t.id!),
       loraIds: overrides.loraIds ?? loraIdsOf(activeLoras),
-      messages: overrides.messages,
       activeMessageId: overrides.activeMessageId,
       isPublic: conversationIsPublic,
       folderId: conversationFolderId,
@@ -314,13 +310,19 @@ export default function ChatInterfaceView({
     }
   };
 
-  const handleUpdateMessage = () => {
-    if (editingMessageIndex === null || !inputText.trim()) return;
-    const index = editingMessageIndex;
+  // Undefined once the message is deleted, which turns the text into a new message's draft.
+  const editingMessage = allMessages.find((m) => m.id === editingMessageId);
+
+  const handleUpdateMessage = async () => {
+    if (!editingMessage || !inputText.trim()) return;
+    const { id } = editingMessage;
     const text = inputText;
-    setEditingMessageIndex(null);
+    setEditingMessageId(null);
     setInputText("");
-    void editMessage(index, text);
+    if (!(await editMessage(id, text))) {
+      setEditingMessageId(id);
+      setInputText(text);
+    }
   };
 
   const handleNewMessage = async () => {
@@ -333,11 +335,11 @@ export default function ChatInterfaceView({
 
   const handleMessageEdit = (index: number) => {
     setInputText(messages[index].content);
-    setEditingMessageIndex(index);
+    setEditingMessageId(messages[index].id);
   };
 
   const handleCancelEdit = () => {
-    setEditingMessageIndex(null);
+    setEditingMessageId(null);
     setInputText("");
   };
 
@@ -375,12 +377,12 @@ export default function ChatInterfaceView({
           className="mb-2"
         />
       </ImageActionsContext.Provider>
-      {(generationError || attachError) && (
+      {(generationError || saveError || attachError) && (
         <div
           role="alert"
           className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 text-sm text-destructive"
         >
-          <p>{generationError || attachError}</p>
+          <p>{generationError || saveError || attachError}</p>
           {generationError && (
             <Button
               type="button"
@@ -406,12 +408,8 @@ export default function ChatInterfaceView({
           <ChatInput
             inputText={inputText}
             isGenerating={isGenerating}
-            isEditing={editingMessageIndex !== null}
-            editLabel={
-              editingMessageIndex !== null && messages[editingMessageIndex]?.role === Role.User
-                ? "Send"
-                : "Save"
-            }
+            isEditing={editingMessage !== undefined}
+            editLabel={editingMessage?.role === Role.User ? "Send" : "Save"}
             onInputChange={setInputText}
             onNewMessage={handleNewMessage}
             onUpdateMessage={handleUpdateMessage}
