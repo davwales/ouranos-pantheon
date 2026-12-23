@@ -12,6 +12,8 @@ namespace Ouranos.Pantheon.Modules.Plutus.Tests.Features.DataLoaders.Osrs;
 
 public sealed class OsrsDataLoaderJobTests
 {
+    private static readonly DateTimeOffset Latest = new(2026, 1, 31, 12, 0, 0, TimeSpan.Zero);
+
     private readonly ILogger<OsrsDataLoaderJob> _logger = Substitute.For<
         ILogger<OsrsDataLoaderJob>
     >();
@@ -72,7 +74,9 @@ public sealed class OsrsDataLoaderJobTests
         await job.Execute(CancellationToken.None);
 
         // Assert
-        await _wikiClient.DidNotReceive().GetPrices(Arg.Any<CancellationToken>());
+        await _wikiClient
+            .DidNotReceive()
+            .GetPrices(Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -91,7 +95,7 @@ public sealed class OsrsDataLoaderJobTests
             Timestamp: (int)timestamp.ToUnixTimeSeconds()
         );
 
-        _wikiClient.GetPrices(Arg.Any<CancellationToken>()).Returns(Task.FromResult(priceResponse));
+        _wikiClient.GetPrices(null, Arg.Any<CancellationToken>()).Returns(priceResponse);
         _wikiClient
             .GetMappings(Arg.Any<CancellationToken>())
             .Returns(
@@ -151,7 +155,7 @@ public sealed class OsrsDataLoaderJobTests
             Timestamp: (int)timestamp.ToUnixTimeSeconds()
         );
 
-        _wikiClient.GetPrices(Arg.Any<CancellationToken>()).Returns(Task.FromResult(priceResponse));
+        _wikiClient.GetPrices(null, Arg.Any<CancellationToken>()).Returns(priceResponse);
         _wikiClient
             .GetMappings(Arg.Any<CancellationToken>())
             .Returns(
@@ -194,5 +198,169 @@ public sealed class OsrsDataLoaderJobTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task Execute_WhenPricesAreUnchanged_ShouldFinishWithoutPublishing()
+    {
+        // Arrange
+        await SeedState(lastProcessed: Latest);
+        SetupWiki();
+        var job = CreateJob();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        await _queue
+            .DidNotReceive()
+            .QueueMessages(
+                Arg.Any<IReadOnlyCollection<TradeMessage>>(),
+                Arg.Any<CancellationToken>()
+            );
+        (await LoadLastProcessed()).ShouldBe(Latest);
+    }
+
+    [Fact]
+    public async Task Execute_WhenIntervalsWereMissed_ShouldPublishTheLatestAndThenEachMissedOne()
+    {
+        // Arrange
+        await SeedState(lastProcessed: Latest.AddMinutes(-15));
+        SetupWiki();
+        var published = CapturePublishedTrades();
+        var job = CreateJob();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        published
+            .Select(t => t.Timestamp)
+            .Distinct()
+            .ShouldBe([Latest, Latest.AddMinutes(-10), Latest.AddMinutes(-5)]);
+        published.DistinctBy(t => t.TradeId).Count().ShouldBe(published.Count);
+        (await LoadLastProcessed()).ShouldBe(Latest);
+    }
+
+    [Fact]
+    public async Task Execute_WhenNothingWasLoadedBefore_ShouldPublishOnlyTheLatestInterval()
+    {
+        // Arrange
+        await SeedState(lastProcessed: null);
+        SetupWiki();
+        var published = CapturePublishedTrades();
+        var job = CreateJob();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        published.ShouldAllBe(t => t.Timestamp == Latest);
+        (await LoadLastProcessed()).ShouldBe(Latest);
+    }
+
+    [Fact]
+    public async Task Execute_WhenManyIntervalsWereMissed_ShouldLeaveTheRestToTheNextRun()
+    {
+        // Arrange
+        await SeedState(lastProcessed: Latest.AddHours(-4));
+        SetupWiki();
+        var published = CapturePublishedTrades();
+        var job = CreateJob();
+        await job.Execute(CancellationToken.None);
+        var savedAfterFirstRun = await LoadLastProcessed();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        savedAfterFirstRun.ShouldBe(Latest.AddHours(-1));
+        (await LoadLastProcessed()).ShouldBe(Latest);
+        published.Select(t => t.Timestamp).Distinct().Count().ShouldBe(4 * 12);
+    }
+
+    [Fact]
+    public async Task Execute_WhenDownForLongerThanAWeek_ShouldBackfillFromSevenDaysAgo()
+    {
+        // Arrange
+        await SeedState(lastProcessed: Latest.AddDays(-30));
+        SetupWiki();
+        var published = CapturePublishedTrades();
+        var job = CreateJob();
+
+        // Act
+        await job.Execute(CancellationToken.None);
+
+        // Assert
+        published.Min(t => t.Timestamp).ShouldBe(Latest.AddDays(-7));
+    }
+
+    [Fact]
+    public async Task Execute_WhenABackfillStops_ShouldResumeAfterTheLastSavedIntervalWithTheSameIds()
+    {
+        // Arrange
+        await SeedState(lastProcessed: Latest.AddMinutes(-15));
+        SetupWiki();
+        using var cts = new CancellationTokenSource();
+        _wikiClient
+            .GetPrices(Latest.AddMinutes(-5), Arg.Any<CancellationToken>())
+            .Returns<PriceResponse>(_ =>
+            {
+                cts.Cancel();
+                throw new OperationCanceledException(cts.Token);
+            });
+        var published = CapturePublishedTrades();
+        await Should.ThrowAsync<OperationCanceledException>(() => CreateJob().Execute(cts.Token));
+        var savedAfterFirstRun = await LoadLastProcessed();
+        var firstRun = published.ToList();
+        published.Clear();
+        SetupWiki();
+
+        // Act
+        await CreateJob().Execute(CancellationToken.None);
+
+        // Assert
+        savedAfterFirstRun.ShouldBe(Latest.AddMinutes(-10));
+        published.Select(t => t.Timestamp).Distinct().ShouldBe([Latest, Latest.AddMinutes(-5)]);
+        published
+            .Where(t => t.Timestamp == Latest)
+            .Select(t => t.TradeId)
+            .ShouldBe(firstRun.Where(t => t.Timestamp == Latest).Select(t => t.TradeId));
+    }
+
+    private void SetupWiki()
+    {
+        _factory
+            .CreateDbContextAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(CreateContext()));
+        _wikiClient
+            .GetPrices(Arg.Any<DateTimeOffset?>(), Arg.Any<CancellationToken>())
+            .Returns(call => new PriceResponse(
+                new Dictionary<string, Price> { ["1234"] = new Price(500, 10, 450, 8) },
+                (int)(call.Arg<DateTimeOffset?>() ?? Latest).ToUnixTimeSeconds()
+            ));
+        _wikiClient
+            .GetMappings(Arg.Any<CancellationToken>())
+            .Returns([
+                new Mapping(1234, "Item", "item.png", "An item", true, null, null, 100, 1000),
+            ]);
+    }
+
+    private List<TradeMessage> CapturePublishedTrades()
+    {
+        var published = new List<TradeMessage>();
+        _queue
+            .QueueMessages(
+                Arg.Do<IReadOnlyCollection<TradeMessage>>(published.AddRange),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.CompletedTask);
+        return published;
+    }
+
+    private async Task<DateTimeOffset?> LoadLastProcessed()
+    {
+        await using var db = CreateContext();
+        return (await db.OsrsDataLoaderStates.SingleAsync()).LastProcessed;
     }
 }

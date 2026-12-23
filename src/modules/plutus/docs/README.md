@@ -71,7 +71,7 @@ throwing, so their DLQs only see infrastructure faults.
 
 | Job | Schedule | Purpose |
 |-----|----------|---------|
-| `OsrsDataLoaderJob` | every 5 min | Poll OSRS Wiki prices → publish `TradeMessage`s |
+| `OsrsDataLoaderJob` | every 5 min | Poll OSRS Wiki prices, including intervals missed during downtime → publish `TradeMessage`s |
 | `SymbolSignalCalculate` | every 5 min | Recompute signals for all symbols and refresh `plutus.latest_signals` |
 | `ForecastGenerator` | daily | Generate price forecasts via OuranosMl |
 

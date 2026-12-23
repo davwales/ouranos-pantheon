@@ -98,12 +98,37 @@ public sealed class OsrsWikiClientTests
         var client = CreateClient(CreateHttpClient(HttpStatusCode.OK, json));
 
         // Act
-        var result = await client.GetPrices(CancellationToken.None);
+        var result = await client.GetPrices();
 
         // Assert
         result.ShouldNotBeNull();
         result.Timestamp.ShouldBe(1700000000);
         result.Data.ContainsKey("1234").ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(null, "5m")]
+    [InlineData(1700000100L, "5m?timestamp=1700000100")]
+    public async Task GetPrices_WhenTimestampIsGiven_ShouldRequestThatInterval(
+        long? timestamp,
+        string expectedPath
+    )
+    {
+        // Arrange
+        var handler = new FakeHttpMessageHandler(
+            HttpStatusCode.OK,
+            """{"data":{},"timestamp":1700000100}"""
+        );
+        var baseAddress = new Uri("https://prices.runescape.wiki/api/v1/osrs/");
+        var client = CreateClient(new HttpClient(handler) { BaseAddress = baseAddress });
+
+        // Act
+        await client.GetPrices(
+            timestamp is { } seconds ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null
+        );
+
+        // Assert
+        handler.RequestUri.ShouldBe(new Uri(baseAddress, expectedPath));
     }
 
     [Fact]
@@ -131,7 +156,7 @@ public sealed class OsrsWikiClientTests
         var client = CreateClient(CreateHttpClient(HttpStatusCode.OK, json));
 
         // Act
-        var result = await client.GetPrices(CancellationToken.None);
+        var result = await client.GetPrices();
 
         // Assert
         result.ShouldNotBeNull();
@@ -207,12 +232,15 @@ public sealed class OsrsWikiClientTests
     private sealed class FakeHttpMessageHandler(HttpStatusCode statusCode, string content)
         : HttpMessageHandler
     {
+        public Uri? RequestUri { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            RequestUri = request.RequestUri;
             var response = new HttpResponseMessage(statusCode)
             {
                 Content = new StringContent(content, System.Text.Encoding.UTF8, "application/json"),
