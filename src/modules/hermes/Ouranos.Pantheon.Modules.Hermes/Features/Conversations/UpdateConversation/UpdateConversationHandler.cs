@@ -1,7 +1,6 @@
 using Ardalis.GuardClauses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Features.Conversations.UpdateConversation.Schemas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Database;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Conversations;
@@ -48,7 +47,6 @@ public sealed class UpdateConversationHandler
             .Conversations.Include(c => c.Traits)
             .Include(c => c.Loras)
             .Include(c => c.Messages)
-                .ThenInclude(m => m.Parts)
             .Include(c => c.Folder)
             .FirstOrDefaultAsync(c => c.Id == command.ConversationId, cancellationToken);
 
@@ -99,36 +97,10 @@ public sealed class UpdateConversationHandler
             cancellationToken
         );
 
-        // A message the client already had keeps its row, so the messages that name it as their
-        // parent still do.
-        var saved = conversation.Messages.ToDictionary(m => m.Id);
-        var newMessages = command.Messages?.Select(
-            (m, index) =>
-            {
-                var parts = m.Parts?.Select(MessagePartMapping.ToEntity);
-                if (saved.TryGetValue(m.Id, out var message))
-                {
-                    message.Update(m.Content, index, parts, m.ParentId);
-                    return message;
-                }
-
-                return Message.Create(
-                    m.Id,
-                    command.ConversationId,
-                    m.Content,
-                    m.Role,
-                    index,
-                    parts,
-                    m.ParentId
-                );
-            }
-        );
-
         conversation.Update(
             command.Name,
             command.PersonaId,
             command.ModelConfigId,
-            newMessages,
             traits,
             command.IsPublic,
             command.FolderId,

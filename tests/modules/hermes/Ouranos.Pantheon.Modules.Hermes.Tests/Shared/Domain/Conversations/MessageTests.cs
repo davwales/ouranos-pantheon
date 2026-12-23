@@ -115,7 +115,7 @@ public sealed class MessageTests
     }
 
     [Fact]
-    public void Update_WhenCalled_ShouldReplaceEverythingButTheRole()
+    public void Update_WhenCalled_ShouldReplaceTheContentAndParts()
     {
         // Arrange
         var message = Message.Create(
@@ -126,17 +126,13 @@ public sealed class MessageTests
             0,
             [TextMessagePart.Create(new Id<MessagePart>(Guid.NewGuid().ToString()), "Hi")]
         );
-        var parentId = new Id<Message>(Guid.NewGuid().ToString());
         var text = TextMessagePart.Create(new Id<MessagePart>(Guid.NewGuid().ToString()), "Hey");
 
         // Act
-        message.Update("Hey", 3, [text], parentId);
+        message.Update("Hey", [text]);
 
         // Assert
         message.Content.ShouldBe("Hey");
-        message.Role.ShouldBe(Role.Assistant);
-        message.SortOrder.ShouldBe(3);
-        message.ParentId.ShouldBe(parentId);
         message.Parts.ShouldBe([text]);
     }
 

@@ -1,5 +1,6 @@
 import { EMPTY_TREE, type MessageTree } from "@/app/(hermes)/hermes/components/message-tree";
 import { toMessageTree, useMessageController } from "@/hooks/use-message-controller";
+import { ApiError } from "@/lib/api-client";
 import { hermesApi, streamCompact, streamCompletion, streamRun } from "@/lib/api/hermes";
 import {
   type CompactChunk,
@@ -11,7 +12,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/hermes", () => ({
-  hermesApi: { getConversation: vi.fn(), stopRun: vi.fn() },
+  hermesApi: {
+    getConversation: vi.fn(),
+    stopRun: vi.fn(),
+    updateMessage: vi.fn(),
+    deleteMessage: vi.fn(),
+  },
   streamCompletion: vi.fn(),
   streamCompact: vi.fn(),
   streamRun: vi.fn(),
@@ -62,6 +68,18 @@ function answeredQuestion() {
   return [question, { ...message(Role.Assistant, "Hello", 1), parentId: question.id }];
 }
 
+/** A question with two replies, the second one shown. */
+function twoReplies(): MessageTree {
+  return {
+    all: [
+      message(Role.User, "Hi", 0),
+      message(Role.Assistant, "First", 1),
+      { ...message(Role.Assistant, "Second", 2), parentId: "m0" },
+    ],
+    leafId: "m2",
+  };
+}
+
 function reply(content: string): AsyncGenerator<CompletionChunk> {
   return events([{ $type: "content", content }, { $type: "done" }]);
 }
@@ -71,7 +89,7 @@ function renderController(
     conversationId?: string;
     hasActiveRun?: boolean;
     initialMessages?: MessageTree;
-    onMessagesPersist?: Parameters<typeof useMessageController>[0]["onMessagesPersist"];
+    onShownBranchChange?: (activeMessageId: string | null) => void;
   } = {},
 ) {
   return renderHook(() =>
@@ -368,8 +386,8 @@ describe("useMessageController", () => {
       .mockReturnValueOnce(reply("First"))
       .mockReturnValueOnce(reply("More"))
       .mockReturnValueOnce(reply("Second"));
-    const onMessagesPersist = vi.fn();
-    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
+    const onShownBranchChange = vi.fn();
+    const { result } = renderController({ conversationId: "c1", onShownBranchChange });
     await act(() => result.current.addUserMessage("Hi"));
     await act(() => result.current.addUserMessage("Go on"));
     const original = result.current.messages[1];
@@ -385,9 +403,7 @@ describe("useMessageController", () => {
       { role: Role.Assistant, content: "Second" },
     ]);
     expect(shown(result).map((m) => m.content)).toEqual(["Hi", "First", "Go on", "More"]);
-    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
-      activeMessageId: result.current.messages[3].id,
-    });
+    expect(onShownBranchChange).toHaveBeenCalledExactlyOnceWith(result.current.messages[3].id);
   });
 
   it("WhenAUserMessageIsEdited_ShouldAnswerItOnANewBranch", async () => {
@@ -400,7 +416,7 @@ describe("useMessageController", () => {
     const original = result.current.messages[0];
 
     // Act
-    await act(() => result.current.editMessage(0, "Greetings"));
+    await act(() => result.current.editMessage(original.id, "Greetings"));
 
     // Assert
     const [edited, answer] = result.current.messages;
@@ -415,45 +431,90 @@ describe("useMessageController", () => {
     );
   });
 
-  it("WhenAReplyIsEdited_ShouldChangeItWhereItStandsAndSaveIt", async () => {
+  it("WhenAReplyIsEdited_ShouldChangeItWhereItStandsAndSaveOnlyThatMessage", async () => {
     // Arrange
     vi.mocked(streamCompletion).mockReturnValueOnce(reply("Helo"));
-    const onMessagesPersist = vi.fn();
-    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
+    const { result } = renderController({ conversationId: "c1" });
     await act(() => result.current.addUserMessage("Hi"));
+    const { id } = result.current.messages[1];
 
     // Act
-    await act(() => result.current.editMessage(1, "Hello"));
+    const isSaved = await act(() => result.current.editMessage(id, "Hello"));
 
     // Assert
+    expect(isSaved).toBe(true);
     expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Hello"]);
     expect(result.current.allMessages).toHaveLength(2);
-    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
-      messages: result.current.allMessages,
-      activeMessageId: result.current.messages[1].id,
+    expect(hermesApi.updateMessage).toHaveBeenCalledExactlyOnceWith("c1", id, {
+      content: "Hello",
+      parts: [{ $type: "text", content: "Hello" }],
     });
+  });
+
+  it("WhenTheBranchIsSwitchedWhileEditing_ShouldChangeTheReplyThatWasOpened", async () => {
+    // Arrange
+    const { result } = renderController({ initialMessages: twoReplies() });
+    act(() => result.current.showBranch("m1"));
+
+    // Act
+    await act(() => result.current.editMessage("m2", "Second, corrected"));
+
+    // Assert
+    expect(result.current.allMessages.map((m) => m.content)).toEqual([
+      "Hi",
+      "First",
+      "Second, corrected",
+    ]);
+  });
+
+  it("WhenAnEditCannotBeSaved_ShouldUndoItAndSaySo", async () => {
+    // Arrange
+    vi.mocked(hermesApi.updateMessage).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { result } = renderController({ conversationId: "c1", initialMessages: twoReplies() });
+
+    // Act
+    const isSaved = await act(() => result.current.editMessage("m2", "Corrected"));
+
+    // Assert
+    expect(isSaved).toBe(false);
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Second"]);
+    expect(result.current.saveError).toBe("Your change could not be saved. Please try again.");
   });
 
   it("WhenAMessageIsDeleted_ShouldDeleteItsBranchAndShowTheOneBesideIt", async () => {
     // Arrange
-    vi.mocked(streamCompletion)
-      .mockReturnValueOnce(reply("First"))
-      .mockReturnValueOnce(reply("Second"));
-    const onMessagesPersist = vi.fn();
-    const { result } = renderController({ conversationId: "c1", onMessagesPersist });
-    await act(() => result.current.addUserMessage("Hi"));
-    await act(() => result.current.retryMessage(1));
+    const { all, leafId } = twoReplies();
+    const followUp = { ...message(Role.User, "More", 3), parentId: leafId };
+    const { result } = renderController({
+      conversationId: "c1",
+      initialMessages: { all: [...all, followUp], leafId: followUp.id },
+    });
 
     // Act
-    act(() => result.current.deleteMessage(1));
+    await act(async () => result.current.deleteMessage(1));
 
     // Assert
     expect(shown(result).map((m) => m.content)).toEqual(["Hi", "First"]);
     expect(result.current.allMessages).toHaveLength(2);
-    expect(onMessagesPersist).toHaveBeenCalledExactlyOnceWith({
-      messages: result.current.allMessages,
-      activeMessageId: result.current.messages[1].id,
-    });
+    expect(hermesApi.deleteMessage).toHaveBeenCalledExactlyOnceWith("c1", "m2", "m3");
+  });
+
+  it("WhenTheConversationContinuedSomewhereElse_ShouldShowItsLatestMessagesInsteadOfDeleting", async () => {
+    // Arrange
+    const { all, leafId } = twoReplies();
+    const unseen = { ...message(Role.User, "From another tab", 3), parentId: leafId };
+    vi.mocked(hermesApi.deleteMessage).mockRejectedValueOnce(new ApiError(409, "Conflict"));
+    vi.mocked(hermesApi.getConversation).mockResolvedValueOnce(
+      saved({ messages: [...all, unseen] as SavedConversation["messages"], activeMessageId: "m3" }),
+    );
+    const { result } = renderController({ conversationId: "c1", initialMessages: twoReplies() });
+
+    // Act
+    await act(async () => result.current.deleteMessage(1));
+
+    // Assert
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Second", "From another tab"]);
+    expect(result.current.saveError).toContain("changed somewhere else");
   });
 
   it("WhenARetriedReplySaysNothing_ShouldGoBackToTheReplyItHad", async () => {

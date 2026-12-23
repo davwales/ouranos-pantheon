@@ -5,6 +5,7 @@ using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Models;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Personas;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.ToolSets;
 using Ouranos.Pantheon.Modules.Hermes.Shared.Domain.Traits;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Infra.OuranosMachineLearning.Dtos;
 
@@ -139,7 +140,6 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
         string? name,
         Id<Persona> personaId,
         Id<ModelConfig> modelConfigId,
-        IEnumerable<Message>? messages,
         IEnumerable<Trait> traits,
         bool isPublic,
         Id<Folder>? folderId,
@@ -159,12 +159,6 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
 
         PersonaId = personaId;
         ModelConfigId = modelConfigId;
-        if (messages is not null)
-        {
-            Messages = [.. messages];
-            ActiveMessageId = null;
-        }
-
         if (activeMessageId is { } activeId)
         {
             ActiveMessageId = Existing(activeId);
@@ -188,6 +182,57 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
 
         Messages.Add(message);
         ActiveMessageId = message.Id;
+        Update();
+    }
+
+    public void UpdateMessage(
+        Id<Message> messageId,
+        string content,
+        IEnumerable<MessagePart>? parts
+    )
+    {
+        Find(messageId).Update(content, parts);
+        Update();
+    }
+
+    /// <summary>
+    /// Deletes a message and what follows it on any branch. A summary alone is lifted out, which
+    /// brings back the messages it stood for.
+    /// </summary>
+    /// <param name="lastMessageId">
+    /// The newest message the caller expects to be deleted. When it is another one, the
+    /// conversation has changed since the caller loaded it, and nothing is deleted.
+    /// </param>
+    public void DeleteMessage(Id<Message> messageId, Id<Message> lastMessageId)
+    {
+        var message = Find(messageId);
+        List<Message> ordered = [.. Messages.OrderBy(m => m.SortOrder)];
+        List<Message> deleted = [message];
+        if (message.Role != Role.Summary)
+        {
+            deleted.AddRange(FollowersOf(message, ordered));
+        }
+
+        if (deleted[^1].Id != lastMessageId)
+        {
+            throw new ConflictException(
+                "The conversation has changed since it was loaded, so nothing was deleted."
+            );
+        }
+
+        List<Message> kept = [.. ordered.Except(deleted)];
+        for (var i = 0; i < kept.Count; i++)
+        {
+            var parentId = kept[i].ParentId == messageId ? message.ParentId : kept[i].ParentId;
+            kept[i].Place(i, parentId);
+        }
+
+        Messages = kept;
+        if (deleted.Any(m => m.Id == ActiveMessageId))
+        {
+            ActiveMessageId = message.ParentId;
+        }
+
         Update();
     }
 
@@ -217,6 +262,26 @@ public sealed class Conversation : BaseEntity<Id<Conversation>>
 
         branch.Reverse();
         return branch;
+    }
+
+    /// <param name="ordered">The conversation's messages, each after its parent.</param>
+    private static IEnumerable<Message> FollowersOf(Message message, List<Message> ordered)
+    {
+        HashSet<Id<Message>> branch = [message.Id];
+        foreach (var other in ordered)
+        {
+            if (other.ParentId is { } parentId && branch.Contains(parentId))
+            {
+                branch.Add(other.Id);
+                yield return other;
+            }
+        }
+    }
+
+    private Message Find(Id<Message> messageId)
+    {
+        var message = Messages.Find(m => m.Id == messageId);
+        return Guard.Against.NotFound(messageId, message);
     }
 
     private Id<Message> Existing(Id<Message> messageId)

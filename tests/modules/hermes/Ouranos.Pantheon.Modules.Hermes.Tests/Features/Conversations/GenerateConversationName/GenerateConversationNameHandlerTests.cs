@@ -389,7 +389,6 @@ public sealed class GenerateConversationNameHandlerTests
             name,
             conversation.PersonaId,
             conversation.ModelConfigId,
-            null,
             [],
             conversation.IsPublic,
             conversation.FolderId
