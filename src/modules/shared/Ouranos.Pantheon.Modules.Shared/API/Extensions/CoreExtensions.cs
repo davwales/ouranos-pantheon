@@ -1,4 +1,5 @@
 using JasperFx;
+using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -95,6 +96,10 @@ public static class CoreExtensions
         {
             x.Development.ResourceAutoCreate = AutoCreate.All;
             x.Production.ResourceAutoCreate = AutoCreate.CreateOrUpdate;
+
+            // Wolverine 7 expects pre-generated handler code in production and refuses to start without it.
+            // The image build does not run `codegen write`, so keep compiling handlers at startup.
+            x.Production.GeneratedCodeMode = TypeLoadMode.Dynamic;
         });
 
         foreach (var module in modules)
