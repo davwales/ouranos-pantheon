@@ -28,12 +28,15 @@ every module follows; how a module applies them is documented by that module (se
 - **Common query contract**: paging (`skip/take`, bounded by `QueryOptions`), sorting, and
   the `field:op:value` filter language, parsed once in the kernel and reused by most list
   endpoints. Code that builds a query input writes filters with `FilterExpression` and sort
-  directions with `SortDirection.ToQueryValue()` rather than string literals. A few lists
+  directions with `SortDirection.ToQueryValue()` rather than string literals. A sort field the
+  list has not registered returns 400, and `SortBuilder.ThenBy` keeps pages stable when sort
+  values are equal. A few lists
   support only part of the contract; the Bruno collection shows each endpoint's parameters.
 - **Table search**: there is no search engine. The frontend data table has one search box.
   Plain words become a text search: an `or(col:like:term|…)` group over the table's
   `searchable` columns, which default to string columns that support `contains`. Typed
-  conditions (`Volume > 1000`) are mixed in and implicitly ANDed. The result is sent through
+  conditions (`Volume > 1000`) are mixed in and implicitly ANDed. A `percent` column reads
+  `ROI > 5` as 5% and sends the fraction the API stores. The result is sent through
   the same filter language, so search needs no backend changes. The visual filter builder
   edits the same tree from a dialog.
 - **Global search**: the top-bar command palette (Ctrl/⌘+K) has no search endpoint either.

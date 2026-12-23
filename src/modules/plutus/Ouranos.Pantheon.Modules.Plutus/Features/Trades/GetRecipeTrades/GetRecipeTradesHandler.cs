@@ -42,7 +42,8 @@ public sealed class GetRecipeTradesHandler
             .On(nameof(GetRecipeTradesResponse.AverageBuyPrice), x => x.AverageBuyPrice)
             .On(nameof(GetRecipeTradesResponse.AverageSellPrice), x => x.AverageSellPrice)
             .On(nameof(GetRecipeTradesResponse.AverageMargin), x => x.AverageMargin)
-            .Default(x => x.AverageMargin);
+            .Default(x => x.AverageMargin)
+            .ThenBy(x => x.RecipeId);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetRecipeTradesHandler> _logger;

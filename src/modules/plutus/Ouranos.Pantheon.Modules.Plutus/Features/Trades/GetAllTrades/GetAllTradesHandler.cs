@@ -24,6 +24,10 @@ public sealed class GetAllTradesHandler
         .On(nameof(GetAllTradesResponse.Volume), t => t.Volume)
         .On(nameof(GetAllTradesResponse.Timestamp), t => t.Timestamp);
 
+    /// <remarks>
+    /// Has no tie-breaker on purpose: ordering by id as well makes TimescaleDB sort the whole newest
+    /// chunk instead of reading the timestamp index (2 s instead of 1 ms on production).
+    /// </remarks>
     private static readonly SortBuilder<Trade> SortBuilder = new SortBuilder<Trade>()
         .On(nameof(GetAllTradesResponse.Timestamp), t => t.Timestamp)
         .On(nameof(GetAllTradesResponse.Price), t => t.Price)

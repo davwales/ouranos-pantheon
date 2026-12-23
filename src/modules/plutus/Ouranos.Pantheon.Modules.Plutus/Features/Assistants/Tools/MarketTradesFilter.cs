@@ -12,17 +12,6 @@ namespace Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools;
 /// </summary>
 internal static class MarketTradesFilter
 {
-    private static readonly MarketTradesField[] SortableFields =
-    [
-        MarketTradesField.TotalGain,
-        MarketTradesField.Margin,
-        MarketTradesField.AveragePrice,
-        MarketTradesField.Roi,
-        MarketTradesField.MinPrice,
-        MarketTradesField.MaxPrice,
-        MarketTradesField.TotalVolume,
-    ];
-
     // These delimit conditions and groups in the filter syntax, so they cannot appear in values.
     private static readonly char[] ReservedCharacters = [':', '|', '(', ')', ','];
 
@@ -66,18 +55,7 @@ internal static class MarketTradesFilter
             }
         }
 
-        string? sortField = null;
-        if (sortBy is { } sort)
-        {
-            if (SortableFields.Contains(sort))
-            {
-                sortField = ColumnId(sort);
-            }
-            else
-            {
-                problems.Add($"Cannot sort by {sort}.");
-            }
-        }
+        var sortField = sortBy is { } sort ? ColumnId(sort) : null;
 
         return new MarketTradesQuery(valid, [.. filter], sortField, problems);
     }

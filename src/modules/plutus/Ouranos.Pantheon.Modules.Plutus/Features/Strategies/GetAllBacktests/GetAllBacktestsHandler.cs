@@ -17,10 +17,19 @@ public sealed class GetAllBacktestsHandler
         new SortBuilder<GetAllBacktestsResponse>()
             .On(nameof(GetAllBacktestsResponse.CreatedAt), x => x.CreatedAt)
             .On(nameof(GetAllBacktestsResponse.Kind), x => x.Kind)
-            .On(nameof(GetAllBacktestsResponse.TotalReturnPercent), x => x.TotalReturnPercent ?? 0)
-            .On(nameof(GetAllBacktestsResponse.WinRate), x => x.WinRate ?? 0)
-            .On(nameof(GetAllBacktestsResponse.SharpeRatio), x => x.SharpeRatio ?? 0)
-            .Default(x => x.CreatedAt);
+            .On(nameof(GetAllBacktestsResponse.Status), x => x.Status)
+            .On(nameof(GetAllBacktestsResponse.StartDate), x => x.StartDate)
+            .On(nameof(GetAllBacktestsResponse.EndDate), x => x.EndDate)
+            .On(nameof(GetAllBacktestsResponse.Budget), x => x.Budget)
+            // The list shows the held-out return where there is one.
+            .On(nameof(GetAllBacktestsResponse.TotalReturnPercent), x =>
+                x.OutSampleReturnPercent ?? x.TotalReturnPercent
+            )
+            .On(nameof(GetAllBacktestsResponse.WinRate), x => x.WinRate)
+            .On(nameof(GetAllBacktestsResponse.SharpeRatio), x => x.SharpeRatio)
+            .On(nameof(GetAllBacktestsResponse.TotalTrades), x => x.TotalTrades)
+            .Default(x => x.CreatedAt)
+            .ThenBy(x => x.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllBacktestsHandler> _logger;

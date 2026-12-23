@@ -39,8 +39,11 @@ public sealed class GetAllPositionsHandler
             .On(nameof(GetAllPositionsResponse.Cost), x => x.Cost)
             .On(nameof(GetAllPositionsResponse.Quantity), x => x.Quantity)
             .On(nameof(GetAllPositionsResponse.UnsoldQuantity), x => x.UnsoldQuantity)
+            .On(nameof(GetAllPositionsResponse.TargetPrice), x => x.TargetPrice)
+            .On("Total", x => x.Cost * x.Quantity)
             .On(nameof(GetAllPositionsResponse.CreatedAt), x => x.CreatedAt)
-            .Default(x => x.CreatedAt);
+            .Default(x => x.CreatedAt)
+            .ThenBy(x => x.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllPositionsHandler> _logger;

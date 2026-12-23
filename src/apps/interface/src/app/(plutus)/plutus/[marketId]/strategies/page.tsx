@@ -97,7 +97,7 @@ export default function StrategiesPage() {
           );
         },
         filterConfig: {
-          type: "number",
+          type: "percent",
           operators: ["eq", "neq", "gt", "gte", "lt", "lte"],
         },
       },

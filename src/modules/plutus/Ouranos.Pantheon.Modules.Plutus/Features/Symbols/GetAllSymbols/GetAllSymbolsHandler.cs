@@ -24,7 +24,8 @@ public sealed class GetAllSymbolsHandler
 
     private static readonly SortBuilder<Symbol> SortBuilder = new SortBuilder<Symbol>()
         .On(nameof(GetAllSymbolsResponse.Name), s => s.Name)
-        .Default(s => s.Name, SortDirection.Asc);
+        .Default(s => s.Name, SortDirection.Asc)
+        .ThenBy(s => s.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllSymbolsHandler> _logger;

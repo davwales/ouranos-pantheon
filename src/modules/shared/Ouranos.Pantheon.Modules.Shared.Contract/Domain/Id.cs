@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
-public readonly record struct Id<T>(string Value) : IParsable<Id<T>>
+public readonly record struct Id<T>(string Value) : IParsable<Id<T>>, IComparable<Id<T>>
 {
     public static explicit operator string(Id<T> id)
     {
@@ -12,6 +12,11 @@ public readonly record struct Id<T>(string Value) : IParsable<Id<T>>
     public static explicit operator Id<T>(string value)
     {
         return new Id<T>(value);
+    }
+
+    public int CompareTo(Id<T> other)
+    {
+        return string.CompareOrdinal(Value, other.Value);
     }
 
     public override string ToString()

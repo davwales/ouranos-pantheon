@@ -1,4 +1,4 @@
-import { type ExtendedColumnDef } from "./types";
+import { type ExtendedColumnDef, type FilterType } from "./types";
 
 export {
   tokenize,
@@ -7,6 +7,8 @@ export {
   matchOperator,
   isSymbolOperator,
   parseValue,
+  parsePercent,
+  formatFilterValue,
 };
 
 const OPERATORS: Record<string, string[][]> = {
@@ -148,4 +150,19 @@ function parseValue(token: string): { value: string | null; raw: string } {
     return { value: unquoted, raw: `"${unquoted}"` };
   }
   return { value: token, raw: token };
+}
+
+/** Drops binary noise, such as 0.35 / 100 = 0.0034999999999999996. */
+function round(value: number): number {
+  return Number(value.toPrecision(12));
+}
+
+/** Reads `5` and `5%` as 0.05, and anything else as NaN. */
+function parsePercent(text: string): number {
+  return round(Number(text.replace(/%$/, "") || NaN) / 100);
+}
+
+function formatFilterValue(value: unknown, type?: FilterType): string {
+  if (value === null || value === undefined || value === "") return "";
+  return type === "percent" ? `${round(Number(value) * 100)}%` : String(value);
 }

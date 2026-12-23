@@ -172,6 +172,7 @@ export function makePositionColumns(
     columns.push({
       id: "actions",
       header: "",
+      disableSorting: true,
       accessorFn: () => "",
       cell: ({ row }) => (
         <PositionActions

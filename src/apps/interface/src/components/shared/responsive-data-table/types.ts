@@ -60,7 +60,14 @@ export type FilterGroup = {
 
 export type FilterGroupItem = FilterCondition | FilterGroup;
 
-export type FilterType = "string" | "number" | "boolean" | "date" | "enum";
+/** A `percent` value is a fraction in the API and in filter state, typed and shown as a percentage. */
+export type FilterType =
+  | "string"
+  | "number"
+  | "percent"
+  | "boolean"
+  | "date"
+  | "enum";
 
 export type FilterConfig = {
   type: FilterType;
@@ -79,6 +86,8 @@ export type ExtendedColumnDef<TData extends RowData> = ColumnDef<
   id: string;
   header: string;
   filterConfig?: FilterConfig;
+  /** For a column the API cannot sort by, such as row actions. */
+  disableSorting?: boolean;
 };
 
 export type DataTableProps<TData extends RowData> = {

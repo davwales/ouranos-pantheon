@@ -121,9 +121,9 @@ export function explorerColumns(
       id: "roi",
       header: "ROI",
       accessorFn: (row) => row.roi,
-      cell: ({ getValue }) => <>{Math.round(getValue<number>() * 100)}%</>,
+      cell: ({ getValue }) => <>{(getValue<number>() * 100).toFixed(2)}%</>,
       filterConfig: {
-        type: "number",
+        type: "percent",
         operators: ["eq", "neq", "gt", "gte", "lt", "lte"],
       },
     },
