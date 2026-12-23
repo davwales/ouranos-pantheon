@@ -37,7 +37,10 @@ public sealed class GetAllSymbolGroupsHandler
             .On(nameof(GetAllSymbolGroupsResponse.TotalGain), x => x.TotalGain)
             .On(nameof(GetAllSymbolGroupsResponse.AverageRoi), x => x.AverageRoi)
             .On(nameof(GetAllSymbolGroupsResponse.AverageOverallScore), x => x.AverageOverallScore)
-            .Default(x => x.Name, SortDirection.Asc);
+            .On(nameof(GetAllSymbolGroupsResponse.BullishCount), x => x.BullishCount)
+            .On(nameof(GetAllSymbolGroupsResponse.BearishCount), x => x.BearishCount)
+            .Default(x => x.Name, SortDirection.Asc)
+            .ThenBy(x => x.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllSymbolGroupsHandler> _logger;

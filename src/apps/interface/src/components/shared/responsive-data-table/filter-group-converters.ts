@@ -1,7 +1,9 @@
 import {
   availableFields,
+  formatFilterValue,
   isSymbolOperator,
   matchOperator,
+  parsePercent,
   parseValue,
   resolveFieldTokens,
   tokenize,
@@ -51,7 +53,7 @@ function formatQueryCondition(
   }
 
   const operatorLabel = OPERATOR_DISPLAY[operator].natural;
-  const stringValue = String(value);
+  const stringValue = formatFilterValue(value, col?.filterConfig?.type);
 
   if (/\s/.test(stringValue)) {
     return `${fieldName} ${operatorLabel} "${stringValue}"`;
@@ -203,8 +205,17 @@ function parseComparisonNode(
     return { error: `Unsupported operator '${operatorMatch.backend}'` };
   }
 
+  let value: FilterCondition["value"] = parsed.value;
+  const column = ctx.columns.find((c) => c.id === field);
+  if (column?.filterConfig?.type === "percent" && parsed.value !== null) {
+    value = parsePercent(parsed.value);
+    if (Number.isNaN(value)) {
+      return { error: `Expected a percentage for '${column.header}', like 5%` };
+    }
+  }
+
   return {
-    node: { field, operator: frontendOperator, value: parsed.value },
+    node: { field, operator: frontendOperator, value },
     newIndex: currentIndex,
   };
 }

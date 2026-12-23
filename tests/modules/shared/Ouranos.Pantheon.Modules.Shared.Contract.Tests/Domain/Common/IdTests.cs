@@ -60,4 +60,17 @@ public sealed class IdTests
         // Assert
         actualId.ShouldBe(expectedId);
     }
+
+    [Fact]
+    public void CompareTo_ShouldOrderByValue()
+    {
+        // Arrange
+        Id<TestEntity>[] ids = [new("b"), new("c"), new("a")];
+
+        // Act
+        var sorted = ids.Order();
+
+        // Assert
+        sorted.Select(id => id.Value).ShouldBe(["a", "b", "c"]);
+    }
 }

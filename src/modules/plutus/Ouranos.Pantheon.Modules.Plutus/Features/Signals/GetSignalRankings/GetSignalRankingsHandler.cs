@@ -50,7 +50,10 @@ public sealed class GetSignalRankingsHandler
             .On(nameof(GetSignalRankingsResponse.SymbolName), x => x.SymbolName)
             .On(nameof(GetSignalRankingsResponse.SymbolSubcode), x => x.SymbolSubcode)
             .On(nameof(GetSignalRankingsResponse.SignalCount), x => x.SignalCount)
-            .Default(x => x.OverallScore);
+            .On(nameof(GetSignalRankingsResponse.BullishCount), x => x.BullishCount)
+            .On(nameof(GetSignalRankingsResponse.BearishCount), x => x.BearishCount)
+            .Default(x => x.OverallScore)
+            .ThenBy(x => x.SymbolId);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetSignalRankingsHandler> _logger;

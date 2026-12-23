@@ -30,6 +30,7 @@ const columns: ExtendedColumnDef<Record<string, unknown>>[] = [
   { id: "volume", header: "Volume", filterConfig: numeric },
   { id: "margin", header: "Margin", filterConfig: numeric },
   { id: "maxPrice", header: "Max Price", filterConfig: numeric },
+  { id: "roi", header: "ROI", filterConfig: { ...numeric, type: "percent" } },
   { id: "notes", header: "Notes" },
 ];
 
@@ -379,5 +380,32 @@ describe("removeFilterItem", () => {
     expect(removeFilterItem(tree, [1, 0])).toEqual(
       and(cond("type", "eq", "weapon")),
     );
+  });
+});
+
+describe("percent columns", () => {
+  it.each([
+    ["ROI > 5", 0.05],
+    ["ROI > 5%", 0.05],
+    ["ROI > 0.35%", 0.0035],
+    ["ROI < -7", -0.07],
+  ])("reads %s as the fraction the API stores", (query, value) => {
+    expect(queryToFilterGroup(query, columns)?.items).toEqual([
+      expect.objectContaining({ field: "roi", value }),
+    ]);
+  });
+
+  it.each([0.05, 0.0035, 0.07, -0.29, 12])("shows %d as a percentage that parses back", (value) => {
+    const group = and(cond("roi", "gt", value));
+    const query = filterGroupToQuery(group, columns);
+
+    expect(query).toMatch(/^ROI > -?[\d.]+%$/);
+    expect(queryToFilterGroup(query, columns)).toEqual(group);
+  });
+
+  it("explains a value that is not a percentage", () => {
+    expect(parseQuery("ROI > high", columns)).toEqual({
+      error: "Expected a percentage for 'ROI', like 5%",
+    });
   });
 });

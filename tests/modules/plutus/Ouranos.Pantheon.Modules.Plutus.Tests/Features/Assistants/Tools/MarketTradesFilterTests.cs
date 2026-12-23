@@ -70,14 +70,16 @@ public sealed class MarketTradesFilterTests
         query.Problems.ShouldBe([$"Ignored {field} {op} '{value}': {reason}."]);
     }
 
-    [Fact]
-    public void Build_WhenSortFieldIsNotSortable_ShouldReportIt()
+    [Theory]
+    [InlineData(MarketTradesField.SymbolName, "symbolName")]
+    [InlineData(MarketTradesField.Limit, "limit")]
+    public void Build_WhenSortIsGiven_ShouldUseItsColumnId(MarketTradesField field, string expected)
     {
         // Act
-        var query = MarketTradesFilter.Build([], MarketTradesField.SymbolName);
+        var query = MarketTradesFilter.Build([], field);
 
         // Assert
-        query.SortField.ShouldBeNull();
-        query.Problems.ShouldBe(["Cannot sort by SymbolName."]);
+        query.SortField.ShouldBe(expected);
+        query.Problems.ShouldBeEmpty();
     }
 }

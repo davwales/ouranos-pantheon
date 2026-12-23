@@ -562,6 +562,33 @@ public sealed class GetMarketForecastHandlerTests
         result.Items.Single().SymbolName.ShouldBe("Gold");
     }
 
+    [Theory]
+    [InlineData("symbolName")]
+    [InlineData("symbolSubcode")]
+    [InlineData("generatedAt")]
+    [InlineData("latest.averagePrice")]
+    [InlineData("dayOne.averagePrice")]
+    [InlineData("daySeven.averagePrice")]
+    [InlineData("pathMargin")]
+    [InlineData("pathReturn")]
+    [InlineData("dayOne.margin")]
+    [InlineData("dayOne.gain")]
+    [InlineData("dayTwo.averagePrice")]
+    [InlineData("dayTwo.margin")]
+    [InlineData("dayTwo.gain")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var market = Market.Create(_fixture.Create<Id<Market>>(), "Market", new Taxes(null));
+        await _dbContext.SeedData(market);
+        await SeedPaths(market.Id, ("Gold", 1000m, 1050m), ("Silver", 100m, 120m));
+
+        var query = new GetMarketForecastInput(market.Id, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
+
     private async Task<Forecast> SeedForecast(
         Id<Market> marketId,
         string symbolName,

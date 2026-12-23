@@ -225,4 +225,27 @@ public sealed class GetSignalRankingsHandlerTests
         result.TotalCount.ShouldBe(1);
         result.Items.Single().SymbolId.ShouldBe(members.Id);
     }
+
+    [Theory]
+    [InlineData("symbolName")]
+    [InlineData("symbolSubcode")]
+    [InlineData("dailyAveragePrice")]
+    [InlineData("dailyVolume")]
+    [InlineData("overallScore")]
+    [InlineData("buyScore")]
+    [InlineData("sellScore")]
+    [InlineData("flipScore")]
+    [InlineData("merchScore")]
+    [InlineData("signalCount")]
+    [InlineData("bullishCount")]
+    [InlineData("bearishCount")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var query = new GetSignalRankingsInput(marketId, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => BuildHandler().Handle(query, CancellationToken.None));
+    }
 }

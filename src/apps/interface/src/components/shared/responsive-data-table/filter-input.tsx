@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { useDebounce } from "@/hooks/use-debounce";
 import React, { useEffect, useLayoutEffect, useState } from "react";
+import { formatFilterValue, parsePercent } from "./filter-parser-utils";
 import {
   type ExtendedColumnDef,
   type FilterCondition,
@@ -35,7 +36,7 @@ export function FilterInput({
   const currentColumn = columns.find((col) => col.id === value.field);
 
   const [textInputValue, setTextInputValue] = useState(
-    String(value.value ?? ""),
+    formatFilterValue(value.value, currentColumn?.filterConfig?.type),
   );
   const debouncedTextValue = useDebounce(textInputValue);
 
@@ -50,8 +51,11 @@ export function FilterInput({
   });
 
   useEffect(() => {
-    if (filterTypeRef.current === "number") {
-      const parsed = parseFloat(debouncedTextValue);
+    if (filterTypeRef.current === "number" || filterTypeRef.current === "percent") {
+      const parsed =
+        filterTypeRef.current === "percent"
+          ? parsePercent(debouncedTextValue)
+          : parseFloat(debouncedTextValue);
       if (!Number.isNaN(parsed))
         onChangeRef.current({ ...valueRef.current, value: parsed });
     } else if (
@@ -151,6 +155,7 @@ export function FilterInput({
           type="text"
           value={textInputValue}
           onChange={(e) => setTextInputValue(e.target.value)}
+          placeholder={currentColumn.filterConfig.type === "percent" ? "5%" : undefined}
           className="w-full md:w-48"
         />
       )}

@@ -69,7 +69,7 @@ export function makeSymbolGroupColumns(
         return val != null ? `${(val * 100).toFixed(2)}%` : "-";
       },
       filterConfig: {
-        type: "number",
+        type: "percent",
         operators: ["eq", "neq", "gt", "gte", "lt", "lte"],
       },
     },

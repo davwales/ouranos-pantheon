@@ -30,7 +30,8 @@ function toFilterGroup<TData extends RowData>(
       field: condition.field,
       operator: OPERATORS[condition.operator] ?? "eq",
       value:
-        column?.filterConfig?.type === "number"
+        column?.filterConfig?.type === "number" ||
+        column?.filterConfig?.type === "percent"
           ? Number(condition.value)
           : condition.value,
     };
