@@ -9,7 +9,7 @@ using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.DataLoaders;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Scheduling;
-using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
+using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Ouranos.Pantheon.Modules.Shared.Contract.Utilities;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Osrs;
@@ -18,13 +18,28 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
 {
     public static string Name => nameof(OsrsDataLoaderJob);
 
-    /// <summary>Every five minutes.</summary>
-    public static string CronExpression => "0 0/5 * * * ?";
+    /// <summary>
+    /// Half a minute after each interval ends, because the Wiki takes some seconds to publish it.
+    /// </summary>
+    public static string CronExpression => "30 0/5 * * * ?";
 
-    private static readonly IEnumerable<TimeSpan> StaleDataRetryDelays = Enumerable.Repeat(
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+
+    /// <summary>Older trades are compressed, which makes inserting them slow.</summary>
+    private static readonly TimeSpan MaxBackfill = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Three hours. The consumer keeps up with this between runs, so a long backfill does not hold
+    /// up current trades, which share its queue.
+    /// </summary>
+    private const int MaxMissedIntervalsPerRun = 36;
+
+    private static readonly TimeSpan[] RetryDelays =
+    [
         TimeSpan.FromSeconds(5),
-        6
-    );
+        TimeSpan.FromSeconds(15),
+        TimeSpan.FromSeconds(45),
+    ];
 
     private const string PayToPlaySubcode = "p2p";
     private const string FreeToPlaySubcode = "f2p";
@@ -66,27 +81,59 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
             return;
         }
 
-        await Retry.ExecuteAsync(
-            async ct =>
-            {
-                var lastProcessed = await LoadLastProcessed(ct);
-                var (timestamp, prices) = await FetchPrices(ct);
-
-                if (timestamp == lastProcessed)
-                {
-                    throw new InvalidOperationException($"OSRS data unchanged at {timestamp}.");
-                }
-
-                var messages = await BuildTradeMessages(timestamp, prices, ct);
-                await PublishTrades(messages, timestamp, ct);
-                await SaveLastProcessed(timestamp, ct);
-            },
-            StaleDataRetryDelays,
-            _logger,
-            cancellationToken
-        );
+        await Retry.ExecuteAsync(LoadNewPrices, RetryDelays, _logger, cancellationToken);
 
         _logger.LogDebug("OSRS price load completed.");
+    }
+
+    private async Task LoadNewPrices(CancellationToken ct)
+    {
+        var lastProcessed = await LoadLastProcessed(ct);
+        var latestPrices = await _wikiClient.GetPrices(cancellationToken: ct);
+        var latest = DateTimeOffset.FromUnixTimeSeconds(latestPrices.Timestamp);
+
+        if (latest <= lastProcessed)
+        {
+            _logger.LogDebug("No new OSRS prices since {Timestamp}.", lastProcessed);
+            return;
+        }
+
+        var mappings = await _wikiClient.GetMappings(ct);
+
+        // Newest first, so that current prices are loaded even when the backfill fails.
+        await PublishTrades(latest, mappings, latestPrices, ct);
+
+        var missed = GetMissedIntervals(lastProcessed, latest).ToList();
+        foreach (var timestamp in missed.Take(MaxMissedIntervalsPerRun))
+        {
+            var prices = await _wikiClient.GetPrices(timestamp, ct);
+            await PublishTrades(timestamp, mappings, prices, ct);
+            await SaveLastProcessed(timestamp, ct);
+        }
+
+        if (missed.Count <= MaxMissedIntervalsPerRun)
+        {
+            await SaveLastProcessed(latest, ct);
+        }
+    }
+
+    private static IEnumerable<DateTimeOffset> GetMissedIntervals(
+        DateTimeOffset? lastProcessed,
+        DateTimeOffset latest
+    )
+    {
+        if (lastProcessed is not { } last)
+        {
+            yield break;
+        }
+
+        var oldest = latest - MaxBackfill;
+        var first = last + Interval;
+
+        for (var start = first > oldest ? first : oldest; start < latest; start += Interval)
+        {
+            yield return start;
+        }
     }
 
     private async Task<DateTimeOffset?> LoadLastProcessed(CancellationToken ct)
@@ -105,40 +152,20 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task<(DateTimeOffset timestamp, PriceResponse prices)> FetchPrices(
-        CancellationToken ct
-    )
-    {
-        var prices = await _wikiClient.GetPrices(ct);
-        var timestamp = DateTimeOffset.FromUnixTimeSeconds(prices.Timestamp);
-        return (timestamp, prices);
-    }
-
-    private async Task<List<TradeMessage>> BuildTradeMessages(
+    private async Task PublishTrades(
         DateTimeOffset timestamp,
+        List<Mapping> mappings,
         PriceResponse prices,
         CancellationToken ct
     )
     {
-        var mappings = await _wikiClient.GetMappings(ct);
-        return MapTrades(timestamp, mappings, prices.Data);
-    }
-
-    private async Task PublishTrades(
-        List<TradeMessage> messages,
-        DateTimeOffset timestamp,
-        CancellationToken ct
-    )
-    {
-        if (messages.Count > 0)
-        {
-            await _queueTradeMessages.QueueMessages(messages, ct);
-            _logger.LogInformation(
-                "Processed {Count} OSRS trades for {Timestamp}.",
-                messages.Count,
-                timestamp
-            );
-        }
+        var messages = MapTrades(timestamp, mappings, prices.Data);
+        await _queueTradeMessages.QueueMessages(messages, ct);
+        _logger.LogInformation(
+            "Processed {Count} OSRS trades for {Timestamp}.",
+            messages.Count,
+            timestamp
+        );
     }
 
     private List<TradeMessage> MapTrades(
@@ -169,7 +196,7 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
             {
                 trades.Add(
                     new TradeMessage(
-                        DatabaseExtensions.CreateId<Trade>(),
+                        CreateTradeId(code, "low", timestamp),
                         Producer.Osrs,
                         mapping.Id.ToString(),
                         subcode,
@@ -186,7 +213,7 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
             {
                 trades.Add(
                     new TradeMessage(
-                        DatabaseExtensions.CreateId<Trade>(),
+                        CreateTradeId(code, "high", timestamp),
                         Producer.Osrs,
                         mapping.Id.ToString(),
                         subcode,
@@ -201,5 +228,10 @@ public sealed class OsrsDataLoaderJob : IScheduledJob
         }
 
         return trades;
+    }
+
+    private static Id<Trade> CreateTradeId(string code, string side, DateTimeOffset timestamp)
+    {
+        return TradeIds.FromKey($"{code}|{side}|{timestamp.ToUnixTimeSeconds()}");
     }
 }

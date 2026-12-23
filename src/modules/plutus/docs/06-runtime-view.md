@@ -32,10 +32,13 @@ sequenceDiagram
 ```
 
 Trades missed while a WebSocket is disconnected are not replayed. The OSRS variant replaces
-steps 1–2 with `OsrsDataLoaderJob` polling on a 5-minute schedule; it retries when the
-Wiki has not published a new bucket yet and records the last processed bucket in
-`OsrsDataLoaderState`. Continuous aggregates keep market views query-ready without
-query-time aggregation.
+steps 1–2 with `OsrsDataLoaderJob`, which polls half a minute after each 5-minute interval. It
+publishes the latest interval first and then, oldest first, up to 36 of the ones it missed since
+`OsrsDataLoaderState.LastProcessed`, going back at most 7 days. The next run continues from there,
+so a long backfill does not flood the queue it shares with the other feeds. Trade ids are
+derived from the item, side and interval, so an interval published twice is stored once.
+
+Continuous aggregates keep market views query-ready without query-time aggregation.
 
 ## 6.2 Signal Calculation and Forecasting
 

@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Plutus.Features.DataLoaders.Ffxiv.Messages;
@@ -116,12 +114,11 @@ public sealed class FfxivListener : IListener<SaleMessage>
         int occurrence
     )
     {
-        var key = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{message.World}|{message.Item}|{sale.IsHighQuality}|{sale.Price}|{sale.Volume}|{sale.Timestamp.ToUnixTimeSeconds()}|{occurrence}"
+        return TradeIds.FromKey(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"{message.World}|{message.Item}|{sale.IsHighQuality}|{sale.Price}|{sale.Volume}|{sale.Timestamp.ToUnixTimeSeconds()}|{occurrence}"
+            )
         );
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
-
-        return new Id<Trade>(new Guid(hash.AsSpan(0, 16)).ToString());
     }
 }
