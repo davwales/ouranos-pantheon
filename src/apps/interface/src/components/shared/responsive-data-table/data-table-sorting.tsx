@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
 export function DataTableSorting({
-    columns,
+    columns: allColumns,
     sort,
     onSortChange,
 }: {
@@ -12,6 +12,8 @@ export function DataTableSorting({
     sort?: SortArgs;
     onSortChange?: (sort: SortArgs) => void;
 }) {
+    const columns = allColumns.filter((column) => !column.disableSorting);
+
     const getSortState = (columnId: string): SortDirection | null => {
         if (!sort) return null;
 

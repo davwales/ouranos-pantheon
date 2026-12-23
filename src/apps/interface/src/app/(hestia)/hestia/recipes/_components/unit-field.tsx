@@ -28,10 +28,8 @@ type UnitFieldProps = {
 };
 
 function resolveMode(value: string, override: Mode | null): Mode {
-  if (value !== "") {
-    return isCustomUnit(value) ? "custom" : "select";
-  }
-  return override ?? "select";
+  // The user's choice wins over a listed value: typing "large" passes through "l".
+  return isCustomUnit(value) ? "custom" : (override ?? "select");
 }
 
 export function UnitField({

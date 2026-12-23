@@ -38,8 +38,7 @@ public sealed class UpdateConversationEndpointTests
             body.PersonaId,
             body.ModelConfigId,
             body.TraitIds,
-            body.IsPublic,
-            body.Messages
+            body.IsPublic
         );
         var expected = new IdResponse<Conversation>(conversationId);
 
@@ -59,7 +58,6 @@ public sealed class UpdateConversationEndpointTests
                     && i.PersonaId == body.PersonaId
                     && i.ModelConfigId == body.ModelConfigId
                     && i.TraitIds == body.TraitIds
-                    && i.Messages == body.Messages
                     && i.IsPublic == body.IsPublic
                     && i.ReasoningEffort == body.ReasoningEffort
                     && i.ToolSetId == body.ToolSetId

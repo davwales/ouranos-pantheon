@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useShallow } from "zustand/react/shallow";
 
 export default function TimeFrameSelection({
@@ -29,7 +30,7 @@ export default function TimeFrameSelection({
   return (
     <div {...props}>
       <Select onValueChange={handleValueChanged} defaultValue={timeFrameKey}>
-        <SelectTrigger className={`w-50 ${triggerClassName}`}>
+        <SelectTrigger className={cn("w-36 md:w-50", triggerClassName)}>
           <SelectValue placeholder="Time Frame" />
         </SelectTrigger>
         <SelectContent>

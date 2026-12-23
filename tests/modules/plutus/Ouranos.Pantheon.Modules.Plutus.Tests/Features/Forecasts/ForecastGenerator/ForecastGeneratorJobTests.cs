@@ -464,6 +464,96 @@ public sealed class ForecastGeneratorJobTests
             );
     }
 
+    [Fact]
+    public async Task Execute_WhenDaysHaveNoTrades_ShouldRepeatThePreviousDay()
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbol = CreateSymbol(market.Id);
+        var trades = CreateTrades(symbol.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData([.. trades.Where((_, i) => i is not (0 or 22 or 23))]);
+
+        ForecastModelRequest? request = null;
+        _mlClient
+            .ForecastAsync(
+                Arg.Do<ForecastModelRequest>(r => request = r),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult(new List<List<MlForecastPoint>> { CreateMlPredictions(7) }));
+
+        // Act
+        await _job.Execute(CancellationToken.None);
+
+        // Assert
+        var history = request.ShouldNotBeNull().Points.ShouldHaveSingleItem();
+        history.Count.ShouldBe(30);
+        history[0].AveragePrice.ShouldBe(101m);
+        history[1].AveragePrice.ShouldBe(101m);
+        history[21].AveragePrice.ShouldBe(121m);
+        history[22].ShouldBe(history[21]);
+        history[23].ShouldBe(history[21]);
+        history[24].AveragePrice.ShouldBe(124m);
+        _dbContext.Forecasts.Count().ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(5, 4)]
+    [InlineData(29, 1)]
+    public async Task Execute_WhenHistoryHasTooManyGapsOrNoLatestDay_ShouldSkipTheSymbol(
+        int firstMissingDay,
+        int missingDays
+    )
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        var symbol = CreateSymbol(market.Id);
+        var trades = CreateTrades(symbol.Id);
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData([
+            .. trades.Where((_, i) => i < firstMissingDay || i >= firstMissingDay + missingDays),
+        ]);
+
+        // Act
+        await _job.Execute(CancellationToken.None);
+
+        // Assert
+        await _mlClient
+            .DidNotReceive()
+            .ForecastAsync(Arg.Any<ForecastModelRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public async Task Execute_WhenNoSymbolCanBeForecast_ShouldFailUnlessTodayAlreadyHasForecasts(
+        int daysSinceLastRun,
+        bool shouldFail
+    )
+    {
+        // Arrange
+        var market = CreateMarket(isForecastingEnabled: true);
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(CreateSymbol(market.Id));
+        await _dbContext.SeedData(
+            ForecastRun.Create(
+                new Id<ForecastRun>(Guid.NewGuid().ToString()),
+                "plutus-forecasting-v2",
+                DateTimeOffset.UtcNow.AddDays(-daysSinceLastRun)
+            )
+        );
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _job.Execute(CancellationToken.None));
+
+        // Assert
+        (exception is InvalidOperationException).ShouldBe(shouldFail);
+    }
+
     [Theory]
     [InlineData(1, 0)]
     [InlineData(4, 1)]
@@ -485,7 +575,9 @@ public sealed class ForecastGeneratorJobTests
         );
 
         // Act
-        await _job.Execute(CancellationToken.None);
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            _job.Execute(CancellationToken.None)
+        );
 
         // Assert
         _logger

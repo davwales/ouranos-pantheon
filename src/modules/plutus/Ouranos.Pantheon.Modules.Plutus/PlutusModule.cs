@@ -31,6 +31,7 @@ using Ouranos.Pantheon.Modules.Plutus.Features.Positions.ClosePosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.CreatePosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.GetAllPositions;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.GetPosition;
+using Ouranos.Pantheon.Modules.Plutus.Features.Positions.GetPositionExits;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.LinkPosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Positions.UpdatePosition;
 using Ouranos.Pantheon.Modules.Plutus.Features.Recipes.CreateRecipe;
@@ -73,6 +74,7 @@ using Ouranos.Pantheon.Modules.Plutus.Features.Trades.GetSymbolTrades;
 using Ouranos.Pantheon.Modules.Plutus.Features.Trades.GetVolumeHeatmap;
 using Ouranos.Pantheon.Modules.Plutus.Shared;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Positions.Exits;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Signals;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Signals.Computers;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies;
@@ -111,7 +113,8 @@ public sealed class PlutusModule : IPantheonModule
             )
             .Configure<FlipDataOptions>(
                 plutusOptionsSection.GetSection(FlipDataOptions.SectionName)
-            );
+            )
+            .Configure<ExitOptions>(plutusOptionsSection.GetSection(ExitOptions.SectionName));
 
         builder.Services.AddHttpClient<IForecastModelClient, ForecastModelClient>(
             OuranosMachineLearningModule.ConfigureHttpClient
@@ -217,6 +220,7 @@ public sealed class PlutusModule : IPantheonModule
         CreatePositionEndpoint.Map(app);
         GetAllPositionsEndpoint.Map(app);
         GetPositionEndpoint.Map(app);
+        GetPositionExitsEndpoint.Map(app);
         UpdatePositionEndpoint.Map(app);
         ClosePositionEndpoint.Map(app);
         LinkPositionEndpoint.Map(app);

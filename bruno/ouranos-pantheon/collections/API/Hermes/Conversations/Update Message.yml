@@ -1,0 +1,31 @@
+info:
+  name: Update Message
+  type: http
+  seq: 11
+
+http:
+  method: PUT
+  url: "{{BASE_URL}}/api/hermes/conversations/{{CONVERSATION_ID}}/messages/{{MESSAGE_ID}}"
+  params:
+    - name: ""
+      value: ""
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "content": "Hello! How can I help you today?",
+        "parts": [
+          {
+            "$type": "text",
+            "content": "Hello! How can I help you today?"
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

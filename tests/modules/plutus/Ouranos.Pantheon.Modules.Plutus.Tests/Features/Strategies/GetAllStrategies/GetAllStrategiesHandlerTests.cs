@@ -219,4 +219,21 @@ public sealed class GetAllStrategiesHandlerTests
 
         return backtest;
     }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("backtestCount")]
+    [InlineData("lastBacktestReturn")]
+    [InlineData("lastBacktestWinRate")]
+    [InlineData("isActive")]
+    [InlineData("createdAt")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var query = new GetAllStrategiesInput(marketId, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
 }

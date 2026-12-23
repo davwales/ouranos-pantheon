@@ -29,8 +29,11 @@ public sealed class GetAllStrategiesHandler
             .On(nameof(GetAllStrategiesResponse.Name), x => x.Name)
             .On(nameof(GetAllStrategiesResponse.BacktestCount), x => x.BacktestCount)
             .On(nameof(GetAllStrategiesResponse.LastBacktestReturn), x => x.LastBacktestReturn)
+            .On(nameof(GetAllStrategiesResponse.LastBacktestWinRate), x => x.LastBacktestWinRate)
+            .On(nameof(GetAllStrategiesResponse.IsActive), x => x.IsActive)
             .On(nameof(GetAllStrategiesResponse.CreatedAt), x => x.CreatedAt)
-            .Default(x => x.CreatedAt);
+            .Default(x => x.CreatedAt)
+            .ThenBy(x => x.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllStrategiesHandler> _logger;

@@ -171,4 +171,72 @@ public sealed class GetAllBacktestsHandlerTests
         // Assert
         await run.ShouldThrowAsync<OperationCanceledException>();
     }
+
+    [Theory]
+    [InlineData("status")]
+    [InlineData("kind")]
+    [InlineData("startDate")]
+    [InlineData("endDate")]
+    [InlineData("budget")]
+    [InlineData("totalReturnPercent")]
+    [InlineData("winRate")]
+    [InlineData("sharpeRatio")]
+    [InlineData("totalTrades")]
+    [InlineData("createdAt")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var strategyId = _fixture.Create<Id<Strategy>>();
+        var query = new GetAllBacktestsInput(strategyId, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_WhenSortedByReturn_ShouldOrderByTheReturnTheListShows()
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var strategyId = _fixture.Create<Id<Strategy>>();
+
+        async Task Seed(decimal inSample, decimal? heldOut)
+        {
+            var backtest = Backtest.Create(
+                strategyId,
+                marketId,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow.AddDays(30),
+                10000m,
+                new BacktestRunSettings()
+            );
+            backtest.MarkRunning();
+            backtest.Complete(
+                new BacktestResults
+                {
+                    TotalReturnPercent = inSample,
+                    OutSampleResults = heldOut is { } value
+                        ? new BacktestResults { TotalReturnPercent = value }
+                        : null,
+                }
+            );
+            await _dbContext.Backtests.AddAsync(backtest);
+        }
+
+        await Seed(0.26m, heldOut: -0.02m);
+        await Seed(0.04m, heldOut: null);
+        await _dbContext.SaveChangesAsync();
+
+        var query = new GetAllBacktestsInput(
+            strategyId,
+            SortField: "totalReturnPercent",
+            SortDirection: "desc"
+        );
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.Items.Select(b => b.TotalReturnPercent).ShouldBe([0.04m, 0.26m]);
+    }
 }

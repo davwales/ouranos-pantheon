@@ -24,7 +24,8 @@ public sealed class GetAllForecastsHandler
 
     private static readonly SortBuilder<Forecast> SortBuilder = new SortBuilder<Forecast>()
         .On(nameof(GetAllForecastsResponse.SymbolName), f => f.Symbol.Name)
-        .Default(f => f.SymbolId);
+        .Default(f => f.SymbolId)
+        .ThenBy(f => f.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllForecastsHandler> _logger;

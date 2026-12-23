@@ -23,7 +23,8 @@ public sealed class GetAllRecipesHandler
 
     private static readonly SortBuilder<Recipe> SortBuilder = new SortBuilder<Recipe>()
         .On(nameof(GetAllRecipesResponse.Name), r => r.Name)
-        .Default(r => r.Name, SortDirection.Asc);
+        .Default(r => r.Name, SortDirection.Asc)
+        .ThenBy(r => r.Id);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetAllRecipesHandler> _logger;

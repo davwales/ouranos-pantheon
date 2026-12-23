@@ -83,7 +83,8 @@ handler in a service scope of its own, and buffers every event, so the starting 
 only the first of any number of readers. A disconnect ends a reader, never the turn; only
 the stop endpoint cancels it. The Interface follows a run when a conversation loads with
 `hasActiveRun`, and after a lost connection it reloads the saved messages and follows the
-run again. It does not know the id of a reply it only followed, so it reloads the saved
+run again. If the saved messages lack the one it just sent, the turn never arrived, so it
+keeps that message and offers to send it again. It does not know the id of a reply it only followed, so it reloads the saved
 messages once more when that run ends. An unsaved chat has nothing to come back to, so its turn still lives and dies
 with its request and Stop aborts that request.
 
@@ -116,9 +117,10 @@ sequenceDiagram
     end
 ```
 
-Compaction summarizes the user and assistant messages since the last summary and stores
-the result as one `Summary`-role message. The summary prompt is bounded: the newest messages
-that fit `CompactionMaxInputCharacters` are kept, older ones are dropped with a note to the
+Compaction summarizes the last summary, if there is one, together with the user and assistant
+messages after it, and stores the result as one `Summary`-role message. The summary prompt is
+bounded by `CompactionMaxInputCharacters`: the last summary takes at most half of it, the newest
+messages that fit the rest are kept, older ones are dropped with a note to the
 model, and a single newest message that exceeds the budget on its own is truncated. Every
 failure (nothing to compact, a stream error, or a summary that comes back empty because
 reasoning used up the output budget) ends the stream with an `error` event and saves nothing;

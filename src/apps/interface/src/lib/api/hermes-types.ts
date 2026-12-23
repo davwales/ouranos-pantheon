@@ -287,13 +287,14 @@ export type UpdateConversationInput = {
   traitIds: string[];
   isPublic: boolean;
   folderId: string | null;
-  messages?: MessageInput[];
-  /** Omit to keep showing the same branch. Send it whenever the messages are sent. */
+  /** Omit to keep showing the same branch. */
   activeMessageId?: string | null;
   reasoningEffort?: ReasoningEffort | null;
   loraIds?: string[];
   toolSetId: string | null;
 };
+
+export type UpdateMessageInput = Pick<MessageInput, "content" | "parts">;
 
 export type CompletionChunk = AssistantEvent;
 

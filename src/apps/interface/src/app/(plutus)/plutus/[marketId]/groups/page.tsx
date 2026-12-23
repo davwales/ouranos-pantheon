@@ -71,7 +71,7 @@ export default function GroupsPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 justify-between">
+      <div className="flex flex-wrap items-center gap-2 justify-between">
         <div className="flex items-end gap-2">
           <Typography variant="lead">Groups</Typography>
         </div>

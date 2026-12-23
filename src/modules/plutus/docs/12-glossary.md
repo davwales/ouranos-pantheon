@@ -8,7 +8,7 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Market** | A market the platform tracks (FFXIV, OSRS, US equities), with its sale taxes and a per-market forecasting switch |
 | **Symbol** | A tradable item/ticker within a market (an FFXIV item, an OSRS item, a stock ticker), identified by `Code` plus optional `Subcode` |
 | **Subcode** | Variant qualifier on a symbol: `hq`/`nq` for FFXIV high/normal quality, `p2p`/`f2p` for OSRS members/free-to-play items; unset for stocks |
-| **Trade** | A price/volume/timestamp row for a symbol. FFXIV and stock trades are individual sales from the WebSocket feeds; OSRS trades are 5-minute average price/volume buckets from the Wiki prices API |
+| **Trade** | A price/volume/timestamp row for a symbol. FFXIV and stock trades are individual sales from the WebSocket feeds; the FFXIV feed repeats sales, so their ids are derived from the sale and repeats are dropped; OSRS trades are 5-minute average price/volume buckets from the Wiki prices API, with ids derived from the bucket |
 | **Producer** | The data source tag on a `TradeMessage` (`Ffxiv`, `Osrs`, `Stocks`); the consumer maps it to a market |
 | **Data loader** | An ingestion component: WebSocket listeners (FFXIV, Alpaca), the OSRS poller, and the trade consumer that persists `TradeMessage`s; each can be toggled in configuration |
 | **Taxes** | Per-market sale tax model; today a `FlatTax` (rate with minimum and maximum), e.g. the OSRS Grand Exchange 2% capped tax. Charged per unit by one rule everywhere: the rate applied to the price, rounded down, waived below the minimum and capped at the maximum. C# goes through `MarketRules.UnitTax` (simulators, recommendations, tax-adjusted ROI, forecasts); SQL goes through `plutus.unit_tax` (the `market_trade_snapshots` tax read by the explorer and symbol groups) |
@@ -26,11 +26,14 @@ the [platform glossary](../../../../docs/architecture/12-glossary.md).
 | **Recommendation** | What a strategy's simulator would buy right now for a budget: symbols with score, suggested allocation, volume, price and rationale, plus buy/sell prices and expected profit for flip strategies |
 | **Recommendation gate** | A check a symbol must pass to be recommended (`RecommendationGate`); the recommendations response counts the symbols each gate removed |
 | **Position** | A user-recorded buy or sell for a symbol with cost and quantity; a sell can be linked to a Bought buy of the same market, symbol and strategy, up to the buy's unsold quantity |
+| **Held position** | A Bought buy whose linked sells have not yet Sold its whole quantity |
+| **Exit plan** | What to do with a held position now (`Cut`, `Sell`, `Hold` or `NoPrice`), with the price to list it at |
+| **Cut price** | The market price below which a held position is sold at a loss instead of waiting for break-even |
 | **Forecast** | ML-generated price prediction for a symbol from OuranosMl, produced daily for markets with forecasting enabled |
 | **Forecast path** | A forecast's predicted move from day one to day seven. Its after-tax margin and return (buy at day one's price, sell at day seven's) rank forecasts |
 | **Forecast efficacy** | Accuracy of past forecast records against realized trades, computed on demand |
 | **Symbol group** | A user-defined, per-market named set of symbols for browsing in the UI |
-| **Recipe** | A crafting recipe in a game market: input and output `RecipeComponent`s (symbol + quantity) and a fixed `Cost`, used for crafting-margin analysis. Unrelated to Hestia's cooking recipes |
+| **Recipe** | A crafting recipe in a game market: input and output `RecipeComponent`s (symbol + quantity) and a fixed `Cost`, used for crafting-margin analysis. Margins are after sales tax on the outputs; the listed sell prices are not. Unrelated to Hestia's cooking recipes |
 | **Universalis** | Community FFXIV market data provider |
 | **Alpaca** | Market data provider for US equities (WebSocket trade stream, free IEX feed) |
 | **XIVAPI** | FFXIV game data source; the item list is read from a static GitHub-hosted CSV and cached |

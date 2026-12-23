@@ -5,29 +5,32 @@ import { ClosePositionDialog } from "../../_components/positions/close-position-
 import { CreatePositionDialog } from "../../_components/positions/create-position-dialog";
 import { EditPositionDialog } from "../../_components/positions/edit-position-dialog";
 import { LinkPositionDialog } from "../../_components/positions/link-position-dialog";
-import { defaultsForSellOf } from "../../_components/positions/position-defaults";
+import {
+  type SellDraft,
+  sellDraftForBuy,
+} from "../../_components/positions/position-defaults";
 
 type PositionActionDialogsProps = {
   marketId: string;
-  createSellForBuy: Position | null;
+  sellDraft: SellDraft | null;
   editPosition: Position | null;
   closePosition: Position | null;
   linkSellPosition: Position | null;
-  setCreateSellForBuy: (position: Position | null) => void;
+  setSellDraft: (draft: SellDraft | null) => void;
   setEditPosition: (position: Position | null) => void;
   setClosePosition: (position: Position | null) => void;
   setLinkSellPosition: (position: Position | null) => void;
   onChanged: () => void;
 };
 
-/** Dialogs opened from the row actions of the open and closed position tables. */
+/** Dialogs opened from the row actions of the portfolio tables. */
 export function PositionActionDialogs({
   marketId,
-  createSellForBuy,
+  sellDraft,
   editPosition,
   closePosition,
   linkSellPosition,
-  setCreateSellForBuy,
+  setSellDraft,
   setEditPosition,
   setClosePosition,
   setLinkSellPosition,
@@ -35,20 +38,20 @@ export function PositionActionDialogs({
 }: PositionActionDialogsProps) {
   return (
     <>
-      {createSellForBuy && (
+      {sellDraft && (
         <CreatePositionDialog
           marketId={marketId}
-          open={!!createSellForBuy}
+          open={!!sellDraft}
           onOpenChange={(v) => {
             if (!v) {
-              setCreateSellForBuy(null);
+              setSellDraft(null);
               onChanged();
             }
           }}
-          linkedBuyPositionId={createSellForBuy.id}
-          defaultSymbolId={createSellForBuy.symbolId}
-          defaultSymbolName={createSellForBuy.symbolName}
-          defaults={defaultsForSellOf(createSellForBuy)}
+          linkedBuyPositionId={sellDraft.buyPositionId}
+          defaultSymbolId={sellDraft.symbolId}
+          defaultSymbolName={sellDraft.symbolName}
+          defaults={sellDraft.defaults}
         />
       )}
 
@@ -78,7 +81,7 @@ export function PositionActionDialogs({
           onClosed={() => {
             onChanged();
             if (closePosition.side === "Buy") {
-              setCreateSellForBuy(closePosition);
+              setSellDraft(sellDraftForBuy(closePosition));
             }
           }}
         />

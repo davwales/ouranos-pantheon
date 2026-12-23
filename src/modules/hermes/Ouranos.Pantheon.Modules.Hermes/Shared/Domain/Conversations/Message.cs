@@ -44,30 +44,31 @@ public sealed class Message : BaseEntity<Id<Message>>
         Guard.Against.Null(conversationId);
 
         var message = new Message(id) { ConversationId = conversationId, Role = role };
-        message.Set(content, sortOrder, parts, parentId);
+        message.Set(content, parts);
+        message.Place(sortOrder, parentId);
         return message;
     }
 
-    public void Update(
-        string content,
-        int sortOrder,
-        IEnumerable<MessagePart>? parts,
-        Id<Message>? parentId
-    )
+    public void Update(string content, IEnumerable<MessagePart>? parts)
     {
-        Set(content, sortOrder, parts, parentId);
+        Set(content, parts);
         Update();
     }
 
-    private void Set(
-        string content,
-        int sortOrder,
-        IEnumerable<MessagePart>? parts,
-        Id<Message>? parentId
-    )
+    /// <summary>
+    /// Puts the message in its place among its conversation's messages.
+    /// </summary>
+    internal void Place(int sortOrder, Id<Message>? parentId)
+    {
+        Guard.Against.InvalidInput(parentId, nameof(parentId), p => p != Id);
+
+        SortOrder = sortOrder;
+        ParentId = parentId;
+    }
+
+    private void Set(string content, IEnumerable<MessagePart>? parts)
     {
         Guard.Against.Null(content);
-        Guard.Against.InvalidInput(parentId, nameof(parentId), p => p != Id);
 
         List<MessagePart> ordered = [.. parts ?? []];
         if (ordered.Count == 0)
@@ -81,8 +82,6 @@ public sealed class Message : BaseEntity<Id<Message>>
         }
 
         Content = content;
-        SortOrder = sortOrder;
-        ParentId = parentId;
         Parts = ordered;
     }
 }

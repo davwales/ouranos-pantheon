@@ -44,12 +44,16 @@ public sealed class OsrsWikiClient : IWikiClient
         return mappings;
     }
 
-    public async Task<PriceResponse> GetPrices(CancellationToken cancellationToken = default)
+    public async Task<PriceResponse> GetPrices(
+        DateTimeOffset? timestamp = null,
+        CancellationToken cancellationToken = default
+    )
     {
         _logger.LogTrace("Attempting to get runescape prices.");
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var response = await _httpClient.GetAsync("5m", cancellationToken);
+        var path = timestamp is { } start ? $"5m?timestamp={start.ToUnixTimeSeconds()}" : "5m";
+        using var response = await _httpClient.GetAsync(path, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         var prices = await response.Content.ReadFromJsonAsync<PriceResponse>(cancellationToken)

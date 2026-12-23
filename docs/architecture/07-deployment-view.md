@@ -10,7 +10,8 @@ Exactly two container images are built and published (`.github/workflows/ci.yml`
 | `ghcr.io/davwales/ouranos-pantheon/gateway` | `aspnet:11.0` | 8300 | `app` | `GET /health` | `src/apps/gateway/Dockerfile` |
 | `ghcr.io/davwales/ouranos-pantheon/interface` | `node:26-alpine` (Next.js standalone) | 3000 | `node` | `GET /` | `src/apps/interface/Dockerfile` |
 
-Each `main` build is tagged `latest` and `sha-<short commit>`; the SHA tag is the rollback target.
+Each `main` build is tagged `latest` and `sha-<short commit>`; the SHA tag is the rollback target. A
+merge superseded before its build finishes gets no image of its own ([Section 7.4](#74-cicd)).
 Both images are multi-stage and run as a non-root user. The gateway image sets
 `ASPNETCORE_HTTP_PORTS=8300` itself. The gateway health check fails while `GET /health` reports
 Unhealthy ([Shared module](../../src/modules/shared/docs/README.md)), so an outage of any checked
@@ -84,7 +85,7 @@ graph TB
 |---------|-----------|
 | Connections (Postgres, RabbitMQ, OuranosMl, Flagsmith, Loki) | `appsettings.*.json` per environment, overridable by environment variables |
 | CORS allow-list | `CorsAllowedHosts` array (policy `AllowLocalAndServer`) |
-| Wolverine retry policy | `Ouranos:RabbitMq:RetryCount` (the policy is registered only when it is set): cooldown retries for unexpected exceptions, immediate dead-letter for `ArgumentException`/`InvalidOperationException` |
+| Wolverine retry policy | `Ouranos:RabbitMq:RetryCount` (the policy is registered only when it is set): cooldown retries for unexpected exceptions, none for user errors and bugs (see [§8](08-crosscutting-concepts.md)) |
 | Query defaults | `Ouranos:Query` section (`QueryOptions`: paging/sorting limits behind the common query contract) |
 | Module settings | `Ouranos:<Module>` section per module (e.g. Plutus data-loader enable flags), documented in each module's README ([Section 5.3](05-building-block-view.md#53-blackboxes-modules)) |
 | Feature flags | Flagsmith environments (dev at `ouranos.local:8001`), see [ADR 0012](../adr/0012-feature-flags-via-flagsmith.md) |
@@ -95,10 +96,16 @@ graph TB
 
 ```mermaid
 graph LR
-    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> build["build:<br/>dotnet build"]
-    build --> test["test: 85% coverage<br/>+ reportgenerator"]
-    test --> publish["publish (push on main):<br/>GHCR images"]
+    lint["lint: csharpier check +<br/>dotnet format (verify-no-changes)<br/>+ dependency audit"] --> publish["publish (push on main):<br/>GHCR images"]
+    build["build:<br/>dotnet build"] --> publish
+    test["test: 85% coverage<br/>+ reportgenerator"] --> publish
 ```
+
+Lint, build and test run in parallel because none uses another's output; publish waits for all three.
+
+A new push cancels the run in progress for the same PR or for `main`. A burst of merges therefore
+builds and publishes once, from the newest commit, and an older run cannot overwrite a newer `latest`.
+While merges keep landing before a run finishes, nothing is published until they pause.
 
 Each job also runs the matching frontend step (`npm run lint`, `npm run build`, `npm run test`).
 The lint job fails on High or Critical advisories in NuGet packages (including transitive ones) and

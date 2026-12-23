@@ -28,11 +28,26 @@ public sealed class GetMarketForecastHandler
             caseInsensitive: true
         );
 
+    private const string LatestPriceField =
+        $"{nameof(GetMarketForecastResponse.Latest)}.{nameof(ForecastPoint.AveragePrice)}";
+
+    private const string DayOnePriceField =
+        $"{nameof(GetMarketForecastResponse.DayOne)}.{nameof(GetMarketForecastPredictionResponse.AveragePrice)}";
+
+    private const string DayTwoPriceField =
+        $"{nameof(GetMarketForecastResponse.DayTwo)}.{nameof(GetMarketForecastPredictionResponse.AveragePrice)}";
+
+    private const string DaySevenPriceField =
+        $"{nameof(GetMarketForecastResponse.DaySeven)}.{nameof(GetMarketForecastPredictionResponse.AveragePrice)}";
+
     private const string DayOneGainField =
         $"{nameof(GetMarketForecastResponse.DayOne)}.{nameof(GetMarketForecastPredictionResponse.Gain)}";
 
     private const string DayOneMarginField =
         $"{nameof(GetMarketForecastResponse.DayOne)}.{nameof(GetMarketForecastPredictionResponse.Margin)}";
+
+    private const string DayTwoMarginField =
+        $"{nameof(GetMarketForecastResponse.DayTwo)}.{nameof(GetMarketForecastPredictionResponse.Margin)}";
 
     private const string DayTwoGainField =
         $"{nameof(GetMarketForecastResponse.DayTwo)}.{nameof(GetMarketForecastPredictionResponse.Gain)}";
@@ -123,6 +138,8 @@ public sealed class GetMarketForecastHandler
                 GeneratedAt = f.CreatedAt,
                 f.Latest,
                 DayOnePrice = f.Predictions.First().AveragePrice,
+                DayTwoPrice = f.Predictions.Skip(1).First().AveragePrice,
+                DaySevenPrice = f.Predictions.Skip(6).First().AveragePrice,
                 // Buy at day one's price, sell at day seven's: the forecast's tradeable signal, as
                 // the latest price has moved on by the time anyone can act on the forecast.
                 PathMargin = f.Predictions.Skip(6).First().AveragePrice
@@ -158,6 +175,17 @@ public sealed class GetMarketForecastHandler
                     )
                     - f.Latest.AveragePrice
                 ) * f.Predictions.First().Volume,
+                DayTwoMargin = f.Predictions.Skip(1).First().AveragePrice
+                    - (
+                        Math.Floor(f.Predictions.Skip(1).First().AveragePrice * taxRate)
+                        < taxMinimum
+                            ? 0m
+                            : Math.Min(
+                                Math.Floor(f.Predictions.Skip(1).First().AveragePrice * taxRate),
+                                taxMaximum
+                            )
+                    )
+                    - f.Latest.AveragePrice,
                 DayTwoGain = (
                     f.Predictions.Skip(1).First().AveragePrice
                     - (
@@ -204,13 +232,20 @@ public sealed class GetMarketForecastHandler
             .SortBy(input.SortField, input.SortDirection, builder =>
                 builder
                     .On(nameof(GetMarketForecastResponse.SymbolName), x => x.SymbolName)
+                    .On(nameof(GetMarketForecastResponse.SymbolSubcode), x => x.SymbolSubcode)
                     .On(nameof(GetMarketForecastResponse.GeneratedAt), x => x.GeneratedAt)
+                    .On(LatestPriceField, x => x.Latest.AveragePrice)
+                    .On(DayOnePriceField, x => x.DayOnePrice)
+                    .On(DayTwoPriceField, x => x.DayTwoPrice)
+                    .On(DaySevenPriceField, x => x.DaySevenPrice)
                     .On(DayOneMarginField, x => x.DayOneMargin)
                     .On(DayOneGainField, x => x.DayOneGain)
+                    .On(DayTwoMarginField, x => x.DayTwoMargin)
                     .On(DayTwoGainField, x => x.DayTwoGain)
                     .On(PathMarginField, x => x.PathMargin)
                     .On(PathReturnField, x => x.PathMargin / x.DayOnePrice)
                     .Default(x => x.PathMargin / x.DayOnePrice)
+                    .ThenBy(x => x.Id)
             )
             .Paginate(input.Skip, input.Take)
             .ToListAsync(cancellationToken);

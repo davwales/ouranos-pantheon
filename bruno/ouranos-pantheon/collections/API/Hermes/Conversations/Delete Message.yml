@@ -1,0 +1,19 @@
+info:
+  name: Delete Message
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{BASE_URL}}/api/hermes/conversations/{{CONVERSATION_ID}}/messages/{{MESSAGE_ID}}?lastMessageId={{MESSAGE_ID}}"
+  params:
+    - name: lastMessageId
+      value: "{{MESSAGE_ID}}"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

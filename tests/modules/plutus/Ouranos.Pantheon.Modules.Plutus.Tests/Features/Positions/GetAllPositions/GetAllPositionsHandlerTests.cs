@@ -341,4 +341,53 @@ public sealed class GetAllPositionsHandlerTests
         // Assert
         await get.ShouldThrowAsync<OperationCanceledException>();
     }
+
+    [Theory]
+    [InlineData("symbolName")]
+    [InlineData("side")]
+    [InlineData("status")]
+    [InlineData("cost")]
+    [InlineData("quantity")]
+    [InlineData("targetPrice")]
+    [InlineData("total")]
+    [InlineData("createdAt")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var query = new GetAllPositionsInput(marketId, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Handle_WhenSortedByTotal_ShouldOrderByCostTimesQuantity()
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var symbol = Symbol.Create(
+            _fixture.Create<Id<Symbol>>(),
+            "TEST",
+            null,
+            "Test Symbol",
+            marketId,
+            new AdditionalFields()
+        );
+        await _dbContext.Symbols.AddAsync(symbol);
+        await _dbContext.Positions.AddRangeAsync(
+            Position.Create(PositionSide.Buy, marketId, symbol.Id, 100m, 1m, symbol: symbol),
+            Position.Create(PositionSide.Buy, marketId, symbol.Id, 2m, 10m, symbol: symbol),
+            Position.Create(PositionSide.Buy, marketId, symbol.Id, 50m, 9m, symbol: symbol)
+        );
+        await _dbContext.SaveChangesAsync();
+
+        var query = new GetAllPositionsInput(marketId, SortField: "total", SortDirection: "desc");
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.Items.Select(p => p.Cost * p.Quantity).ShouldBe([450m, 100m, 20m]);
+    }
 }

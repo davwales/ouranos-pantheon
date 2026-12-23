@@ -240,4 +240,23 @@ public sealed class GetAllSymbolGroupsHandlerTests
         // Assert
         await get.ShouldThrowAsync<OperationCanceledException>();
     }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("symbolCount")]
+    [InlineData("totalVolume")]
+    [InlineData("totalGain")]
+    [InlineData("averageRoi")]
+    [InlineData("averageOverallScore")]
+    [InlineData("bullishCount")]
+    [InlineData("bearishCount")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var marketId = _fixture.Create<Id<Market>>();
+        var query = new GetAllSymbolGroupsInput(marketId, SortField: field, SortDirection: "asc");
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
 }

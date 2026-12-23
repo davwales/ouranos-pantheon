@@ -39,6 +39,9 @@ public sealed class GetMarketTradesHandler
 
     private static readonly SortBuilder<GetMarketTradesResponse> SortBuilder =
         new SortBuilder<GetMarketTradesResponse>()
+            .On(nameof(GetMarketTradesResponse.SymbolName), x => x.SymbolName)
+            .On(nameof(GetMarketTradesResponse.SymbolSubcode), x => x.SymbolSubcode)
+            .On(nameof(GetMarketTradesResponse.Limit), x => x.Limit)
             .On(nameof(GetMarketTradesResponse.TotalGain), x => x.TotalGain)
             .On(nameof(GetMarketTradesResponse.Margin), x => x.Margin)
             .On(nameof(GetMarketTradesResponse.AveragePrice), x => x.AveragePrice)
@@ -46,7 +49,8 @@ public sealed class GetMarketTradesHandler
             .On(nameof(GetMarketTradesResponse.MinPrice), x => x.MinPrice)
             .On(nameof(GetMarketTradesResponse.MaxPrice), x => x.MaxPrice)
             .On(nameof(GetMarketTradesResponse.TotalVolume), x => x.TotalVolume)
-            .Default(x => x.TotalGain);
+            .Default(x => x.TotalGain)
+            .ThenBy(x => x.SymbolId);
 
     private readonly PlutusDbContext _dbContext;
     private readonly ILogger<GetMarketTradesHandler> _logger;

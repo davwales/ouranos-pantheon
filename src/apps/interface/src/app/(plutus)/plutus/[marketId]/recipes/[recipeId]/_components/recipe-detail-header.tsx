@@ -18,7 +18,7 @@ export function RecipeDetailHeader({
   onDelete,
 }: RecipeDetailHeaderProps) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <Typography variant="h2" className="border-b-0">
         Recipe Details
       </Typography>

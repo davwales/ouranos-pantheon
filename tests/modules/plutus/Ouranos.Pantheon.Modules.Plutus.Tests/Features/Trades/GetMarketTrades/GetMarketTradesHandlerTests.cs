@@ -272,4 +272,84 @@ public sealed class GetMarketTradesHandlerTests
         response.Roi.ShouldBe((110m - 90m - 1m) / 90m);
         response.TotalGain.ShouldBe(19m * 10m);
     }
+
+    [Theory]
+    [InlineData("symbolName")]
+    [InlineData("symbolSubcode")]
+    [InlineData("minPrice")]
+    [InlineData("maxPrice")]
+    [InlineData("averagePrice")]
+    [InlineData("totalVolume")]
+    [InlineData("limit")]
+    [InlineData("margin")]
+    [InlineData("totalGain")]
+    [InlineData("roi")]
+    public async Task Handle_WhenSortedByATableColumn_ShouldKnowTheField(string field)
+    {
+        // Arrange
+        var marketId = await SeedNamedSymbols("A");
+        var query = new GetMarketTradesInput(
+            marketId,
+            TimeFrame.OneDay,
+            SortField: field,
+            SortDirection: "asc"
+        );
+
+        // Act & Assert
+        await Should.NotThrowAsync(() => _handler.Handle(query, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("asc", new[] { "Anchor", "Bow", "Cape" })]
+    [InlineData("desc", new[] { "Cape", "Bow", "Anchor" })]
+    public async Task Handle_WhenSortedByName_ShouldFollowTheDirection(
+        string direction,
+        string[] expected
+    )
+    {
+        // Arrange
+        var marketId = await SeedNamedSymbols("Bow", "Cape", "Anchor");
+        var query = new GetMarketTradesInput(
+            marketId,
+            TimeFrame.OneDay,
+            SortField: "symbolName",
+            SortDirection: direction
+        );
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        result.Items.Select(i => i.SymbolName).ShouldBe(expected);
+    }
+
+    private async Task<Id<Market>> SeedNamedSymbols(params string[] names)
+    {
+        var market = Market.Create(_fixture.Create<Id<Market>>(), "Market", new Taxes(null));
+        await _dbContext.SeedData(market);
+
+        foreach (var name in names)
+        {
+            var symbolId = _fixture.Create<Id<Symbol>>();
+            await _dbContext.SeedData(
+                Symbol.Create(symbolId, name, null, name, market.Id, new AdditionalFields())
+            );
+            await _dbContext.SeedData(
+                new Snapshot(
+                    market.Id,
+                    symbolId,
+                    TimeFrame.OneDay,
+                    TotalSpent: 1000m,
+                    MinPrice: 90m,
+                    MaxPrice: 110m,
+                    TotalVolume: 10m,
+                    NumTransactions: 5,
+                    Limit: 100m,
+                    Tax: 1m
+                )
+            );
+        }
+
+        return market.Id;
+    }
 }

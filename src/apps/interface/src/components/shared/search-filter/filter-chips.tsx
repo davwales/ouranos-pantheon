@@ -7,6 +7,7 @@ import {
   isSearchGroup,
   OPERATOR_DISPLAY,
 } from "../responsive-data-table/filter-group-converters";
+import { formatFilterValue } from "../responsive-data-table/filter-parser-utils";
 import {
   type ExtendedColumnDef,
   type FilterCondition,
@@ -34,7 +35,7 @@ function formatCondition(
       ? `${fieldName} is null`
       : `${fieldName} is not null`;
   }
-  return `${fieldName} ${OPERATOR_DISPLAY[condition.operator].glyph} ${condition.value}`;
+  return `${fieldName} ${OPERATOR_DISPLAY[condition.operator].glyph} ${formatFilterValue(condition.value, col?.filterConfig?.type)}`;
 }
 
 function LogicSeparator({ logic }: { logic: "and" | "or" }) {

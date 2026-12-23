@@ -28,12 +28,15 @@ every module follows; how a module applies them is documented by that module (se
 - **Common query contract**: paging (`skip/take`, bounded by `QueryOptions`), sorting, and
   the `field:op:value` filter language, parsed once in the kernel and reused by most list
   endpoints. Code that builds a query input writes filters with `FilterExpression` and sort
-  directions with `SortDirection.ToQueryValue()` rather than string literals. A few lists
+  directions with `SortDirection.ToQueryValue()` rather than string literals. A sort field the
+  list has not registered returns 400, and `SortBuilder.ThenBy` keeps pages stable when sort
+  values are equal. A few lists
   support only part of the contract; the Bruno collection shows each endpoint's parameters.
 - **Table search**: there is no search engine. The frontend data table has one search box.
   Plain words become a text search: an `or(col:like:term|…)` group over the table's
   `searchable` columns, which default to string columns that support `contains`. Typed
-  conditions (`Volume > 1000`) are mixed in and implicitly ANDed. The result is sent through
+  conditions (`Volume > 1000`) are mixed in and implicitly ANDed. A `percent` column reads
+  `ROI > 5` as 5% and sends the fraction the API stores. The result is sent through
   the same filter language, so search needs no backend changes. The visual filter builder
   edits the same tree from a dialog.
 - **Global search**: the top-bar command palette (Ctrl/⌘+K) has no search endpoint either.
@@ -79,11 +82,14 @@ Topology is named per module: exchange `<module>.<topic>`, queue
 `<module>.<topic>.<action>`, dead-letter queue `<queue>.dlq`. Each module lists its messages
 in its module README.
 
-**Error policy** (centralized in `CoreExtensions`, registered only when `Ouranos:RabbitMq:RetryCount`
-is set): `ArgumentException` and
-`InvalidOperationException` move straight to the error queue (they indicate bugs/bad
-input, not transient faults); any other exception retries with fixed cooldown intervals
-(configured via `Ouranos:RabbitMq:RetryCount`, 250 ms steps) before dead-lettering.
+**Error policy** (`AddRetryPolicy`, registered only when `Ouranos:RabbitMq:RetryCount` is set):
+an exception that a second attempt cannot fix (`NotFoundException`, `ConflictException`,
+`BadRequestException`, `InvalidFilterException`, `ArgumentException`,
+`InvalidOperationException`, `FormatException`) moves straight to the error queue; any other
+exception retries with fixed cooldown intervals (`RetryCount` times, 250 ms apart) before
+dead-lettering. Wolverine applies the same policy to HTTP requests sent through
+`IMessageBus.InvokeAsync`, so a new user-error exception type belongs in that list, or its
+response waits for every retry.
 Consumers of long-running work record failures on their entity instead of throwing, so
 their DLQs only see infrastructure faults.
 

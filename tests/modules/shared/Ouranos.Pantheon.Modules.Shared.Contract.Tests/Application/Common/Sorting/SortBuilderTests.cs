@@ -1,3 +1,4 @@
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common.Sorting;
 using SortDirection = Ouranos.Pantheon.Modules.Shared.Contract.Application.Common.Sorting.SortDirection;
 
@@ -54,21 +55,6 @@ public sealed class SortBuilderTests
     }
 
     [Fact]
-    public void SortBy_WhenFieldIsUnknown_ShouldFallBackToDefault()
-    {
-        // Arrange
-        var builder = new SortBuilder<Entry>()
-            .On(nameof(Entry.Name), e => e.Name)
-            .Default(e => e.Score, SortDirection.Asc);
-
-        // Act
-        var result = Items.SortBy("Unknown", "asc", builder).ToList();
-
-        // Assert
-        result.Select(e => e.Score).ShouldBe([10, 20, 30]);
-    }
-
-    [Fact]
     public void SortBy_WhenFieldIsNull_ShouldFallBackToDefault()
     {
         // Arrange
@@ -79,21 +65,6 @@ public sealed class SortBuilderTests
 
         // Assert
         result.Select(e => e.Score).ShouldBe([30, 20, 10]);
-    }
-
-    [Fact]
-    public void SortBy_WhenNoDefaultAndFieldIsUnknown_ShouldReturnUnsortedQuery()
-    {
-        // Arrange
-        var builder = new SortBuilder<Entry>().On(nameof(Entry.Name), e => e.Name);
-
-        var expected = Items.ToList();
-
-        // Act
-        var result = Items.SortBy("Unknown", "asc", builder).ToList();
-
-        // Assert
-        result.ShouldBe(expected);
     }
 
     [Fact]
@@ -151,28 +122,54 @@ public sealed class SortBuilderTests
     }
 
     [Fact]
-    public void SortBy_WhenNoDefaultAndFieldUnknown_ShouldReturnUnsortedQuery()
+    public void SortBy_WhenFieldIsUnknown_ShouldThrowBadRequestNamingTheSortableFields()
     {
         // Arrange
-        var builder = new SortBuilder<Entry>().On(nameof(Entry.Name), e => e.Name);
+        var builder = new SortBuilder<Entry>()
+            .On(nameof(Entry.Name), e => e.Name)
+            .Default(e => e.Score);
 
         // Act
-        var result = Items.SortBy("Unknown", "asc", builder).ToList();
+        var act = () => Items.SortBy("Unknown", "asc", builder);
 
         // Assert
-        result.Count.ShouldBe(3);
+        act.ShouldThrow<BadRequestException>()
+            .Message.ShouldBe("Cannot sort by 'Unknown'. Sortable fields: Name.");
     }
 
     [Fact]
-    public void SortBy_WhenInvalidDirection_ShouldThrowArgumentException()
+    public void SortBy_WhenInvalidDirection_ShouldThrowBadRequest()
     {
         // Arrange
         var builder = new SortBuilder<Entry>().On(nameof(Entry.Name), e => e.Name);
 
         // Act
-        var act = () => Items.SortBy("Name", "invalid", builder).ToList();
+        var act = () => Items.SortBy("Name", "invalid", builder);
 
         // Assert
-        act.ShouldThrow<ArgumentException>();
+        act.ShouldThrow<BadRequestException>();
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("Score", "asc")]
+    [InlineData("Score", "desc")]
+    public void SortBy_WhenValuesAreEqual_ShouldOrderByTheTieBreaker(
+        string? field,
+        string? direction
+    )
+    {
+        // Arrange
+        var items = new Entry[] { new("C", 1), new("A", 1), new("B", 1) }.AsQueryable();
+        var builder = new SortBuilder<Entry>()
+            .On(nameof(Entry.Score), e => e.Score)
+            .Default(e => e.Score)
+            .ThenBy(e => e.Name);
+
+        // Act
+        var result = items.SortBy(field, direction, builder);
+
+        // Assert
+        result.Select(e => e.Name).ShouldBe(["A", "B", "C"]);
     }
 }

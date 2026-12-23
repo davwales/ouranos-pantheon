@@ -547,6 +547,43 @@ export type Position = {
   updatedAt: string;
 };
 
+/** `Cut`: sell at once. `Sell`: list for a profit. `Hold`: list at break-even and wait. */
+export type ExitAction = "Cut" | "Sell" | "Hold" | "NoPrice";
+
+export type PositionExit = {
+  /** The buy position that is still held, in full or in part. */
+  positionId: string;
+  symbolId: string;
+  symbolName: string;
+  symbolSubcode?: string | null;
+  strategyId?: string | null;
+  unitCost: number;
+  /** Units not sold yet, including those in a pending sell. */
+  quantity: number;
+  heldSince: string;
+  action: ExitAction;
+  /** Null when the symbol has too few recent trades to price. */
+  sellPrice?: number | null;
+  cutPrice: number;
+  breakEvenPrice: number;
+  marketPrice?: number | null;
+  unrealizedProfit?: number | null;
+  /** Fraction of the cost. */
+  unrealizedReturn?: number | null;
+  /** The newest pending sell linked to this buy. */
+  listedPositionId?: string | null;
+  listedPrice?: number | null;
+  /** Units in all pending sells linked to this buy. */
+  listedQuantity: number;
+};
+
+export type GetPositionExitsResponse = {
+  exits: PositionExit[];
+  /** Fall below the unit cost, as a fraction of it, that calls for a cut. */
+  stopLoss: number;
+  graceDays: number;
+};
+
 export type ClosePositionResponse = {
   positionId: string;
   status: PositionStatus;

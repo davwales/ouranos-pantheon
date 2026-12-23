@@ -1,8 +1,14 @@
-import { type Position, type StrategyRecommendation } from "@/lib/api/plutus";
+import {
+  type Position,
+  type PositionExit,
+  type StrategyRecommendation,
+} from "@/lib/api/plutus";
 import { describe, expect, it } from "vitest";
 import {
   defaultsForSellOf,
   defaultsFromRecommendation,
+  sellDraftForBuy,
+  sellDraftForExit,
 } from "./position-defaults";
 
 function recommendation(
@@ -38,6 +44,24 @@ function position(overrides: Partial<Position>): Position {
     notes: null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+function positionExit(overrides: Partial<PositionExit>): PositionExit {
+  return {
+    positionId: "position-1",
+    symbolId: "symbol-1",
+    symbolName: "Symbol",
+    strategyId: "strategy-1",
+    unitCost: 100,
+    quantity: 7,
+    heldSince: "2026-01-01T00:00:00Z",
+    action: "Sell",
+    sellPrice: 120,
+    cutPrice: 90,
+    breakEvenPrice: 102,
+    listedQuantity: 0,
     ...overrides,
   };
 }
@@ -102,5 +126,41 @@ describe("defaultsForSellOf", () => {
     // Assert
     expect(defaults.cost).toBeNull();
     expect(defaults.quantity).toBe(7);
+  });
+});
+
+describe("sellDraftForBuy", () => {
+  it("WhenCalled_ShouldLinkTheSellToTheBuy", () => {
+    // Arrange
+    const buy = position({ targetPrice: 130 });
+
+    // Act
+    const draft = sellDraftForBuy(buy);
+
+    // Assert
+    expect(draft).toEqual({
+      buyPositionId: "position-1",
+      symbolId: "symbol-1",
+      symbolName: "Symbol",
+      defaults: defaultsForSellOf(buy),
+    });
+  });
+});
+
+describe("sellDraftForExit", () => {
+  it("WhenPartlyListed_ShouldSellOnlyTheRestAtTheSuggestedPrice", () => {
+    // Arrange
+    const exit = positionExit({ quantity: 7, listedQuantity: 3 });
+
+    // Act
+    const draft = sellDraftForExit(exit);
+
+    // Assert
+    expect(draft).toEqual({
+      buyPositionId: "position-1",
+      symbolId: "symbol-1",
+      symbolName: "Symbol",
+      defaults: { cost: 120, quantity: 4, strategyId: "strategy-1" },
+    });
   });
 });
