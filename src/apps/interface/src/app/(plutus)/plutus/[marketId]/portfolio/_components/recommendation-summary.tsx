@@ -1,5 +1,5 @@
 import { abbreviateNumber } from "@/components/shared/pretty-number/abbreviate-number";
-import { type StrategyRecommendation } from "@/lib/api/plutus";
+import { type StrategyRecommendation } from "@/app/(plutus)/_api/plutus";
 
 export function RecommendationSummary({
   recommendations,

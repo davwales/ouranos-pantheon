@@ -37,7 +37,7 @@ down. Platform-wide concepts are described in the
 
 | Neighbour | Channel | Purpose | Code entry point |
 |-----------|---------|---------|------------------|
-| Interface | Inbound REST | <Module> pages under `src/apps/interface/src/app/<module>/` | Every `*Endpoint.cs` |
+| Interface | Inbound REST | <Module> pages under `src/apps/interface/src/app/(<module>)/` | Every `*Endpoint.cs` |
 
 Code paths are relative to `Ouranos.Pantheon.Modules.<Module>/`. The module depends only on
 the shared kernel.

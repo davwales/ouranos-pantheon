@@ -1,4 +1,4 @@
-import { type PositionStatus } from "@/lib/api/plutus";
+import { type PositionStatus } from "@/app/(plutus)/_api/plutus";
 
 export const positionSideLabels: Record<string, string> = {
   Buy: "Buy",

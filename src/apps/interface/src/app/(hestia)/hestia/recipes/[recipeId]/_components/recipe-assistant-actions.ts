@@ -9,7 +9,7 @@ import {
   type UpdateIngredientAction,
   type UpdateRecipeInput,
   type UpdateStepAction,
-} from "@/lib/api/hestia-types";
+} from "@/app/(hestia)/_api/hestia-types";
 
 export const RECIPE_CHANGED_ERROR = "The recipe has changed since this was proposed; ask again.";
 export const EDITING_ERROR = "Save or cancel your edits before applying this change.";

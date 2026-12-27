@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import type { RecipeDetails } from "@/lib/api/hestia-types";
+import type { RecipeDetails } from "@/app/(hestia)/_api/hestia-types";
 import { formatMinutes } from "./format-minutes";
 
 export type RecipeDetailsViewProps = {

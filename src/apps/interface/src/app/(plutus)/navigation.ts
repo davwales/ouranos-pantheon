@@ -1,7 +1,7 @@
 "use client";
 
 import { type NavigationBarItem } from "@/components/shared/responsive-navigation-bar/types";
-import { useCurrentMarketStore } from "@/stores/current-market-store";
+import { useCurrentMarketStore } from "@/app/(plutus)/_stores/current-market-store";
 
 export type MarketFeature = {
   name: string;

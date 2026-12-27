@@ -7,14 +7,14 @@ import {
   within,
 } from "@testing-library/react";
 import { ApiError } from "@/lib/api-client";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import type {
   RecipeHistoryEvent,
   RecipeHistoryResponse,
-} from "@/lib/api/hestia-types";
+} from "@/app/(hestia)/_api/hestia-types";
 import { VersionHistoryDialog } from "./version-history-dialog";
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   hestiaApi: {
     getRecipeHistory: vi.fn(),
     revertRecipe: vi.fn(),

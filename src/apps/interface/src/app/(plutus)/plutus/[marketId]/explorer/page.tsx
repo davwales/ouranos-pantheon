@@ -6,7 +6,7 @@ import {
 } from "@/app/(plutus)/plutus/[marketId]/explorer/_components/explorer-assistant-actions";
 import { explorerColumns } from "@/app/(plutus)/plutus/[marketId]/explorer/_components/explorer-columns";
 import { MarketAnalystButton } from "@/app/(plutus)/plutus/[marketId]/_components/market-analyst-button";
-import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
+import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
 import { useNavBarActions } from "@/components/shared/nav-bar-actions-context";
 import ResponsiveDataTable from "@/components/shared/responsive-data-table/responsive-data-table";
 import {
@@ -15,9 +15,9 @@ import {
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
 import { errorOf, useApi } from "@/hooks/use-api";
-import { plutusApi } from "@/lib/api/plutus";
-import { type SetExplorerViewAction } from "@/lib/api/plutus-types";
-import { PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import { type SetExplorerViewAction } from "@/app/(plutus)/_api/plutus-types";
+import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";

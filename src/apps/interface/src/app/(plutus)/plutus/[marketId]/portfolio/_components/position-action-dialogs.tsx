@@ -1,6 +1,6 @@
 "use client";
 
-import { type Position } from "@/lib/api/plutus";
+import { type Position } from "@/app/(plutus)/_api/plutus";
 import { ClosePositionDialog } from "../../_components/positions/close-position-dialog";
 import { CreatePositionDialog } from "../../_components/positions/create-position-dialog";
 import { EditPositionDialog } from "../../_components/positions/edit-position-dialog";

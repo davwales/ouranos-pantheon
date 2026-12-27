@@ -1,12 +1,12 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { PersonaForm } from "@/app/(hermes)/hermes/components/persona-form";
-import { PersonaFormInput } from "@/app/(hermes)/hermes/types";
-import { hermesApi } from "@/lib/api/hermes";
+import { PersonaForm } from "@/app/(hermes)/_components/persona-form";
+import { PersonaFormInput } from "@/app/(hermes)/_lib/types";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PublicModeGate } from "@/app/(hermes)/hermes/components/public-mode-gate";
+import { PublicModeGate } from "@/app/(hermes)/_components/public-mode-gate";
 
 export default function CreatePersonaPage() {
   const router = useRouter();

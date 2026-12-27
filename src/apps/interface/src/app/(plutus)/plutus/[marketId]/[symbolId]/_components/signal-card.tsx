@@ -1,6 +1,6 @@
 import { Typography } from "@/components/shared/typography";
 import { Sparkline } from "@/components/shared/sparkline";
-import { SignalHistoryResponse } from "@/lib/api/plutus";
+import { SignalHistoryResponse } from "@/app/(plutus)/_api/plutus";
 
 function ValueBar({ value }: { value: number }) {
   const isPositive = value > 0;

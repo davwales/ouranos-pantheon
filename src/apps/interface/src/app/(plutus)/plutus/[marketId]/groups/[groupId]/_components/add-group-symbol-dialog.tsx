@@ -3,7 +3,7 @@
 import {
   type SelectedSymbol,
   SymbolSearch,
-} from "@/app/(plutus)/plutus/components/symbol-search";
+} from "@/app/(plutus)/_components/symbol-search";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";

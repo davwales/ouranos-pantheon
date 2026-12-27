@@ -1,10 +1,10 @@
 "use client";
 
-import { SymbolSelect } from "@/app/(plutus)/plutus/components/symbol-select";
+import { SymbolSelect } from "@/app/(plutus)/_components/symbol-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/shared/numeric-input";
-import { type PositionSide, plutusApi } from "@/lib/api/plutus";
+import { type PositionSide, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useState } from "react";
 import { type PositionDefaults } from "./position-defaults";
 

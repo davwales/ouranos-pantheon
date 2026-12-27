@@ -16,9 +16,9 @@ const hermesApi = vi.hoisted(() => ({ getAllConversations: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ setTheme }) }));
-vi.mock("@/lib/api/plutus", () => ({ plutusApi }));
-vi.mock("@/lib/api/hestia", () => ({ hestiaApi }));
-vi.mock("@/lib/api/hermes", () => ({ hermesApi }));
+vi.mock("@/app/(plutus)/_api/plutus", () => ({ plutusApi }));
+vi.mock("@/app/(hestia)/_api/hestia", () => ({ hestiaApi }));
+vi.mock("@/app/(hermes)/_api/hermes", () => ({ hermesApi }));
 
 const emptyPage = { items: [], totalCount: 0, skip: 0, take: 5 };
 

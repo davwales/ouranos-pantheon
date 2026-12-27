@@ -8,7 +8,7 @@ import {
   type Strategy,
   type StrategyRecommendation,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { useCallback, useMemo, useState } from "react";
 import {
   makeFlipRecommendationColumns,

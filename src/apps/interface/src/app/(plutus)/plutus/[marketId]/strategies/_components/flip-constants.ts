@@ -1,4 +1,4 @@
-import { type FlipConfiguration } from "@/lib/api/plutus";
+import { type FlipConfiguration } from "@/app/(plutus)/_api/plutus";
 
 export type FlipSettingKey = Exclude<
   keyof FlipConfiguration,

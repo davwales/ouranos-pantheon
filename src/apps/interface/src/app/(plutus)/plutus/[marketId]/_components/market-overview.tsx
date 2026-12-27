@@ -2,12 +2,12 @@
 
 import { abbreviateNumber } from "@/components/shared/pretty-number";
 import { Typography } from "@/components/shared/typography";
-import PriceChart from "@/app/(plutus)/plutus/components/price-chart";
-import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
-import { PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import PriceChart from "@/app/(plutus)/_components/price-chart";
+import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
+import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useApi } from "@/hooks/use-api";
 import useInterval from "@/hooks/use-interval";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { ChartSkeleton } from "@/components/shared/skeletons/chart-skeleton";

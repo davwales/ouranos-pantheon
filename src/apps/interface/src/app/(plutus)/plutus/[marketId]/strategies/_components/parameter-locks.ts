@@ -2,7 +2,7 @@ import {
   type InputKind,
   type StrategyConfiguration,
   type SwingConfiguration,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { FLIP_FIELDS } from "./flip-constants";
 import { type LockState } from "./lock-badge";
 import { INPUT_KIND_LABELS, THRESHOLD_FIELDS } from "./strategy-constants";

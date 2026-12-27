@@ -1,4 +1,4 @@
-import { MarketRedirectView } from "@/app/(plutus)/plutus/components/market-redirect-view";
+import { MarketRedirectView } from "@/app/(plutus)/_components/market-redirect-view";
 
 export default async function Plutus({
   searchParams,

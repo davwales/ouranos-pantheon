@@ -4,8 +4,8 @@ import { ResponsiveDialog } from "@/components/shared/responsive-dialog/responsi
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApi } from "@/hooks/use-api";
 import { ApiError } from "@/lib/api-client";
-import { hestiaApi } from "@/lib/api/hestia";
-import type { RecipeHistoryResponse } from "@/lib/api/hestia-types";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import type { RecipeHistoryResponse } from "@/app/(hestia)/_api/hestia-types";
 import { useState } from "react";
 import { RecipeHistoryEventRow } from "./recipe-history-event-row";
 

@@ -3,7 +3,7 @@
 import { ConfirmationButton } from "@/components/shared/confirmation-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ShoppingListRecipe } from "@/lib/api/hestia-types";
+import type { ShoppingListRecipe } from "@/app/(hestia)/_api/hestia-types";
 import { X } from "lucide-react";
 import Link from "next/link";
 

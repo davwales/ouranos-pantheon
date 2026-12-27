@@ -4,7 +4,7 @@ import {
 } from "@/app/(plutus)/plutus/[marketId]/explorer/_components/explorer-assistant-actions";
 import { explorerColumns } from "@/app/(plutus)/plutus/[marketId]/explorer/_components/explorer-columns";
 import { serializeFilterGroup } from "@/components/shared/responsive-data-table/types";
-import { type SetExplorerViewAction } from "@/lib/api/plutus-types";
+import { type SetExplorerViewAction } from "@/app/(plutus)/_api/plutus-types";
 import { describe, expect, it, vi } from "vitest";
 
 const COLUMNS = explorerColumns("market-1");

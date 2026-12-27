@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import type { ShoppingCategory } from "@/lib/api/hestia-types";
+import type { ShoppingCategory } from "@/app/(hestia)/_api/hestia-types";
 import { Trash2 } from "lucide-react";
 import { CategoryMenu } from "./category-menu";
 import { SHOPPING_CATEGORIES, UNCATEGORIZED_LABEL } from "./shopping-category-constants";

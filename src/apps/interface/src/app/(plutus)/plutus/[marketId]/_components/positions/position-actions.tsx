@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { type Position } from "@/lib/api/plutus";
+import { type Position } from "@/app/(plutus)/_api/plutus";
 import { Link2, Pencil, Plus, X } from "lucide-react";
 
 export type PositionActionsVariant = "open" | "closed";

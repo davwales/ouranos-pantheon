@@ -2,7 +2,7 @@ import { PrettyNumber } from "@/components/shared/pretty-number/pretty-number";
 import { ExtendedColumnDef } from "@/components/shared/responsive-data-table";
 import { OriginLink } from "@/components/shared/breadcrumbs";
 
-import { type Position } from "@/lib/api/plutus";
+import { type Position } from "@/app/(plutus)/_api/plutus";
 import {
   PositionActions,
   type PositionActionsVariant,

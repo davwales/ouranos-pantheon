@@ -1,12 +1,12 @@
 import ClipboardCopy from "@/components/shared/clipboard-copy";
 import { PrettyNumber } from "@/components/shared/pretty-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
-import { type GetMarketForecastRow } from "@/lib/api/plutus";
+import { type GetMarketForecastRow } from "@/app/(plutus)/_api/plutus";
 import { OriginLink } from "@/components/shared/breadcrumbs";
 import {
   forecastAgeDays,
   formatForecastAge,
-} from "@/app/(plutus)/plutus/components/forecast-utils";
+} from "@/app/(plutus)/_components/forecast-utils";
 import { cn } from "@/lib/utils";
 
 export function makeMarketForecastColumns(

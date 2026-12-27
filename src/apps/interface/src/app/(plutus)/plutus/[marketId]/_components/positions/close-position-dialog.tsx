@@ -6,7 +6,7 @@ import {
   type Position,
   type PositionStatus,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { useState } from "react";
 import { positionSideLabels, positionStatusLabels } from "./position-constants";
 

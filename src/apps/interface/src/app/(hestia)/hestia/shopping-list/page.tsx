@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ShoppingListSkeleton } from "@/app/(hestia)/hestia/shopping-list/_components/shopping-list-skeleton";
 import { ShoppingListView } from "@/app/(hestia)/hestia/shopping-list/_components/shopping-list-view";
 import { useApi } from "@/hooks/use-api";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 
 export default function ShoppingListPage() {
   const [state, reexecute] = useApi(() => hestiaApi.getShoppingList());

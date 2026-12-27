@@ -1,12 +1,12 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { TraitForm } from "@/app/(hermes)/hermes/components/trait-form";
-import { TraitFormInput } from "@/app/(hermes)/hermes/types";
-import { hermesApi } from "@/lib/api/hermes";
+import { TraitForm } from "@/app/(hermes)/_components/trait-form";
+import { TraitFormInput } from "@/app/(hermes)/_lib/types";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PublicModeGate } from "@/app/(hermes)/hermes/components/public-mode-gate";
+import { PublicModeGate } from "@/app/(hermes)/_components/public-mode-gate";
 
 export default function CreateTraitPage() {
   const router = useRouter();

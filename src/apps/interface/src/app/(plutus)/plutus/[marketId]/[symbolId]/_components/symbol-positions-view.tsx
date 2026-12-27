@@ -14,7 +14,7 @@ import { makePositionColumns } from "@/app/(plutus)/plutus/[marketId]/_component
 import { usePositionsQuery } from "@/app/(plutus)/plutus/[marketId]/portfolio/_components/use-positions-query";
 import { type DataTableState } from "@/components/shared/responsive-data-table/types";
 import { Button } from "@/components/ui/button";
-import { type Position } from "@/lib/api/plutus";
+import { type Position } from "@/app/(plutus)/_api/plutus";
 
 const INITIAL_TABLE_STATE: DataTableState = {
   pagination: { pageSize: 10, skip: 0, take: 10 },

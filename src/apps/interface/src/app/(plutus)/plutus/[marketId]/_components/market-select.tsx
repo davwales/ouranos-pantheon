@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
 import { confirmLeave } from "@/hooks/use-unsaved-changes-guard";
-import { type Market, plutusApi } from "@/lib/api/plutus";
+import { type Market, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";

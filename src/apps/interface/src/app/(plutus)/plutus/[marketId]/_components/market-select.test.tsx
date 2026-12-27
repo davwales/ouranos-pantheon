@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/plutus/m1/explorer",
 }));
-vi.mock("@/lib/api/plutus", () => ({ plutusApi }));
+vi.mock("@/app/(plutus)/_api/plutus", () => ({ plutusApi }));
 vi.mock("@/hooks/use-unsaved-changes-guard", () => ({ confirmLeave }));
 
 function openSelect() {

@@ -2,7 +2,7 @@
 
 import { useApi } from "@/hooks/use-api";
 import { useDebounce } from "@/hooks/use-debounce";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useMemo } from "react";
 import { buildStaticGroups } from "./build-static-groups";
 import { MIN_SEARCH_LENGTH } from "./command-palette-constants";

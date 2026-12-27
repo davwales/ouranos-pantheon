@@ -8,7 +8,7 @@ import {
 } from "@/components/shared/responsive-data-table/types";
 import { type AssistantActionHandler } from "@/lib/api/assistant";
 import { type RowData } from "@tanstack/react-table";
-import { type SetExplorerViewAction } from "@/lib/api/plutus-types";
+import { type SetExplorerViewAction } from "@/app/(plutus)/_api/plutus-types";
 
 const OPERATORS: Record<string, FilterOperator> = {
   eq: "eq",

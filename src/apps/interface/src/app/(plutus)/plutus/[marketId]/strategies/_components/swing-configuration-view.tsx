@@ -1,4 +1,4 @@
-import { type SwingConfiguration } from "@/lib/api/plutus";
+import { type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { ConfigGroup } from "./config-group";
 import { ConfigRow } from "./config-row";
 import { lockState, weightLockKey } from "./parameter-locks";

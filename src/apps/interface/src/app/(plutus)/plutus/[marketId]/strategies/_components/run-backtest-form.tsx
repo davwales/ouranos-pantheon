@@ -3,7 +3,7 @@
 import { NumericInput } from "@/components/shared/numeric-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {

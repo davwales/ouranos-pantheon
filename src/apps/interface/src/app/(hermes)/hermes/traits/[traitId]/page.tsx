@@ -1,16 +1,16 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { TraitForm } from "@/app/(hermes)/hermes/components/trait-form";
-import { TraitFormInput } from "@/app/(hermes)/hermes/types";
+import { TraitForm } from "@/app/(hermes)/_components/trait-form";
+import { TraitFormInput } from "@/app/(hermes)/_lib/types";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormSkeleton } from "@/components/shared/skeletons/form-skeleton";
 import { NotFoundCard } from "@/components/shared/not-found-card";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function EditTraitPage() {
   const isPublicMode = usePublicMode();

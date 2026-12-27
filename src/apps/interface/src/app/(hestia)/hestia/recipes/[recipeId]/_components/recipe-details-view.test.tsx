@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { RecipeDetails } from "@/lib/api/hestia-types";
+import type { RecipeDetails } from "@/app/(hestia)/_api/hestia-types";
 import { RecipeDetailsView } from "./recipe-details-view";
 
 const details: RecipeDetails = {

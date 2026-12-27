@@ -4,7 +4,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { type StrategyRecommendation } from "@/lib/api/plutus";
+import { type StrategyRecommendation } from "@/app/(plutus)/_api/plutus";
 import { Info } from "lucide-react";
 import { POSITION_LIMIT_LABELS } from "./recommendation-constants";
 

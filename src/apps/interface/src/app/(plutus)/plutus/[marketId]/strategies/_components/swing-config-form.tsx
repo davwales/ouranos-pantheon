@@ -1,4 +1,4 @@
-import { type SwingConfiguration } from "@/lib/api/plutus";
+import { type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { InputWeightsCard } from "./input-weights-card";
 import { isLocked, weightLockKey, withLock } from "./parameter-locks";
 import { PositionLimitsCard } from "./position-limits-card";

@@ -1,21 +1,21 @@
 "use client";
 
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
-import type { MessageInput } from "@/lib/api/hermes-types";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
+import type { MessageInput } from "@/app/(hermes)/_api/hermes-types";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
-import { FolderCreateDialog } from "../folders/components/folder-create-dialog";
-import { FolderEditDialog } from "../folders/components/folder-edit-dialog";
+import { FolderCreateDialog } from "./_components/folder-create-dialog";
+import { FolderEditDialog } from "./_components/folder-edit-dialog";
 
-import { ConversationFolderView } from "./components/conversation-folder-view";
-import { ConversationToolbar } from "./components/conversation-toolbar";
-import { FolderErrorBanner } from "./components/folder-error-banner";
-import type { ConversationFolder } from "./components/folder-types";
-import { useMoveConversation } from "./lib/use-move-conversation";
-import { buildFolderTree, flattenFolders } from "./lib/folder-utils";
+import { ConversationFolderView } from "./_components/conversation-folder-view";
+import { ConversationToolbar } from "./_components/conversation-toolbar";
+import { FolderErrorBanner } from "./_components/folder-error-banner";
+import type { ConversationFolder } from "./_components/folder-types";
+import { useMoveConversation } from "./_lib/use-move-conversation";
+import { buildFolderTree, flattenFolders } from "./_lib/folder-utils";
 
 export default function ConversationsPage() {
   const router = useRouter();

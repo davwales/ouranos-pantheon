@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   SelectedSymbol,
   SymbolSearch,
-} from "@/app/(plutus)/plutus/components/symbol-search";
+} from "@/app/(plutus)/_components/symbol-search";
 
 type TableSymbol = {
   name: string;

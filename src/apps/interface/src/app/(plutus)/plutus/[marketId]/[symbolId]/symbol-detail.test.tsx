@@ -5,15 +5,15 @@ import {
   useNavBarActions,
 } from "@/components/shared/nav-bar-actions-context";
 import { ApiError } from "@/lib/api-client";
-import { plutusApi } from "@/lib/api/plutus";
-import type { Symbol } from "@/lib/api/plutus-types";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import type { Symbol } from "@/app/(plutus)/_api/plutus-types";
 import SymbolDetail from "./page";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ marketId: "market-1", symbolId: "symbol-1" }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   SYMBOL_ANALYST_ENDPOINT: "/api/plutus/symbols/assistant/completions/stream",
   plutusApi: {
     getSymbol: vi.fn(),
@@ -24,13 +24,13 @@ vi.mock("@/lib/api/plutus", () => ({
   },
 }));
 
-vi.mock("@/app/(plutus)/plutus/components/price-chart", () => ({
+vi.mock("@/app/(plutus)/_components/price-chart", () => ({
   default: () => null,
 }));
-vi.mock("@/app/(plutus)/plutus/components/candlestick-chart", () => ({
+vi.mock("@/app/(plutus)/_components/candlestick-chart", () => ({
   default: () => null,
 }));
-vi.mock("@/app/(plutus)/plutus/components/time-frame-selection", () => ({
+vi.mock("@/app/(plutus)/_components/time-frame-selection", () => ({
   default: () => null,
 }));
 vi.mock("./_components/symbol-signals-view", () => ({

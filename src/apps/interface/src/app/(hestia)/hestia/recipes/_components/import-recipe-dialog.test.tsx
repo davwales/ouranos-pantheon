@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api-client";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import { ImportRecipeDialog } from "./import-recipe-dialog";
 
 const pushMock = vi.fn();
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   hestiaApi: {
     importRecipe: vi.fn(),
   },

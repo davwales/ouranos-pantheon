@@ -1,7 +1,7 @@
 import { abbreviateNumber } from "@/components/shared/pretty-number";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BacktestDetail, StrategyDetail } from "@/lib/api/plutus";
+import { BacktestDetail, StrategyDetail } from "@/app/(plutus)/_api/plutus";
 import { Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { StatusChip } from "./status-chip";

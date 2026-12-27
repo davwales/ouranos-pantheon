@@ -1,13 +1,13 @@
 "use client";
 
-import { type SelectedSymbol } from "@/app/(plutus)/plutus/components/symbol-search";
-import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
+import { type SelectedSymbol } from "@/app/(plutus)/_components/symbol-search";
+import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { NotFoundCard } from "@/components/shared/not-found-card";
 import { useApi } from "@/hooks/use-api";
 import { useSyncedDraft, withRefreshedRows } from "@/hooks/use-synced-draft";
-import { type SymbolGroupSymbol, plutusApi } from "@/lib/api/plutus";
-import { type PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { type SymbolGroupSymbol, plutusApi } from "@/app/(plutus)/_api/plutus";
+import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";

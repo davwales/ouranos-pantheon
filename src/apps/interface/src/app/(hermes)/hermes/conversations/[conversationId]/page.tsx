@@ -1,17 +1,17 @@
 "use client";
 
-import ChatInterfaceView from "@/app/(hermes)/hermes/components/chat-interface-view";
-import { ConversationHeader } from "@/app/(hermes)/hermes/conversations/components/conversation-header";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import ChatInterfaceView from "@/app/(hermes)/_components/chat-interface-view";
+import { ConversationHeader } from "@/app/(hermes)/hermes/conversations/_components/conversation-header";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi, type UpdateConversationInput } from "@/lib/api/hermes";
+import { hermesApi, type UpdateConversationInput } from "@/app/(hermes)/_api/hermes";
 import { useParams, useRouter } from "next/navigation";
-import { toMessageTree } from "@/hooks/use-message-controller";
+import { toMessageTree } from "@/app/(hermes)/_hooks/use-message-controller";
 import { useCallback, useMemo, useState } from "react";
-import { buildFolderTree, flattenFolders } from "../lib/folder-utils";
-import { useGeneratedConversationName } from "../lib/use-generated-conversation-name";
-import { useSavedConversationSettings } from "../lib/use-saved-conversation-settings";
+import { buildFolderTree, flattenFolders } from "../_lib/folder-utils";
+import { useGeneratedConversationName } from "../_lib/use-generated-conversation-name";
+import { useSavedConversationSettings } from "../_lib/use-saved-conversation-settings";
 import { ChatMessageSkeleton } from "@/components/shared/skeletons/chat-message-skeleton";
 import { NotFoundCard } from "@/components/shared/not-found-card";
 

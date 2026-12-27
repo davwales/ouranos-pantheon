@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { type BacktestResults } from "@/lib/api/plutus";
+import { type BacktestResults } from "@/app/(plutus)/_api/plutus";
 import { ArrowRight } from "lucide-react";
 import { ConfigGroup } from "../../../_components/config-group";
 import { ConfigRow } from "../../../_components/config-row";

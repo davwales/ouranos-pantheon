@@ -318,10 +318,19 @@ touched code**; existing violations are known and are not a licence to copy the 
   typographic character or a string expression (`{"..."}`)
 - Prefer named exports over default exports (page components are the exception: `export default`)
 - File naming: kebab-case. Path alias: `@/*` → `./src/*`
-- **API access:** per-module functions in `src/lib/api/<module>.ts` (types in
-  `src/lib/api/<module>-types.ts`), built on the `api` client and `streamSse` from
-  `src/lib/api-client.ts`. Components fetch via the `useApi` hook (`src/hooks/use-api.ts`).
-- State management: Zustand (stores in `src/stores/`, e.g. `plutus-store.ts`, `breadcrumb-store.ts`)
+- **One folder per module** - everything a module's UI needs is in `src/app/(<module>)/`: its routes
+  in `<module>/`, and `_api/`, `_dashboard/` (its home page cards), `_components/`, `_constants/`,
+  `_hooks/`, `_lib/` and `_stores/` next to them.
+- **⛔ Module boundaries are linted** (`import/no-restricted-paths` in `eslint.config.mjs`). Modules
+  never import each other. The app shell (`src/app/_components/`, the root layout and page) may use
+  only a module's `navigation.ts`, `_api/` and `_dashboard/`. `src/components`, `src/hooks`,
+  `src/lib` and `src/stores` know no module: code that names one belongs in its folder, and generic
+  code stays shared even with a single user. Add a new module to `MODULES` in that file.
+- **API access:** per-module functions in `(<module>)/_api/<module>.ts` (types in
+  `<module>-types.ts`), built on the `api` client and `streamSse` from `src/lib/api-client.ts`.
+  Components fetch via the `useApi` hook (`src/hooks/use-api.ts`).
+- State management: Zustand, in the module's `_stores/` (e.g. `plutus-store.ts`) or in `src/stores/`
+  for the app shell (`breadcrumb-store.ts`)
 - **`"use client"` only on components that directly call React hooks or browser APIs** - any React
   hook (state, effects, context, router, `useApi`, `usePlutusStore`, …), event handlers like
   `onClick`/`onChange`, or browser-only globals. Pure presentational components that receive props
@@ -334,11 +343,10 @@ touched code**; existing violations are known and are not a licence to copy the 
   are a code smell; replace them with named components (e.g. `<StrategyHeader>`). Target: page
   files under ~200 lines, composing extracted components.
 - **Component file organization** - feature-specific components go in a `_components/` subfolder
-  next to the pages that use them (e.g. `strategies/_components/run-backtest-dialog.tsx`). Hermes
-  pages use a plain `components/` folder, and Plutus has cross-page `plutus/components/`,
-  `plutus/views/`, `plutus/constants/`. Shared UI primitives go in `src/components/` (e.g.
-  `components/shared/responsive-dialog/`). Domain-specific constants (labels, icon mappings) go
-  in a `*-constants.ts(x)` file in the same components folder.
+  next to the pages that use them (e.g. `strategies/_components/run-backtest-dialog.tsx`), or in the
+  module's own `_components/` when several pages do. Shared UI primitives go in `src/components/`
+  (e.g. `components/shared/responsive-dialog/`). Domain-specific constants (labels, icon mappings)
+  go in a `*-constants.ts(x)` file in the same components folder.
 - **Component naming conventions** - file suffixes name the visual role:
   - `*-view.tsx` → `XxxView` - self-contained content blocks that fetch their own data and render a
     distinct area of the page (e.g. `ForecastEfficacyView`, `FailedBacktestView`)

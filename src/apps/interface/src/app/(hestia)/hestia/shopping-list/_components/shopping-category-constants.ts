@@ -1,4 +1,4 @@
-import type { ShoppingCategory } from "@/lib/api/hestia-types";
+import type { ShoppingCategory } from "@/app/(hestia)/_api/hestia-types";
 
 // Store-walk order; the list groups in this order.
 export const SHOPPING_CATEGORIES: { value: ShoppingCategory; label: string }[] = [

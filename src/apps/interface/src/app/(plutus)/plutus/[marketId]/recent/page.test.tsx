@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ marketId: "market-1" }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { getAllTrades: vi.fn(() => new Promise(() => {})) },
 }));
 

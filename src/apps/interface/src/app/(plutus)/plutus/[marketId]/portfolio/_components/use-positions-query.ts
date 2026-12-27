@@ -4,7 +4,7 @@ import {
   extractSort,
 } from "@/components/shared/responsive-data-table/types";
 import { errorOf, useApi } from "@/hooks/use-api";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useMemo } from "react";
 
 /**

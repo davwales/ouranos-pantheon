@@ -2,10 +2,10 @@
 
 import { MarketSelect } from "@/app/(plutus)/plutus/[marketId]/_components/market-select";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
-import { type Market } from "@/lib/api/plutus";
+import { type Market } from "@/app/(plutus)/_api/plutus";
 import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
-import { useCurrentMarketStore } from "@/stores/current-market-store";
-import { usePlutusStore } from "@/stores/plutus-store";
+import { useCurrentMarketStore } from "@/app/(plutus)/_stores/current-market-store";
+import { usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useLayoutEffect } from "react";
 
 /** Puts the market select in the breadcrumb and makes this the market the Plutus menu links to. */

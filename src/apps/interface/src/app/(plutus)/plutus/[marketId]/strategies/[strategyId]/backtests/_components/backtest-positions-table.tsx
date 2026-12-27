@@ -5,7 +5,7 @@ import { PrettyNumber } from "@/components/shared/pretty-number/pretty-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
 import ResponsiveDataTable from "@/components/shared/responsive-data-table/responsive-data-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BacktestPosition } from "@/lib/api/plutus";
+import { BacktestPosition } from "@/app/(plutus)/_api/plutus";
 import { useMemo } from "react";
 
 export function BacktestPositionsTable({

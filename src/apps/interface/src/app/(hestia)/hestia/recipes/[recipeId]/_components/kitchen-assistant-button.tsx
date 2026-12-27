@@ -1,7 +1,7 @@
 import { AssistantButton } from "@/components/shared/ai-assistant";
 import { Typography } from "@/components/shared/typography";
 import { type AssistantActionHandlers } from "@/lib/api/assistant";
-import { KITCHEN_ASSISTANT_ENDPOINT } from "@/lib/api/hestia";
+import { KITCHEN_ASSISTANT_ENDPOINT } from "@/app/(hestia)/_api/hestia";
 
 export function KitchenAssistantButton({
   recipeId,

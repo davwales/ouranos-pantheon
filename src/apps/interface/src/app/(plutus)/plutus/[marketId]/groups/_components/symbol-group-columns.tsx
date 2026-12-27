@@ -1,6 +1,6 @@
 import { PrettyNumber } from "@/components/shared/pretty-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
-import { type SymbolGroup } from "@/lib/api/plutus";
+import { type SymbolGroup } from "@/app/(plutus)/_api/plutus";
 import Link from "next/link";
 
 export function makeSymbolGroupColumns(

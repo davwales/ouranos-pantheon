@@ -4,7 +4,7 @@ import { StrategyDetailSkeleton } from "@/app/(plutus)/plutus/[marketId]/strateg
 import { NotFoundCard } from "@/components/shared/not-found-card";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
-import { type StrategyDetail, plutusApi } from "@/lib/api/plutus";
+import { type StrategyDetail, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { OptimizeDialog } from "../_components/optimize-dialog";

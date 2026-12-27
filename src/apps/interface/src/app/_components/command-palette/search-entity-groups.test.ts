@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Market } from "@/lib/api/plutus";
+import { type Market } from "@/app/(plutus)/_api/plutus";
 import { searchEntityGroups } from "./search-entity-groups";
 
 const plutusApi = vi.hoisted(() => ({
@@ -11,9 +11,9 @@ const plutusApi = vi.hoisted(() => ({
 const hestiaApi = vi.hoisted(() => ({ getAllRecipes: vi.fn() }));
 const hermesApi = vi.hoisted(() => ({ getAllConversations: vi.fn() }));
 
-vi.mock("@/lib/api/plutus", () => ({ plutusApi }));
-vi.mock("@/lib/api/hestia", () => ({ hestiaApi }));
-vi.mock("@/lib/api/hermes", () => ({ hermesApi }));
+vi.mock("@/app/(plutus)/_api/plutus", () => ({ plutusApi }));
+vi.mock("@/app/(hestia)/_api/hestia", () => ({ hestiaApi }));
+vi.mock("@/app/(hermes)/_api/hermes", () => ({ hermesApi }));
 
 const markets = [{ id: "m1", name: "OSRS" } as Market];
 const page = <T,>(items: T[]) => ({ items, totalCount: items.length, skip: 0, take: 5 });

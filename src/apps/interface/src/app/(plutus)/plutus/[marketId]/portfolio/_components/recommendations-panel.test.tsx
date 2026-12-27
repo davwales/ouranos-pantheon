@@ -1,9 +1,9 @@
-import { type Strategy, plutusApi } from "@/lib/api/plutus";
+import { type Strategy, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RecommendationsPanel } from "./recommendations-panel";
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { getRecommendations: vi.fn() },
 }));
 

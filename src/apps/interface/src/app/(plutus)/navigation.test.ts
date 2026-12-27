@@ -1,5 +1,5 @@
 import { switchMarketHref, usePlutusNavigation } from "@/app/(plutus)/navigation";
-import { useCurrentMarketStore } from "@/stores/current-market-store";
+import { useCurrentMarketStore } from "@/app/(plutus)/_stores/current-market-store";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 

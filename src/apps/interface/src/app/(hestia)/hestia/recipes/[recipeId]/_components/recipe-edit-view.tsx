@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
-import type { Recipe } from "@/lib/api/hestia-types";
+import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { RecipeFormFields } from "../../_components/recipe-form-fields";
 import { useRecipeEditForm } from "../../_components/use-recipe-edit-form";
 

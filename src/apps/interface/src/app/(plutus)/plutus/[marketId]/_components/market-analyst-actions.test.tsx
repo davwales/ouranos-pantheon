@@ -3,11 +3,11 @@ import {
   NavBarActionsProvider,
   useNavBarActions,
 } from "@/components/shared/nav-bar-actions-context";
-import { usePlutusStore } from "@/stores/plutus-store";
+import { usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   MARKET_ANALYST_ENDPOINT: "/api/plutus/markets/assistant/completions/stream",
 }));
 

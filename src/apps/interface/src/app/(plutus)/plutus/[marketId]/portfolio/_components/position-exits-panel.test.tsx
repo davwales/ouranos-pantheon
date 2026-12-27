@@ -4,12 +4,12 @@ import {
   type Position,
   type PositionExit,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PositionExitsPanel } from "./position-exits-panel";
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { getPosition: vi.fn() },
 }));
 

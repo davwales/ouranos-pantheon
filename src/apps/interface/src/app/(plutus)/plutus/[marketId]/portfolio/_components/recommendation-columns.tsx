@@ -1,7 +1,7 @@
 import { abbreviateNumber } from "@/components/shared/pretty-number/abbreviate-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
 import { Button } from "@/components/ui/button";
-import { type StrategyRecommendation } from "@/lib/api/plutus";
+import { type StrategyRecommendation } from "@/app/(plutus)/_api/plutus";
 import { Plus } from "lucide-react";
 import { OriginLink } from "@/components/shared/breadcrumbs";
 import { RecommendationDetailsPopover } from "./recommendation-details-popover";

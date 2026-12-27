@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { type StrategyConfiguration, plutusApi } from "@/lib/api/plutus";
+import { type StrategyConfiguration, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {

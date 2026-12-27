@@ -1,7 +1,7 @@
 "use client";
 
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog/responsive-dialog";
-import { type Position } from "@/lib/api/plutus";
+import { type Position } from "@/app/(plutus)/_api/plutus";
 import { EditPositionForm } from "./edit-position-form";
 
 export function EditPositionDialog({

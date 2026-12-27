@@ -4,9 +4,9 @@ import { InfoCard } from "@/components/shared/info-card";
 import { InfoCardGridSkeleton } from "@/components/shared/skeletons/info-card-skeleton";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi, type ToolSetSummary } from "@/lib/api/hermes";
+import { hermesApi, type ToolSetSummary } from "@/app/(hermes)/_api/hermes";
 import Link from "next/link";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 function describeToolSet(toolSet: ToolSetSummary): string {
   const tools =

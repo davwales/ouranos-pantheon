@@ -9,7 +9,7 @@ import {
   type Position,
   type PositionExit,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { useMemo, useState } from "react";
 import { makePositionExitColumns } from "./position-exit-columns";
 import { PositionExitSummary } from "./position-exit-summary";

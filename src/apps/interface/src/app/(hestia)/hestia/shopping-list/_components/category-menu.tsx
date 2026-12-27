@@ -9,7 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { ShoppingCategory } from "@/lib/api/hestia-types";
+import type { ShoppingCategory } from "@/app/(hestia)/_api/hestia-types";
 import { Tag } from "lucide-react";
 import { SHOPPING_CATEGORIES, UNCATEGORIZED_LABEL } from "./shopping-category-constants";
 

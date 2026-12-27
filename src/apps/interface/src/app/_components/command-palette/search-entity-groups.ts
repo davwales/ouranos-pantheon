@@ -1,6 +1,6 @@
-import { hermesApi } from "@/lib/api/hermes";
-import { hestiaApi } from "@/lib/api/hestia";
-import { type Market, plutusApi } from "@/lib/api/plutus";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import { type Market, plutusApi } from "@/app/(plutus)/_api/plutus";
 import {
   PALETTE_ICONS,
   SEARCH_RESULTS_PER_SOURCE,

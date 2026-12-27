@@ -1,11 +1,11 @@
 "use client";
 
 import { SymbolTable } from "@/app/(plutus)/plutus/[marketId]/recipes/_components/symbol-table";
-import { type SelectedSymbol } from "@/app/(plutus)/plutus/components/symbol-search";
-import { type PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { type SelectedSymbol } from "@/app/(plutus)/_components/symbol-search";
+import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";

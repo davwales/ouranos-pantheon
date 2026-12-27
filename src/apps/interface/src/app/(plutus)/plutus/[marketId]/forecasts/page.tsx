@@ -6,9 +6,9 @@ import {
   extractSort,
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
-import { type PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { errorOf, useApi } from "@/hooks/use-api";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { formatDistance } from "date-fns";
 import { RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";

@@ -3,7 +3,7 @@ import {
   RECIPE_CHANGED_ERROR,
   recipeActionHandlers,
 } from "@/app/(hestia)/hestia/recipes/[recipeId]/_components/recipe-assistant-actions";
-import { type Recipe } from "@/lib/api/hestia-types";
+import { type Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { describe, expect, it, vi } from "vitest";
 
 const FLOUR = { quantity: 1.5, unit: "cups", name: "flour", isOptional: false };

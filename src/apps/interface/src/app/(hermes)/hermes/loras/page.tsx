@@ -1,13 +1,13 @@
 "use client";
 
-import { LoraStatusBadge } from "@/app/(hermes)/hermes/components/lora-status-badge";
+import { LoraStatusBadge } from "@/app/(hermes)/_components/lora-status-badge";
 import { InfoCard } from "@/components/shared/info-card";
 import { InfoCardGridSkeleton } from "@/components/shared/skeletons/info-card-skeleton";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import Link from "next/link";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function LorasPage() {
   const [state] = useApi(() => hermesApi.getAllLoras());

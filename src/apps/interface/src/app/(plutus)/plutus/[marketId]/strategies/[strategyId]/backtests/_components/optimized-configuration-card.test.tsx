@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { type BacktestResults } from "@/lib/api/plutus";
+import { type BacktestResults } from "@/app/(plutus)/_api/plutus";
 import { OptimizedConfigurationCard } from "./optimized-configuration-card";
 
 vi.mock("@/components/shared/responsive-dialog/responsive-dialog", () => ({

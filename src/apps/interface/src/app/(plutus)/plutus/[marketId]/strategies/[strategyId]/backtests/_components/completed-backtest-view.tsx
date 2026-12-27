@@ -3,7 +3,7 @@ import {
   type BacktestDetail,
   type BacktestResults,
   type StrategyDetail,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { BacktestConcentrationCard } from "./backtest-concentration-card";
 import { BacktestMetricsGrid } from "./backtest-metrics-grid";
 import { BacktestPositionsTable } from "./backtest-positions-table";

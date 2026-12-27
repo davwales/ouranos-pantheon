@@ -5,7 +5,7 @@ import { type ExtendedColumnDef } from "@/components/shared/responsive-data-tabl
 import ResponsiveDataTable from "@/components/shared/responsive-data-table/responsive-data-table";
 import { ResponsiveDropdownMenu } from "@/components/shared/responsive-dropdown-menu/responsive-dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { type SymbolGroupSymbol } from "@/lib/api/plutus";
+import { type SymbolGroupSymbol } from "@/app/(plutus)/_api/plutus";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { OriginLink } from "@/components/shared/breadcrumbs";
 import { useMemo } from "react";

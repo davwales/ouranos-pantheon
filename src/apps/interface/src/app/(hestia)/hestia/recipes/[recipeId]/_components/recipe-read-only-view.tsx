@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Recipe } from "@/lib/api/hestia-types";
+import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { IngredientsView } from "./ingredients-view";
 import { RecipeDetailsView } from "./recipe-details-view";
 

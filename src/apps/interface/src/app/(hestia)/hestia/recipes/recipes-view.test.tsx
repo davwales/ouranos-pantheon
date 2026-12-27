@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RecipesView } from "./recipes-view";
-import type { RecipeSummary } from "@/lib/api/hestia-types";
+import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 
 function buildRecipe(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
   return {
