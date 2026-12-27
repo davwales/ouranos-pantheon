@@ -1,12 +1,9 @@
-import { CommandPalette } from "@/app/_components/command-palette";
+import { AppNavigation } from "@/app/_components/app-navigation";
 import { Footer } from "@/components/shared/footer";
 import { Breadcrumbs } from "@/components/shared/breadcrumbs";
 import { FeatureFlagsProvider } from "@/components/shared/feature-flags-context";
 import { NavBarActionsProvider } from "@/components/shared/nav-bar-actions-context";
-import { NAVIGATION_ITEMS } from "@/components/shared/responsive-navigation-bar";
-import ResponsiveNavigationBar from "@/components/shared/responsive-navigation-bar/responsive-navigation-bar";
 import { ThemeProvider } from "@/components/shared/theme-provider";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -37,15 +34,7 @@ export default function RootLayout({ children }: React.PropsWithChildren) {
             <NavBarActionsProvider>
               <SidebarProvider>
                 <div className="w-full flex flex-col min-h-dvh h-dvh">
-                  <ResponsiveNavigationBar
-                    items={NAVIGATION_ITEMS}
-                    utilities={
-                      <>
-                        <CommandPalette />
-                        <ThemeToggle />
-                      </>
-                    }
-                  />
+                  <AppNavigation />
                   <Breadcrumbs />
                   <main className="relative flex-auto overflow-auto">
                     {children}

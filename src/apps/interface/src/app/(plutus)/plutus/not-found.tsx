@@ -14,7 +14,7 @@ export default function PlutusNotFound() {
             The Plutus page you’re looking for doesn’t exist.
           </p>
           <Button asChild variant="outline">
-            <Link href="/plutus">Back to Markets</Link>
+            <Link href="/plutus">Back to Plutus</Link>
           </Button>
         </CardContent>
       </Card>

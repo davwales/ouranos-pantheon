@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 
 describe("Breadcrumbs", () => {
   beforeEach(() => {
-    useBreadcrumbStore.setState({ labels: {} });
+    useBreadcrumbStore.setState({ labels: {}, switchers: {} });
     mockSearchParams.current = new URLSearchParams();
   });
 
@@ -43,6 +43,40 @@ describe("Breadcrumbs", () => {
     const current = screen.getByText("Chat");
     expect(current).toHaveAttribute("aria-current", "page");
     expect(current).toHaveClass("font-medium");
+  });
+
+  it("WhenSwitcherRegistered_ShouldShowItInsteadOfTheLink", () => {
+    // Arrange
+    mockUsePathname.mockReturnValue(`/plutus/${MARKET_ID}/strategies`);
+    useBreadcrumbStore.setState({
+      labels: { [MARKET_ID]: "Sandbox Market" },
+      switchers: { [MARKET_ID]: <button>Switch market</button> },
+    });
+
+    // Act
+    render(<Breadcrumbs />);
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Switch market" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sandbox Market" })).not.toBeInTheDocument();
+    expect(screen.getByText("Strategies")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("WhenSwitcherIsTheCurrentPage_ShouldMarkItAsCurrent", () => {
+    // Arrange
+    mockUsePathname.mockReturnValue(`/plutus/${MARKET_ID}`);
+    useBreadcrumbStore.setState({
+      switchers: { [MARKET_ID]: <button>Switch market</button> },
+    });
+
+    // Act
+    render(<Breadcrumbs />);
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Switch market" }).parentElement).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("WhenGuidLabelRegistered_ShouldShowRegisteredName", () => {

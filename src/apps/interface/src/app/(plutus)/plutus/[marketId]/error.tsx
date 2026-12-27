@@ -30,15 +30,15 @@ export default function MarketDetailError({
             Market Error
           </h2>
           <p className="text-sm text-muted-foreground">
-            Something went wrong loading this market. Please try again or return
-            to the markets page.
+            Something went wrong loading this market. Please try again or go
+            back to Plutus.
           </p>
           <div className="flex gap-3">
             <Button onClick={reset} variant="outline">
               Try again
             </Button>
             <Button asChild variant="outline">
-              <Link href="/plutus">Back to Markets</Link>
+              <Link href="/plutus">Back to Plutus</Link>
             </Button>
           </div>
         </CardContent>

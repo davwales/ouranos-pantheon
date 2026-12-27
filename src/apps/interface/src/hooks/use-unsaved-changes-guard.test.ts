@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmLeave, useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
 
 function dispatchBeforeUnload(): Event {
   const event = new Event("beforeunload", { cancelable: true });
@@ -38,5 +38,39 @@ describe("useUnsavedChangesGuard", () => {
     unmount();
 
     expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
+  });
+});
+
+describe("confirmLeave", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("does not ask when nothing is unsaved", () => {
+    const confirm = vi.spyOn(window, "confirm");
+    renderHook(() => useUnsavedChangesGuard(false));
+
+    expect(confirmLeave()).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("returns the answer while dirty (%s)", (answer) => {
+    vi.spyOn(window, "confirm").mockReturnValue(answer);
+    renderHook(() => useUnsavedChangesGuard(true));
+
+    expect(confirmLeave()).toBe(answer);
+  });
+
+  it("keeps asking until every editor is clean", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const first = renderHook(() => useUnsavedChangesGuard(true));
+    const second = renderHook(() => useUnsavedChangesGuard(true));
+
+    first.unmount();
+    expect(confirmLeave()).toBe(false);
+
+    second.unmount();
+    expect(confirmLeave()).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 });

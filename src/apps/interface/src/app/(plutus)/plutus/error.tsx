@@ -31,14 +31,14 @@ export default function PlutusError({
           </h2>
           <p className="text-sm text-muted-foreground">
             Something went wrong in the Plutus module. Please try again or
-            return to the markets page.
+            go back to Plutus.
           </p>
           <div className="flex gap-3">
             <Button onClick={reset} variant="outline">
               Try again
             </Button>
             <Button asChild variant="outline">
-              <Link href="/plutus">Back to Markets</Link>
+              <Link href="/plutus">Back to Plutus</Link>
             </Button>
           </div>
         </CardContent>
