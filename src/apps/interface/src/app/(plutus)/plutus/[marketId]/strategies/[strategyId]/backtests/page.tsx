@@ -6,11 +6,11 @@ import {
   extractSort,
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
-import { type PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { Button } from "@/components/ui/button";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { errorOf, useApi } from "@/hooks/use-api";
-import { type StrategyDetail, plutusApi } from "@/lib/api/plutus";
+import { type StrategyDetail, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";

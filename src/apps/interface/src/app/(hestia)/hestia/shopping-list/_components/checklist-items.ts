@@ -1,4 +1,4 @@
-import type { ConsolidatedIngredient, ShoppingListResponse } from "@/lib/api/hestia-types";
+import type { ConsolidatedIngredient, ShoppingListResponse } from "@/app/(hestia)/_api/hestia-types";
 import type { ChecklistItem } from "./shopping-checklist";
 
 export function manualLineId(itemId: string): string {

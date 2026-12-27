@@ -89,8 +89,23 @@ therefore dynamic; see [Section 6](06-runtime-view.md) and each module's runtime
 
 Next.js App Router dashboard. Talks to the Gateway exclusively through a typed
 `api-client` (`src/lib/api-client.ts`) pointed at `NEXT_PUBLIC_API_BASE`. State is held in
-Zustand stores (`src/stores/`, e.g. `plutus-store.ts`). Pages compose feature components
-from per-route component folders (`_components/`).
+Zustand stores. Pages compose feature components from per-route component folders
+(`_components/`).
+
+The Interface mirrors the backend's module boundaries:
+
+| Part | Location | May depend on |
+|------|----------|---------------|
+| App shell (root layout, home page, menu, command palette) | `src/app/_components/`, `src/app/layout.tsx`, `src/app/page.tsx` | Shared code and each module's public part |
+| Module | `src/app/(<module>)/` | Shared code |
+| Shared code | `src/components/`, `src/hooks/`, `src/lib/`, `src/stores/` | Other shared code |
+
+A module's public part is `navigation.ts` (its menu), `_api/` (its gateway client) and
+`_dashboard/` (its home page cards); ESLint rejects any other import across a boundary.
+
+Module UI lives here and not in `src/modules/<module>/` because the App Router only finds
+routes inside `src/app`. Moving the rest out would split each module's UI over two places and
+need npm workspaces, for one developer and one deployable.
 
 ## 5.3 Blackboxes: Modules
 

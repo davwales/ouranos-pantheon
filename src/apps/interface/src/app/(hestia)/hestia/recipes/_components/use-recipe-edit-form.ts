@@ -1,9 +1,9 @@
 "use client";
 
 import { generateID } from "@/lib/utils";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import { ApiError } from "@/lib/api-client";
-import type { Recipe } from "@/lib/api/hestia-types";
+import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import type { RecipeFormState } from "./recipe-form-types";
 import { useRecipeFormState } from "./use-recipe-form-state";
 import { toRecipeDetailsInput } from "./to-recipe-details-input";

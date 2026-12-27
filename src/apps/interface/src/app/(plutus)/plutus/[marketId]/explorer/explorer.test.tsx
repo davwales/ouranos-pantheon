@@ -3,8 +3,8 @@ import {
   useNavBarActions,
 } from "@/components/shared/nav-bar-actions-context";
 import { streamAssistant } from "@/lib/api/assistant";
-import { plutusApi } from "@/lib/api/plutus";
-import { usePlutusStore } from "@/stores/plutus-store";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import { usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MarketDetail from "./page";
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ marketId: "market-1" }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   MARKET_ANALYST_ENDPOINT: "/api/plutus/markets/assistant/completions/stream",
   plutusApi: { getMarketTrades: vi.fn() },
 }));
@@ -22,7 +22,7 @@ vi.mock("@/lib/api/assistant", () => ({
   streamAssistant: vi.fn(),
 }));
 
-vi.mock("@/app/(plutus)/plutus/components/time-frame-selection", () => ({
+vi.mock("@/app/(plutus)/_components/time-frame-selection", () => ({
   default: () => null,
 }));
 

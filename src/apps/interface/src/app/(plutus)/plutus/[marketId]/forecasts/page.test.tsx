@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { plutusApi } from "@/lib/api/plutus";
-import { type GetMarketForecastRow } from "@/lib/api/plutus-types";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import { type GetMarketForecastRow } from "@/app/(plutus)/_api/plutus-types";
 import MarketForecasts from "./page";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ marketId: "market-1" }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { getMarketForecasts: vi.fn() },
 }));
 

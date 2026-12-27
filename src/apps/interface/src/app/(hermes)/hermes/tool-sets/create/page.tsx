@@ -3,15 +3,15 @@
 import {
   ToolSetForm,
   toSaveToolSetInput,
-} from "@/app/(hermes)/hermes/components/tool-set-form";
-import { type ToolSetFormInput } from "@/app/(hermes)/hermes/types";
+} from "@/app/(hermes)/_components/tool-set-form";
+import { type ToolSetFormInput } from "@/app/(hermes)/_lib/types";
 import { FormSkeleton } from "@/components/shared/skeletons/form-skeleton";
 import { Typography } from "@/components/shared/typography";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PublicModeGate } from "@/app/(hermes)/hermes/components/public-mode-gate";
+import { PublicModeGate } from "@/app/(hermes)/_components/public-mode-gate";
 
 export default function CreateToolSetPage() {
   const router = useRouter();

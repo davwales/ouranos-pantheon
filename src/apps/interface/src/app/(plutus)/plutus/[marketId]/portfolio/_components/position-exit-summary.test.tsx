@@ -1,4 +1,4 @@
-import { type PositionExit } from "@/lib/api/plutus";
+import { type PositionExit } from "@/app/(plutus)/_api/plutus";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PositionExitSummary } from "./position-exit-summary";

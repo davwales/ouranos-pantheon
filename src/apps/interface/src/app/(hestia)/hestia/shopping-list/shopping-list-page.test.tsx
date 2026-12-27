@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { hestiaApi } from "@/lib/api/hestia";
-import type { ShoppingListResponse } from "@/lib/api/hestia-types";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import type { ShoppingListResponse } from "@/app/(hestia)/_api/hestia-types";
 import ShoppingListPage from "./page";
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   hestiaApi: {
     getShoppingList: vi.fn(),
     updateCheckedItems: vi.fn(),

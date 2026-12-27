@@ -1,7 +1,7 @@
 import { MarketCrumb } from "@/app/(plutus)/plutus/[marketId]/_components/market-crumb";
 import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
-import { useCurrentMarketStore } from "@/stores/current-market-store";
-import { usePlutusStore } from "@/stores/plutus-store";
+import { useCurrentMarketStore } from "@/app/(plutus)/_stores/current-market-store";
+import { usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 

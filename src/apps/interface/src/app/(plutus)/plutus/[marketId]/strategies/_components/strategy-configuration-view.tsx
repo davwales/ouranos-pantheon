@@ -1,4 +1,4 @@
-import { type StrategyConfiguration } from "@/lib/api/plutus";
+import { type StrategyConfiguration } from "@/app/(plutus)/_api/plutus";
 import { FlipConfigurationView } from "./flip-configuration-view";
 import { SwingConfigurationView } from "./swing-configuration-view";
 

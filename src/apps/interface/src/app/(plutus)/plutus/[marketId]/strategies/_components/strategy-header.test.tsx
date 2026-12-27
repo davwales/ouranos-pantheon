@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { type StrategyDetail } from "@/lib/api/plutus";
+import { type StrategyDetail } from "@/app/(plutus)/_api/plutus";
 import { StrategyHeader } from "./strategy-header";
 
 vi.mock("@/components/shared/responsive-dialog/responsive-dialog", () => ({

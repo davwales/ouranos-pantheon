@@ -2,7 +2,7 @@ import {
   type Position,
   type PositionExit,
   type StrategyRecommendation,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 
 export type PositionDefaults = {
   cost?: number | null;

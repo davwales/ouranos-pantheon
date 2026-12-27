@@ -1,11 +1,11 @@
 import { type DataTableState } from "@/components/shared/responsive-data-table/types";
 import { type PagedResponse } from "@/lib/api-client";
-import { type Position, plutusApi } from "@/lib/api/plutus";
+import { type Position, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SymbolPositionsView } from "./symbol-positions-view";
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { getAllPositions: vi.fn() },
 }));
 

@@ -1,5 +1,5 @@
 import { RecipeCard } from "./_components/recipe-card";
-import type { RecipeSummary } from "@/lib/api/hestia-types";
+import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 
 export type RecipesViewProps = {
   recipes: RecipeSummary[];

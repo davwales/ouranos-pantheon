@@ -3,7 +3,7 @@ import { abbreviateNumber } from "@/components/shared/pretty-number/abbreviate-n
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type PositionExit } from "@/lib/api/plutus";
+import { type PositionExit } from "@/app/(plutus)/_api/plutus";
 import { cn } from "@/lib/utils";
 import { Pencil, Plus } from "lucide-react";
 import { EXIT_ACTIONS } from "./position-exit-constants";

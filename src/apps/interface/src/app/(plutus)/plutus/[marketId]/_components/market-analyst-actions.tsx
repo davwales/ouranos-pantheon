@@ -2,7 +2,7 @@
 
 import { MarketAnalystButton } from "@/app/(plutus)/plutus/[marketId]/_components/market-analyst-button";
 import { useNavBarActions } from "@/components/shared/nav-bar-actions-context";
-import { usePlutusStore } from "@/stores/plutus-store";
+import { usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useEffect } from "react";
 
 const SUGGESTIONS = [

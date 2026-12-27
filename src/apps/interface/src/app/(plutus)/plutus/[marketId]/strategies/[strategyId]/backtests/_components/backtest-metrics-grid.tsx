@@ -1,4 +1,4 @@
-import { BacktestResults } from "@/lib/api/plutus";
+import { BacktestResults } from "@/app/(plutus)/_api/plutus";
 import { ResultCard } from "./result-card";
 
 export function BacktestMetricsGrid({ results }: { results: BacktestResults }) {

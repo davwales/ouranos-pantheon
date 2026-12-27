@@ -4,17 +4,17 @@ import {
   ToolSetForm,
   toSaveToolSetInput,
   toToolSetFormInput,
-} from "@/app/(hermes)/hermes/components/tool-set-form";
-import { type ToolSetFormInput } from "@/app/(hermes)/hermes/types";
+} from "@/app/(hermes)/_components/tool-set-form";
+import { type ToolSetFormInput } from "@/app/(hermes)/_lib/types";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { NotFoundCard } from "@/components/shared/not-found-card";
 import { FormSkeleton } from "@/components/shared/skeletons/form-skeleton";
 import { Typography } from "@/components/shared/typography";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function EditToolSetPage() {
   const isPublicMode = usePublicMode();

@@ -3,7 +3,7 @@
 import { Typography } from "@/components/shared/typography";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
-import { GetSymbolSignalHistoryResponse, plutusApi } from "@/lib/api/plutus";
+import { GetSymbolSignalHistoryResponse, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useState } from "react";
 import { SignalCard } from "./signal-card";
 import { SymbolSignalsViewSkeleton } from "@/app/(plutus)/plutus/[marketId]/[symbolId]/_components/signal-card-skeleton";

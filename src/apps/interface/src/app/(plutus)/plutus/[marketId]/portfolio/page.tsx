@@ -2,13 +2,13 @@
 
 import ResponsiveDataTable from "@/components/shared/responsive-data-table/responsive-data-table";
 import { Typography } from "@/components/shared/typography";
-import { type PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useApi } from "@/hooks/use-api";
 import {
   type Position,
   type StrategyRecommendation,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";

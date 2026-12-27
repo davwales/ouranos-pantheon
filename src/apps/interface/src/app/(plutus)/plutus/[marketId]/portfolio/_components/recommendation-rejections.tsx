@@ -1,4 +1,4 @@
-import { type RecommendationRejection } from "@/lib/api/plutus";
+import { type RecommendationRejection } from "@/app/(plutus)/_api/plutus";
 import { RECOMMENDATION_GATE_LABELS } from "./recommendation-constants";
 
 export function RecommendationRejections({

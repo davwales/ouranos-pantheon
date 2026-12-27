@@ -1,7 +1,7 @@
 import ClipboardCopy from "@/components/shared/clipboard-copy";
 import { PrettyNumber } from "@/components/shared/pretty-number/pretty-number";
 import { Typography } from "@/components/shared/typography";
-import { type GetSymbolTradesResponse, type Symbol } from "@/lib/api/plutus";
+import { type GetSymbolTradesResponse, type Symbol } from "@/app/(plutus)/_api/plutus";
 import React, { type ReactNode } from "react";
 
 function StatDisplay({

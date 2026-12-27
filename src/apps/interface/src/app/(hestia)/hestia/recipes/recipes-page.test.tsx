@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api-client";
-import { hestiaApi } from "@/lib/api/hestia";
-import type { RecipeSummary } from "@/lib/api/hestia-types";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 import RecipesPage from "./page";
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   hestiaApi: {
     getAllRecipes: vi.fn(),
     getShoppingList: vi.fn().mockResolvedValue({

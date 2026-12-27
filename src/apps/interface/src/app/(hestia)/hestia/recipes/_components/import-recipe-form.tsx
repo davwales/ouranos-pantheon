@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isValidRecipeUrl } from "./validate-recipe-url";

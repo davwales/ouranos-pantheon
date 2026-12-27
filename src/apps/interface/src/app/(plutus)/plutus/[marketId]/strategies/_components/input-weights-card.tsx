@@ -1,6 +1,6 @@
 import { NumericInput } from "@/components/shared/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type InputKind, type InputWeight } from "@/lib/api/plutus";
+import { type InputKind, type InputWeight } from "@/app/(plutus)/_api/plutus";
 import { LockToggle } from "./lock-toggle";
 import { INPUT_KIND_LABELS } from "./strategy-constants";
 

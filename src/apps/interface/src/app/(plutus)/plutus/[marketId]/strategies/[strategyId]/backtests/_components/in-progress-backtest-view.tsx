@@ -1,7 +1,7 @@
 import { Typography } from "@/components/shared/typography";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { BacktestStatus } from "@/lib/api/plutus";
+import { BacktestStatus } from "@/app/(plutus)/_api/plutus";
 import { X } from "lucide-react";
 
 type InProgressBacktestViewProps = {

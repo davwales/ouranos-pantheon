@@ -2,9 +2,9 @@
 
 import { Typography } from "@/components/shared/typography";
 import { SymbolTable } from "@/app/(plutus)/plutus/[marketId]/recipes/_components/symbol-table";
-import { SelectedSymbol } from "@/app/(plutus)/plutus/components/symbol-search";
+import { SelectedSymbol } from "@/app/(plutus)/_components/symbol-search";
 import { Button } from "@/components/ui/button";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { RefreshCw } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";

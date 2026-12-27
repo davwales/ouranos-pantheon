@@ -1,8 +1,8 @@
 import { AssistantButton } from "@/components/shared/ai-assistant";
 import { Typography } from "@/components/shared/typography";
 import { type AssistantActionHandlers } from "@/lib/api/assistant";
-import { MARKET_ANALYST_ENDPOINT } from "@/lib/api/plutus";
-import { type MarketAnalystContext } from "@/lib/api/plutus-types";
+import { MARKET_ANALYST_ENDPOINT } from "@/app/(plutus)/_api/plutus";
+import { type MarketAnalystContext } from "@/app/(plutus)/_api/plutus-types";
 
 export function MarketAnalystButton({
   context,

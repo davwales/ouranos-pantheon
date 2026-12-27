@@ -3,8 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Typography } from "@/components/shared/typography";
-import { hestiaApi } from "@/lib/api/hestia";
-import type { ShoppingCategory, ShoppingListResponse } from "@/lib/api/hestia-types";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import type { ShoppingCategory, ShoppingListResponse } from "@/app/(hestia)/_api/hestia-types";
 import { useEffect, useRef, useState } from "react";
 import { AddManualItemForm } from "./add-manual-item-form";
 import { toChecklistItems } from "./checklist-items";

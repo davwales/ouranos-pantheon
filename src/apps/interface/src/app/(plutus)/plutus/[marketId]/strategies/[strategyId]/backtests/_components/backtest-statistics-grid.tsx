@@ -1,6 +1,6 @@
 import { abbreviateNumber } from "@/components/shared/pretty-number";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BacktestResults } from "@/lib/api/plutus";
+import { BacktestResults } from "@/app/(plutus)/_api/plutus";
 import { StatCard } from "./stat-card";
 
 export function BacktestStatisticsGrid({

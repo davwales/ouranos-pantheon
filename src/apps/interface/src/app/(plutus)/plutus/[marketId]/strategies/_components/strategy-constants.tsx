@@ -1,4 +1,4 @@
-import { type InputKind, type SwingConfiguration } from "@/lib/api/plutus";
+import { type InputKind, type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 
 export type ThresholdKey = keyof Pick<
   SwingConfiguration,

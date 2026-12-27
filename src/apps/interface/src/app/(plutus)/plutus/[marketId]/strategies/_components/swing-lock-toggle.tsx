@@ -1,4 +1,4 @@
-import { type SwingConfiguration } from "@/lib/api/plutus";
+import { type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { LockToggle } from "./lock-toggle";
 import { isLocked, withLock } from "./parameter-locks";
 

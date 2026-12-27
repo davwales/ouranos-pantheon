@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Market } from "@/lib/api/plutus";
+import { type Market } from "@/app/(plutus)/_api/plutus";
 import { buildStaticGroups } from "./build-static-groups";
 
 const markets: Market[] = [

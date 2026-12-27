@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Check, ListPlus } from "lucide-react";
-import type { RecipeImportStatus } from "@/lib/api/hestia-types";
+import type { RecipeImportStatus } from "@/app/(hestia)/_api/hestia-types";
 
 export function isShoppingListActionDisabled(
   importStatus: RecipeImportStatus,

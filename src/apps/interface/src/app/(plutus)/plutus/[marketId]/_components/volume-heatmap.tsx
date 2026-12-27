@@ -11,8 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/shared/typography";
 import { useApi, type ApiState } from "@/hooks/use-api";
-import { plutusApi } from "@/lib/api/plutus";
-import type { GetVolumeHeatmapResponse } from "@/lib/api/plutus-types";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import type { GetVolumeHeatmapResponse } from "@/app/(plutus)/_api/plutus-types";
 import {
   HeatmapChart,
   HeatmapChartSkeleton,

@@ -1,7 +1,7 @@
 import ClipboardCopy from "@/components/shared/clipboard-copy";
 import { PrettyNumber } from "@/components/shared/pretty-number";
 import { type ExtendedColumnDef } from "@/components/shared/responsive-data-table";
-import { type GetMarketTradesRow } from "@/lib/api/plutus";
+import { type GetMarketTradesRow } from "@/app/(plutus)/_api/plutus";
 import { OriginLink } from "@/components/shared/breadcrumbs";
 
 export function explorerColumns(

@@ -5,10 +5,10 @@ import { InfoCardGridSkeleton } from "@/components/shared/skeletons/info-card-sk
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function ModelsPage() {
   const [state] = useApi(() => hermesApi.getAllModels());

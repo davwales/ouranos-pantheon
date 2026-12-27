@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { RecipeCardGridSkeleton } from "./_components/recipe-card-skeleton";
 import { Typography } from "@/components/shared/typography";
 import { useApi } from "@/hooks/use-api";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import Link from "next/link";
 import { useState } from "react";
 import { ImportRecipeDialog } from "./_components/import-recipe-dialog";

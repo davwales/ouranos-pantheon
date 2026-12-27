@@ -1,7 +1,7 @@
 "use client";
 
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog/responsive-dialog";
-import { type StrategyConfiguration } from "@/lib/api/plutus";
+import { type StrategyConfiguration } from "@/app/(plutus)/_api/plutus";
 import { OptimizeForm } from "./optimize-form";
 
 export function OptimizeDialog({

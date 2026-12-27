@@ -1,4 +1,4 @@
-import { type StrategyConfiguration } from "@/lib/api/plutus";
+import { type StrategyConfiguration } from "@/app/(plutus)/_api/plutus";
 import { cn } from "@/lib/utils";
 import { Lock, LockOpen } from "lucide-react";
 import { isFullyLocked, lockedFields } from "./parameter-locks";

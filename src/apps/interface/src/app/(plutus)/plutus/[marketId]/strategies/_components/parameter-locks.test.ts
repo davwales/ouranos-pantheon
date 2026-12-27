@@ -1,4 +1,4 @@
-import { type FlipConfiguration, type SwingConfiguration } from "@/lib/api/plutus";
+import { type FlipConfiguration, type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FLIP_CONFIGURATION } from "./flip-constants";
 import {

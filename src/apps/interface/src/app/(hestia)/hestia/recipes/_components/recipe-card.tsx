@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import Link from "next/link";
-import type { RecipeSummary } from "@/lib/api/hestia-types";
+import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 
 export type RecipeCardProps = {
   recipe: RecipeSummary;

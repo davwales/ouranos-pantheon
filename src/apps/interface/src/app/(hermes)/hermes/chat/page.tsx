@@ -1,14 +1,14 @@
 "use client";
 
-import SelectConfigView from "@/app/(hermes)/hermes/chat/views/select-config-view";
-import ChatInterfaceView from "@/app/(hermes)/hermes/components/chat-interface-view";
+import SelectConfigView from "@/app/(hermes)/hermes/chat/_components/select-config-view";
+import ChatInterfaceView from "@/app/(hermes)/_components/chat-interface-view";
 import {
   type LoraFormInput,
   ModelFormInput,
   PersonaFormInput,
   TraitFormInput,
-} from "@/app/(hermes)/hermes/types";
-import { hermesApi, type ReasoningEffort } from "@/lib/api/hermes";
+} from "@/app/(hermes)/_lib/types";
+import { hermesApi, type ReasoningEffort } from "@/app/(hermes)/_api/hermes";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChatMessageSkeleton } from "@/components/shared/skeletons/chat-message-skeleton";

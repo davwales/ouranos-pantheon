@@ -1,7 +1,7 @@
-import { type TimeFrameKey } from "@/app/(plutus)/plutus/constants/time-frames";
+import { type TimeFrameKey } from "@/app/(plutus)/_constants/time-frames";
 import { AssistantButton } from "@/components/shared/ai-assistant";
 import { Typography } from "@/components/shared/typography";
-import { SYMBOL_ANALYST_ENDPOINT } from "@/lib/api/plutus";
+import { SYMBOL_ANALYST_ENDPOINT } from "@/app/(plutus)/_api/plutus";
 
 const SUGGESTIONS = [
   "Is this a good buy right now?",

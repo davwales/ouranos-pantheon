@@ -1,18 +1,18 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import CandlestickChart from "@/app/(plutus)/plutus/components/candlestick-chart";
-import PriceChart from "@/app/(plutus)/plutus/components/price-chart";
-import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
+import CandlestickChart from "@/app/(plutus)/_components/candlestick-chart";
+import PriceChart from "@/app/(plutus)/_components/price-chart";
+import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
 import { ForecastEfficacyView } from "./_components/forecast-efficacy-view";
-import { predictionForToday } from "@/app/(plutus)/plutus/components/forecast-utils";
+import { predictionForToday } from "@/app/(plutus)/_components/forecast-utils";
 import PercentChange from "./_components/percent-change";
 import { SymbolSignalsView } from "./_components/symbol-signals-view";
 import { SymbolAnalystButton } from "./_components/symbol-analyst-button";
 import { SymbolPositionsView } from "./_components/symbol-positions-view";
 import { SymbolStatsGrid } from "./_components/symbol-stats-grid";
 
-import { PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useNavBarActions } from "@/components/shared/nav-bar-actions-context";
 import { useApi } from "@/hooks/use-api";
@@ -23,7 +23,7 @@ import {
   GetSymbolTradesResponse,
   plutusApi,
   Symbol,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { useParams } from "next/navigation";
 import { ReactNode, useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";

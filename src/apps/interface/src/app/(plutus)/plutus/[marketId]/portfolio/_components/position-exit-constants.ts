@@ -1,4 +1,4 @@
-import { type ExitAction } from "@/lib/api/plutus-types";
+import { type ExitAction } from "@/app/(plutus)/_api/plutus-types";
 
 type ExitActionStyle = {
   label: string;

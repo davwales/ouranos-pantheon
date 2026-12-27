@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { MarketCrumb } from "@/app/(plutus)/plutus/[marketId]/_components/market-crumb";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { ApiError } from "@/lib/api-client";
 
 export default async function MarketLayout({

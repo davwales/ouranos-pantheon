@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { Ingredient } from "@/lib/api/hestia-types";
+import type { Ingredient } from "@/app/(hestia)/_api/hestia-types";
 import { IngredientsView } from "./ingredients-view";
 
 const ingredients: Ingredient[] = [

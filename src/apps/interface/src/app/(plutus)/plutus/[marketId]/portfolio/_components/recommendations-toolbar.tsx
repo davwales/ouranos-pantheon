@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { type Strategy } from "@/lib/api/plutus";
+import { type Strategy } from "@/app/(plutus)/_api/plutus";
 import { Sparkles } from "lucide-react";
 
 export function RecommendationsToolbar({

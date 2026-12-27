@@ -1,4 +1,4 @@
-import { type StrategyRecommendation } from "@/lib/api/plutus";
+import { type StrategyRecommendation } from "@/app/(plutus)/_api/plutus";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { RecommendationSummary } from "./recommendation-summary";

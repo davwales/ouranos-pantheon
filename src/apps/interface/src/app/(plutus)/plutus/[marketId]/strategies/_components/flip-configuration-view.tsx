@@ -1,4 +1,4 @@
-import { type FlipConfiguration } from "@/lib/api/plutus";
+import { type FlipConfiguration } from "@/app/(plutus)/_api/plutus";
 import { ConfigGroup } from "./config-group";
 import { ConfigRow } from "./config-row";
 import { FLIP_FIELDS } from "./flip-constants";

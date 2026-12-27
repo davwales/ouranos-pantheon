@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { plutusApi } from "@/lib/api/plutus";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { OptimizeForm } from "./optimize-form";
 
 const push = vi.fn();
@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: { optimizeStrategy: vi.fn() },
 }));
 

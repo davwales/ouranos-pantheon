@@ -1,12 +1,12 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { ModelForm } from "@/app/(hermes)/hermes/components/model-form";
-import { ModelFormInput } from "@/app/(hermes)/hermes/types";
-import { hermesApi } from "@/lib/api/hermes";
+import { ModelForm } from "@/app/(hermes)/_components/model-form";
+import { ModelFormInput } from "@/app/(hermes)/_lib/types";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PublicModeGate } from "@/app/(hermes)/hermes/components/public-mode-gate";
+import { PublicModeGate } from "@/app/(hermes)/_components/public-mode-gate";
 
 export default function CreateModelPage() {
   const router = useRouter();

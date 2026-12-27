@@ -1,7 +1,7 @@
 import { FIXED_NAVIGATION_ITEMS } from "@/app/_components/navigation-items";
 import { MARKET_FEATURES, marketHref } from "@/app/(plutus)/navigation";
 import { THEME_OPTIONS } from "@/components/shared/theme-toggle";
-import { type Market } from "@/lib/api/plutus";
+import { type Market } from "@/app/(plutus)/_api/plutus";
 import { PALETTE_ICONS } from "./command-palette-constants";
 import { type PaletteEntry, type PaletteGroup } from "./command-palette-types";
 

@@ -4,7 +4,7 @@ import { Typography } from "@/components/shared/typography";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
 import useInterval from "@/hooks/use-interval";
-import { type BacktestDetail, type StrategyDetail, plutusApi } from "@/lib/api/plutus";
+import { type BacktestDetail, type StrategyDetail, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { BacktestDetailSkeleton } from "@/app/(plutus)/plutus/[marketId]/strategies/[strategyId]/backtests/_components/backtest-detail-skeleton";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";

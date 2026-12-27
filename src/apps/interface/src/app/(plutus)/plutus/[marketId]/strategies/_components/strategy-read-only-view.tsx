@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type StrategyDetail } from "@/lib/api/plutus";
+import { type StrategyDetail } from "@/app/(plutus)/_api/plutus";
 import { StrategyConfigurationView } from "./strategy-configuration-view";
 
 export function StrategyReadOnlyView({ data }: { data: StrategyDetail }) {

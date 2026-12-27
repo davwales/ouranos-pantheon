@@ -1,6 +1,6 @@
 "use client";
 
-import TimeFrameSelection from "@/app/(plutus)/plutus/components/time-frame-selection";
+import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
 import { ConfirmationButton } from "@/components/shared/confirmation-button";
 import { Typography } from "@/components/shared/typography";
 import { Button } from "@/components/ui/button";

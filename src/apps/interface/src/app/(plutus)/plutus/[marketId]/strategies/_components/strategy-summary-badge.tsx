@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { type StrategyConfiguration } from "@/lib/api/plutus";
+import { type StrategyConfiguration } from "@/app/(plutus)/_api/plutus";
 
 function describeConfiguration(configuration: StrategyConfiguration): string {
   if (configuration.mode === "Flip") {

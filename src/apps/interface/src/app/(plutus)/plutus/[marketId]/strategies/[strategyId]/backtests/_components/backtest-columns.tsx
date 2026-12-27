@@ -4,7 +4,7 @@ import {
   type BacktestKind,
   type BacktestStatus,
   type BacktestSummary,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import Link from "next/link";
 import { HeldOutLabel } from "../../../_components/held-out-label";
 import { StatusChip } from "./status-chip";

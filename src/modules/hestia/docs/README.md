@@ -33,7 +33,7 @@ down. Platform-wide concepts are described in the
 |-----------|---------|---------|------------------|
 | Recipe websites | Outbound HTTPS (HTML with JSON-LD metadata) | Recipe import | `Features/Recipes/ImportRecipe/Scraping/RecipeScraper.cs` |
 | OuranosMl | Outbound HTTP (Responses API: structured output, assistant streaming) | Recipe normalization, Kitchen Assistant | `Features/Recipes/ImportRecipe/`, `Features/Assistants/` |
-| Interface | Inbound REST + SSE | Hestia pages under `src/apps/interface/src/app/hestia/` | Every `*Endpoint.cs` |
+| Interface | Inbound REST + SSE | Hestia pages under `src/apps/interface/src/app/(hestia)/` | Every `*Endpoint.cs` |
 
 Code paths are relative to `Ouranos.Pantheon.Modules.Hestia/`. Hestia depends only on the
 shared kernel.

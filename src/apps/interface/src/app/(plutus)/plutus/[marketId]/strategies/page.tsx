@@ -8,10 +8,10 @@ import {
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
 import { HeldOutLabel } from "./_components/held-out-label";
-import { PlutusState, usePlutusStore } from "@/stores/plutus-store";
+import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { Button } from "@/components/ui/button";
 import { errorOf, useApi } from "@/hooks/use-api";
-import { type Strategy, plutusApi } from "@/lib/api/plutus";
+import { type Strategy, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { Plus, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";

@@ -1,6 +1,6 @@
 import { NumericInput } from "@/components/shared/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type FlipConfiguration } from "@/lib/api/plutus";
+import { type FlipConfiguration } from "@/app/(plutus)/_api/plutus";
 import { FLIP_FIELDS } from "./flip-constants";
 import { LockToggle } from "./lock-toggle";
 import { isLocked, withLock } from "./parameter-locks";

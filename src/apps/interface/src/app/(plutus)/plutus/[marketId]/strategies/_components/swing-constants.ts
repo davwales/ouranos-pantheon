@@ -1,4 +1,4 @@
-import { type SwingConfiguration } from "@/lib/api/plutus";
+import { type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { INPUT_KINDS } from "./strategy-constants";
 
 export const DEFAULT_SWING_CONFIGURATION: SwingConfiguration = {

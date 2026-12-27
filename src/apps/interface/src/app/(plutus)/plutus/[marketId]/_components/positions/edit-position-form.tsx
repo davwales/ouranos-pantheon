@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/shared/numeric-input";
-import { type Position, plutusApi } from "@/lib/api/plutus";
+import { type Position, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useState } from "react";
 
 export function EditPositionForm({

@@ -1,6 +1,6 @@
 import { NumericInput } from "@/components/shared/numeric-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type SwingConfiguration } from "@/lib/api/plutus";
+import { type SwingConfiguration } from "@/app/(plutus)/_api/plutus";
 import { THRESHOLD_FIELDS } from "./strategy-constants";
 import { SwingLockToggle } from "./swing-lock-toggle";
 

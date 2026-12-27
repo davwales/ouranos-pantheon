@@ -8,7 +8,7 @@ import {
   type StrategyMode,
   type SwingConfiguration,
   plutusApi,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

@@ -5,15 +5,15 @@ import {
   useNavBarActions,
 } from "@/components/shared/nav-bar-actions-context";
 import { ApiError } from "@/lib/api-client";
-import { hestiaApi } from "@/lib/api/hestia";
-import type { Recipe } from "@/lib/api/hestia-types";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
+import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import RecipeDetailPage from "./page";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ recipeId: "test-recipe-1" }),
 }));
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   KITCHEN_ASSISTANT_ENDPOINT: "/api/hestia/recipes/assistant/completions/stream",
   hestiaApi: {
     getRecipe: vi.fn(),

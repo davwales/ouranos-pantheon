@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { type BacktestConcentration } from "@/lib/api/plutus";
+import { type BacktestConcentration } from "@/app/(plutus)/_api/plutus";
 import { BacktestConcentrationCard } from "./backtest-concentration-card";
 
 const concentrated: BacktestConcentration = {

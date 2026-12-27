@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ApiError } from "@/lib/api-client";
-import { plutusApi } from "@/lib/api/plutus";
-import type { BacktestDetail } from "@/lib/api/plutus-types";
+import { plutusApi } from "@/app/(plutus)/_api/plutus";
+import type { BacktestDetail } from "@/app/(plutus)/_api/plutus-types";
 import BacktestDetailPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock("@/lib/api/plutus", () => ({
+vi.mock("@/app/(plutus)/_api/plutus", () => ({
   plutusApi: {
     getBacktest: vi.fn(),
     getStrategy: vi.fn(),

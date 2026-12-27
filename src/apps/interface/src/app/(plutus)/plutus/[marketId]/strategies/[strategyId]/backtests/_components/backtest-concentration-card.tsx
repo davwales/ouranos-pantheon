@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type BacktestConcentration } from "@/lib/api/plutus";
+import { type BacktestConcentration } from "@/app/(plutus)/_api/plutus";
 import { StatCard } from "./stat-card";
 
 function formatPercent(fraction: number, digits: number) {

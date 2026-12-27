@@ -1,18 +1,18 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { ModelForm } from "@/app/(hermes)/hermes/components/model-form";
-import { ModelFormInput } from "@/app/(hermes)/hermes/types";
+import { ModelForm } from "@/app/(hermes)/_components/model-form";
+import { ModelFormInput } from "@/app/(hermes)/_lib/types";
 import { Badge } from "@/components/ui/badge";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { AlertTriangle } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormSkeleton } from "@/components/shared/skeletons/form-skeleton";
 import { NotFoundCard } from "@/components/shared/not-found-card";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function EditModelPage() {
   const isPublicMode = usePublicMode();

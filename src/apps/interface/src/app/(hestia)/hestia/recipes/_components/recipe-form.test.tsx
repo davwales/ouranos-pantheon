@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RecipeForm } from "./recipe-form";
 import { UNIT_OPTIONS } from "./unit-options";
-import { hestiaApi } from "@/lib/api/hestia";
+import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import { ApiError } from "@/lib/api-client";
 
 const pushMock = vi.fn();
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/lib/api/hestia", () => ({
+vi.mock("@/app/(hestia)/_api/hestia", () => ({
   hestiaApi: {
     createRecipe: vi.fn(),
   },

@@ -1,7 +1,7 @@
 import {
   type PositionLimit,
   type RecommendationGate,
-} from "@/lib/api/plutus-types";
+} from "@/app/(plutus)/_api/plutus-types";
 
 export const POSITION_LIMIT_LABELS: Record<PositionLimit, string> = {
   Budget: "Budget",

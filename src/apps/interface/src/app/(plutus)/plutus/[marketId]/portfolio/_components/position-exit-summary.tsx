@@ -2,7 +2,7 @@ import { abbreviateNumber } from "@/components/shared/pretty-number/abbreviate-n
 import {
   type ExitAction,
   type GetPositionExitsResponse,
-} from "@/lib/api/plutus";
+} from "@/app/(plutus)/_api/plutus";
 import { EXIT_ACTIONS } from "./position-exit-constants";
 
 export function PositionExitSummary({

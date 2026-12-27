@@ -3,7 +3,7 @@
 import { ConfirmationButton } from "@/components/shared/confirmation-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { type StrategyDetail } from "@/lib/api/plutus";
+import { type StrategyDetail } from "@/app/(plutus)/_api/plutus";
 import { Activity, Pencil, Play, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { InfoChip } from "./info-chip";

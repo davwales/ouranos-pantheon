@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { type StrategyMode } from "@/lib/api/plutus";
+import { type StrategyMode } from "@/app/(plutus)/_api/plutus";
 
 const MODE_DESCRIPTIONS: Record<StrategyMode, string> = {
   Swing: "Buy the symbols your signals rank highest and hold them for days.",

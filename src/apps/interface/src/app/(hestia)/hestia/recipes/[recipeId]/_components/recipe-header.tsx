@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Typography } from "@/components/shared/typography";
 import { History, Pencil, RefreshCw, X } from "lucide-react";
-import type { Recipe } from "@/lib/api/hestia-types";
+import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { useState } from "react";
 import { AddToShoppingListButton, isShoppingListActionDisabled } from "../../_components/add-to-shopping-list-button";
 import { VersionHistoryDialog } from "./version-history-dialog";

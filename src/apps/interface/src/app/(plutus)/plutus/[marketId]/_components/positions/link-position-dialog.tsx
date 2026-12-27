@@ -3,7 +3,7 @@
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
-import { type Position, plutusApi } from "@/lib/api/plutus";
+import { type Position, plutusApi } from "@/app/(plutus)/_api/plutus";
 import { useState } from "react";
 
 export function LinkPositionDialog({

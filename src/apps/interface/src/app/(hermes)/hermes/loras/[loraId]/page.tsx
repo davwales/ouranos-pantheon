@@ -1,17 +1,17 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
-import { LoraForm } from "@/app/(hermes)/hermes/components/lora-form";
-import { LoraStatusBadge } from "@/app/(hermes)/hermes/components/lora-status-badge";
-import { type LoraFormInput } from "@/app/(hermes)/hermes/types";
+import { LoraForm } from "@/app/(hermes)/_components/lora-form";
+import { LoraStatusBadge } from "@/app/(hermes)/_components/lora-status-badge";
+import { type LoraFormInput } from "@/app/(hermes)/_lib/types";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { FormSkeleton } from "@/components/shared/skeletons/form-skeleton";
 import { NotFoundCard } from "@/components/shared/not-found-card";
 import { useApi } from "@/hooks/use-api";
-import { hermesApi } from "@/lib/api/hermes";
+import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { usePublicMode } from "@/app/(hermes)/hermes/components/use-public-mode";
+import { usePublicMode } from "@/app/(hermes)/_components/use-public-mode";
 
 export default function EditLoraPage() {
   const isPublicMode = usePublicMode();

@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { RecipeHistoryEvent } from "@/lib/api/hestia-types";
+import type { RecipeHistoryEvent } from "@/app/(hestia)/_api/hestia-types";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { recipeHistoryEventLabel } from "./recipe-history-constants";

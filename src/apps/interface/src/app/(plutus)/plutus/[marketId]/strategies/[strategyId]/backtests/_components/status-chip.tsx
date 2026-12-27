@@ -1,4 +1,4 @@
-import { BacktestStatus } from "@/lib/api/plutus";
+import { BacktestStatus } from "@/app/(plutus)/_api/plutus";
 
 const statusColors: Record<BacktestStatus, string> = {
   Completed:

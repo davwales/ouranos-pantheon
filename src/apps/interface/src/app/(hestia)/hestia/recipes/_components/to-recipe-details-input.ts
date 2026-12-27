@@ -1,4 +1,4 @@
-import type { RecipeDetails } from "@/lib/api/hestia-types";
+import type { RecipeDetails } from "@/app/(hestia)/_api/hestia-types";
 import type { RecipeFormState } from "./recipe-form-types";
 
 function toMinutes(value: string): number | null {
