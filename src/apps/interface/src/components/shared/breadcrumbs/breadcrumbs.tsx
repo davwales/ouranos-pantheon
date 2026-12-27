@@ -73,6 +73,32 @@ function CrumbOverflowMenu({ crumbs }: { crumbs: BreadcrumbCrumb[] }) {
   );
 }
 
+function CrumbContent({ crumb, isLast }: { crumb: BreadcrumbCrumb; isLast: boolean }) {
+  const switcher = useBreadcrumbStore((state) => state.switchers[crumb.segment]);
+  if (switcher) {
+    return (
+      <div className="min-w-0" aria-current={isLast ? "page" : undefined}>
+        {switcher}
+      </div>
+    );
+  }
+  if (isLast) {
+    return (
+      <span className="truncate font-medium" aria-current="page">
+        <CrumbLabel crumb={crumb} />
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={crumb.href}
+      className="block max-w-28 truncate leading-8 text-muted-foreground transition-colors hover:text-foreground sm:max-w-48 md:leading-normal"
+    >
+      <CrumbLabel crumb={crumb} />
+    </Link>
+  );
+}
+
 function CrumbItem({
   crumb,
   isLast,
@@ -89,21 +115,8 @@ function CrumbItem({
         hiddenOnMobile && "hidden md:flex",
       )}
     >
-      {isLast ? (
-        <span className="truncate font-medium" aria-current="page">
-          <CrumbLabel crumb={crumb} />
-        </span>
-      ) : (
-        <>
-          <Link
-            href={crumb.href}
-            className="block max-w-28 truncate leading-8 text-muted-foreground transition-colors hover:text-foreground sm:max-w-48 md:leading-normal"
-          >
-            <CrumbLabel crumb={crumb} />
-          </Link>
-          <CrumbSeparator />
-        </>
-      )}
+      <CrumbContent crumb={crumb} isLast={isLast} />
+      {!isLast && <CrumbSeparator />}
     </li>
   );
 }

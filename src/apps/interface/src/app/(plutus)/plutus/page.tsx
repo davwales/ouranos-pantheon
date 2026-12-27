@@ -1,5 +1,11 @@
-import MarketSelectionView from "@/app/(plutus)/plutus/views/market-selection-view";
+import { MarketRedirectView } from "@/app/(plutus)/plutus/components/market-redirect-view";
 
-export default function Plutus() {
-  return <MarketSelectionView label="Plutus" href="/plutus" />;
+export default async function Plutus({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
+  const { view } = await searchParams;
+
+  return <MarketRedirectView view={view} />;
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import { GuardedLink } from "@/components/shared/guarded-link";
 import { Typography } from "@/components/shared/typography";
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
-import Link from "next/link";
+import { cn } from "@/lib/utils";
 import React from "react";
 
 export default function SidebarLink({
@@ -10,17 +11,17 @@ export default function SidebarLink({
     href,
     className,
     ...props
-}: React.ComponentProps<typeof SidebarMenuButton> & {
+}: Omit<React.ComponentProps<typeof SidebarMenuButton>, "asChild"> & {
     label: string;
     href: string;
 }) {
     const { toggleSidebar } = useSidebar();
 
     return (
-        <SidebarMenuButton {...props} onClick={toggleSidebar} className={`py-5 ${className}`}>
-            <Link href={href} passHref>
+        <SidebarMenuButton {...props} asChild onClick={toggleSidebar} className={cn("py-5", className)}>
+            <GuardedLink href={href}>
                 <Typography variant="h4">{label}</Typography>
-            </Link>
+            </GuardedLink>
         </SidebarMenuButton>
     );
 }

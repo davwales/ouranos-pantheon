@@ -14,7 +14,7 @@ export default function MarketNotFound() {
             The market you’re looking for doesn’t exist or has been removed.
           </p>
           <Button asChild variant="outline">
-            <Link href="/plutus">Back to Markets</Link>
+            <Link href="/plutus">Back to Plutus</Link>
           </Button>
         </CardContent>
       </Card>

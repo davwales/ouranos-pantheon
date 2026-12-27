@@ -28,7 +28,13 @@ export type PlutusState = {
   setOpenPositionsTableState: (state: DataTableState) => void;
   closedPositionsTableState: DataTableState;
   setClosedPositionsTableState: (state: DataTableState) => void;
+  /** The tables are shared by every market, and a page number means nothing in another one. */
+  resetPagination: () => void;
 };
+
+function toFirstPage(state: DataTableState): DataTableState {
+  return { ...state, pagination: { ...state.pagination, skip: 0 } };
+}
 
 export const usePlutusStore = create<PlutusState>((set) => ({
   timeFrameKey: "OneHour",
@@ -99,4 +105,17 @@ export const usePlutusStore = create<PlutusState>((set) => ({
   },
   setClosedPositionsTableState: (state) =>
     set({ closedPositionsTableState: state }),
+  resetPagination: () =>
+    set((state) => ({
+      explorerTableState: toFirstPage(state.explorerTableState),
+      recipesTableState: toFirstPage(state.recipesTableState),
+      forecastsTableState: toFirstPage(state.forecastsTableState),
+      recentTradesTableState: toFirstPage(state.recentTradesTableState),
+      signalRankingsTableState: toFirstPage(state.signalRankingsTableState),
+      symbolGroupsTableState: toFirstPage(state.symbolGroupsTableState),
+      strategiesTableState: toFirstPage(state.strategiesTableState),
+      backtestsTableState: toFirstPage(state.backtestsTableState),
+      openPositionsTableState: toFirstPage(state.openPositionsTableState),
+      closedPositionsTableState: toFirstPage(state.closedPositionsTableState),
+    })),
 }));

@@ -71,6 +71,17 @@ describe("buildStaticGroups", () => {
     ]);
   });
 
+  it("lists each Plutus view once per market", () => {
+    const pages = buildStaticGroups(markets)[1];
+
+    expect(pages.entries.filter((e) => e.label === "Explorer")).toEqual([
+      expect.objectContaining({
+        hint: "OSRS",
+        target: { kind: "link", href: "/plutus/m1/explorer" },
+      }),
+    ]);
+  });
+
   it("produces unique entry ids", () => {
     const ids = buildStaticGroups(markets).flatMap((g) =>
       g.entries.map((e) => e.id),

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BreadcrumbLabel } from "@/components/shared/breadcrumbs";
+import { MarketCrumb } from "@/app/(plutus)/plutus/[marketId]/_components/market-crumb";
 import { plutusApi } from "@/lib/api/plutus";
 import { ApiError } from "@/lib/api-client";
 
@@ -24,7 +24,7 @@ export default async function MarketLayout({
 
   return (
     <>
-      <BreadcrumbLabel segment={marketId} label={market.name} />
+      <MarketCrumb id={marketId} name={market.name} />
       {children}
     </>
   );

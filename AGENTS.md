@@ -356,9 +356,10 @@ touched code**; existing violations are known and are not a licence to copy the 
   folder name and links every ancestor, so every URL prefix must resolve (add a redirect `page.tsx`
   if a parent has no page, e.g. `hestia/page.tsx` → `/hestia/recipes`). GUID segments are labelled
   by whichever page/layout already has the entity: call `useBreadcrumbLabel(id, data?.name)` next to
-  the existing `useApi`, or render `<BreadcrumbLabel segment={id} label={name} />` from a server
-  layout whose children need it (both in `src/components/shared/breadcrumbs/`). Never fetch just for
-  a breadcrumb; an unregistered GUID renders as a skeleton.
+  the existing `useApi` (`src/components/shared/breadcrumbs/`), or from a small client component when
+  a server layout has it (e.g. `MarketCrumb`). Never fetch just for a breadcrumb; an unregistered
+  GUID renders as a skeleton. A crumb can be a control instead of a link: register it with
+  `setSwitcher` in `breadcrumb-store.ts`, as the Plutus market select does.
   A detail page whose path parent isn't the list that links to it (e.g. a symbol opened from
   Explorer) is linked with `<OriginLink>`, which adds `?from=<list path>` so the trail returns there.
 - **Assistants live in the top bar** - a page that offers an AI assistant renders a button built on
@@ -371,10 +372,14 @@ touched code**; existing violations are known and are not a licence to copy the 
   `useUnsavedChangesGuard(isDirty)` (`src/hooks/`) with `hasChanges(current, baseline)`
   (`src/lib/has-changes.ts`). Keep the baseline as the last saved values, not the mount-time
   state, when the page stays mounted after saving.
-- **Global navigation is data** - nav-bar entries live in `NAVIGATION_ITEMS`
-  (`components/shared/responsive-navigation-bar/navigation-items.ts`) and per-market pages in
-  `MARKET_FEATURES` (`plutus/constants/market-features.ts`); the command palette
-  (`app/_components/command-palette/`) builds its pages from both, so add new pages there.
+- **Each module owns its menu** in `src/app/(<module>)/navigation.ts`, and `app/_components/` puts
+  the modules together (`navigation-items.ts`, `app-navigation.tsx`). A module has no landing page of
+  its own: `/<module>` redirects to a view. Links in the menu use `GuardedLink`, which asks before
+  dropping unsaved edits (`confirmLeave()` does the same for `router.push`).
+- **Plutus views belong to a market** - list them in `MARKET_FEATURES` (`(plutus)/navigation.ts`),
+  which feeds the menu, the market select and the command palette. The market stays in the URL;
+  `current-market-store.ts` only remembers the last one, for the menu and for `/plutus`. Build links
+  with `marketHref()`.
 - **Backtest/Optimization UI pattern** - trigger dialogs from the strategy detail page
   (`RunBacktestDialog`, `OptimizeDialog`), both using `ResponsiveDialog`. After submission
   (HTTP 202 Accepted), navigate to the new backtest's detail page

@@ -1,4 +1,5 @@
-import { NavigationBarItem } from "@/components/shared/responsive-navigation-bar/types";
+import { GuardedLink } from "@/components/shared/guarded-link";
+import { type NavigationBarItem } from "@/components/shared/responsive-navigation-bar/types";
 import { Typography } from "@/components/shared/typography";
 import {
   NavigationMenu,
@@ -10,7 +11,6 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
 import React from "react";
 
 export default function DesktopNavigationBar({
@@ -46,7 +46,7 @@ export default function DesktopNavigationBar({
                 asChild
                 className={navigationMenuTriggerStyle()}
               >
-                <Link href={item.options[0].href}>{item.label}</Link>
+                <GuardedLink href={item.options[0].href}>{item.label}</GuardedLink>
               </NavigationMenuLink>
             </NavigationMenuItem>
           ),
@@ -61,11 +61,11 @@ function ListItem({
   title,
   children,
   ...props
-}: React.ComponentProps<"a">) {
+}: React.ComponentProps<typeof GuardedLink>) {
   return (
     <li>
       <NavigationMenuLink asChild>
-        <a
+        <GuardedLink
           className={cn(
             "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
             className,
@@ -76,7 +76,7 @@ function ListItem({
           <Typography variant="muted" className="line-clamp-2 leading-snug">
             {children}
           </Typography>
-        </a>
+        </GuardedLink>
       </NavigationMenuLink>
     </li>
   );

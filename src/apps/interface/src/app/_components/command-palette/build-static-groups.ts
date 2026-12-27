@@ -1,5 +1,5 @@
-import { MARKET_FEATURES } from "@/app/(plutus)/plutus/constants/market-features";
-import { NAVIGATION_ITEMS } from "@/components/shared/responsive-navigation-bar";
+import { FIXED_NAVIGATION_ITEMS } from "@/app/_components/navigation-items";
+import { MARKET_FEATURES, marketHref } from "@/app/(plutus)/navigation";
 import { THEME_OPTIONS } from "@/components/shared/theme-toggle";
 import { type Market } from "@/lib/api/plutus";
 import { PALETTE_ICONS } from "./command-palette-constants";
@@ -37,7 +37,7 @@ function buildActionEntries(markets: Market[]): PaletteEntry[] {
         id: `action:${market.id}:${segment}`,
         label,
         hint: market.name,
-        target: { kind: "link", href: `/plutus/${market.id}/${segment}` },
+        target: { kind: "link", href: marketHref(market.id, segment) },
       }),
     ),
   );
@@ -56,7 +56,7 @@ function buildActionEntries(markets: Market[]): PaletteEntry[] {
 }
 
 function buildPageEntries(markets: Market[]): PaletteEntry[] {
-  const modulePages = NAVIGATION_ITEMS.flatMap((item) =>
+  const modulePages = FIXED_NAVIGATION_ITEMS.flatMap((item) =>
     item.options.map(
       (option): PaletteEntry => ({
         id: `page:${option.href}`,
@@ -75,7 +75,7 @@ function buildPageEntries(markets: Market[]): PaletteEntry[] {
         label: feature.name,
         hint: market.name,
         keywords: [feature.description],
-        target: { kind: "link", href: `/plutus/${market.id}/${feature.segment}` },
+        target: { kind: "link", href: marketHref(market.id, feature.segment) },
       }),
     ),
   );
@@ -89,7 +89,7 @@ function buildMarketEntries(markets: Market[]): PaletteEntry[] {
     label: market.name,
     hint: "Market",
     keywords: market.description ? [market.description] : undefined,
-    target: { kind: "link", href: `/plutus/${market.id}` },
+    target: { kind: "link", href: marketHref(market.id) },
   }));
 }
 

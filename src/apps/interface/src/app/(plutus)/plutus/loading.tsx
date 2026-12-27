@@ -1,10 +1,5 @@
-import { InfoCardGridSkeleton } from "@/components/shared/skeletons";
+import { MarketOverviewSkeleton } from "@/app/(plutus)/plutus/components/market-overview-skeleton";
 
 export default function PlutusLoading() {
-  return (
-    <div className="m-4 space-y-4">
-      <div className="h-8 w-24 bg-muted animate-pulse rounded" aria-hidden="true" />
-      <InfoCardGridSkeleton count={3} hasIcon />
-    </div>
-  );
+  return <MarketOverviewSkeleton />;
 }

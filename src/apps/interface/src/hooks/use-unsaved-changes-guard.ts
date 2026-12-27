@@ -2,6 +2,19 @@
 
 import { useEffect } from "react";
 
+let dirtyEditorCount = 0;
+
+/**
+ * Asks before an in-app navigation drops unsaved edits. The browser's own prompt only covers
+ * leaving or reloading the app.
+ */
+export function confirmLeave(): boolean {
+  return (
+    dirtyEditorCount === 0 ||
+    window.confirm("You have unsaved changes. Leave without saving them?")
+  );
+}
+
 export function useUnsavedChangesGuard(isDirty: boolean) {
   useEffect(() => {
     if (!isDirty) {
@@ -14,7 +27,11 @@ export function useUnsavedChangesGuard(isDirty: boolean) {
       event.returnValue = "";
     };
 
+    dirtyEditorCount += 1;
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      dirtyEditorCount -= 1;
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
   }, [isDirty]);
 }
