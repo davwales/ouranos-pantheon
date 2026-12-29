@@ -1,17 +1,18 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe.Schemas;
+using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe.Schemas;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 using Wolverine;
 
-namespace Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe;
+namespace Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe;
 
-public static class ToggleRecipeEndpoint
+public static class AddRecipeEndpoint
 {
     public static void Map(WebApplication app)
     {
-        app.MapPost("/api/hestia/shopping-list/recipes/{recipeId}", Handle)
+        app.MapPut("/api/hestia/shopping-list/recipes/{recipeId}", Handle)
             .WithTags("Hestia.ShoppingList");
     }
 
@@ -22,7 +23,7 @@ public static class ToggleRecipeEndpoint
     )
     {
         return Results.Ok(
-            await bus.InvokeAsync<ToggleRecipeResponse>(new ToggleRecipeInput(recipeId), ct)
+            await bus.InvokeAsync<IdResponse<Recipe>>(new AddRecipeInput(recipeId), ct)
         );
     }
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { RecipesView } from "./recipes-view";
+import { RecipesView, type RecipesViewProps } from "./recipes-view";
 import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 
 function buildRecipe(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
@@ -16,6 +16,17 @@ function buildRecipe(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
   };
 }
 
+function buildShoppingList(
+  overrides: Partial<RecipesViewProps["shoppingList"]> = {},
+): RecipesViewProps["shoppingList"] {
+  return {
+    isInList: () => false,
+    isPending: () => false,
+    toggle: vi.fn(),
+    ...overrides,
+  };
+}
+
 describe("RecipesView", () => {
   it("renders recipe cards linking to detail pages when recipes are provided", () => {
     const recipes: RecipeSummary[] = [
@@ -26,8 +37,7 @@ describe("RecipesView", () => {
     render(
       <RecipesView
         recipes={recipes}
-        inListRecipeIds={new Set()}
-        onToggleRecipe={vi.fn()}
+        shoppingList={buildShoppingList()}
       />,
     );
 
@@ -43,8 +53,7 @@ describe("RecipesView", () => {
     render(
       <RecipesView
         recipes={[]}
-        inListRecipeIds={new Set()}
-        onToggleRecipe={vi.fn()}
+        shoppingList={buildShoppingList()}
       />,
     );
 
@@ -53,8 +62,8 @@ describe("RecipesView", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows toggle buttons and calls onToggleRecipe without navigating", () => {
-    const onToggleRecipe = vi.fn();
+  it("shows toggle buttons and toggles the recipe without navigating", () => {
+    const toggle = vi.fn();
     const recipes: RecipeSummary[] = [
       buildRecipe({ id: "1", title: "Chocolate Chip Cookies" }),
     ];
@@ -62,8 +71,7 @@ describe("RecipesView", () => {
     render(
       <RecipesView
         recipes={recipes}
-        inListRecipeIds={new Set(["1"])}
-        onToggleRecipe={onToggleRecipe}
+        shoppingList={buildShoppingList({ isInList: (id) => id === "1", toggle })}
       />,
     );
 
@@ -73,6 +81,6 @@ describe("RecipesView", () => {
 
     fireEvent.click(screen.getByRole("button"));
 
-    expect(onToggleRecipe).toHaveBeenCalledWith("1");
+    expect(toggle).toHaveBeenCalledWith("1");
   });
 });

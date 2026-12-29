@@ -1,10 +1,10 @@
 info:
-  name: ToggleRecipe
+  name: RemoveRecipe
   type: http
-  seq: 2
+  seq: 8
 
 http:
-  method: POST
+  method: DELETE
   url: "{{BASE_URL}}/api/hestia/shopping-list/recipes/{{HESTIA_RECIPE_ID}}"
   auth: inherit
 

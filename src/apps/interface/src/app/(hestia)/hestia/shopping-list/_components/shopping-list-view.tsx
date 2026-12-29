@@ -120,7 +120,7 @@ export function ShoppingListView({ data, onReload }: ShoppingListViewProps) {
   const handleRemoveRecipe = async (recipeId: string) => {
     setUpdateError(null);
     try {
-      await hestiaApi.toggleRecipeInShoppingList(recipeId);
+      await hestiaApi.removeRecipeFromShoppingList(recipeId);
       reload();
     } catch (err) {
       setUpdateError(
@@ -134,7 +134,7 @@ export function ShoppingListView({ data, onReload }: ShoppingListViewProps) {
     try {
       // why: sequential to avoid concurrent writes to the shared list document.
       for (const recipe of data.recipes) {
-        await hestiaApi.toggleRecipeInShoppingList(recipe.id);
+        await hestiaApi.removeRecipeFromShoppingList(recipe.id);
       }
       reload();
     } catch (err) {

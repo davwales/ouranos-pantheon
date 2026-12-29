@@ -31,7 +31,8 @@ vi.mock("@/app/(hestia)/_api/hestia", () => ({
       manualItems: [],
       checkedItemIds: [],
     }),
-    toggleRecipeInShoppingList: vi.fn(),
+    addRecipeToShoppingList: vi.fn(),
+    removeRecipeFromShoppingList: vi.fn(),
   },
 }));
 
@@ -352,33 +353,31 @@ describe("RecipeDetailPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("toggles the recipe in the shopping list and refetches the list", async () => {
+  it("adds the recipe to the shopping list", async () => {
     vi.mocked(hestiaApi.getRecipe).mockResolvedValueOnce(mockRecipe());
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockResolvedValueOnce({
-      recipeId: "test-recipe-1",
-      isInList: true,
+    vi.mocked(hestiaApi.addRecipeToShoppingList).mockResolvedValueOnce({
+      id: "test-recipe-1",
     });
 
     render(<RecipeDetailPage />);
 
     await screen.findByText("Chocolate Cake");
+    const button = screen.getByRole("button", { name: /add to shopping list/i });
+    await waitFor(() => expect(button).toBeEnabled());
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /add to shopping list/i }),
+    fireEvent.click(button);
+
+    expect(
+      await screen.findByRole("button", { name: /in shopping list/i }),
+    ).toBeInTheDocument();
+    expect(hestiaApi.addRecipeToShoppingList).toHaveBeenCalledExactlyOnceWith(
+      "test-recipe-1",
     );
-
-    await waitFor(() => {
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenCalledTimes(1);
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenCalledWith(
-        "test-recipe-1",
-      );
-      expect(hestiaApi.getShoppingList).toHaveBeenCalledTimes(2);
-    });
   });
 
   it("renders an error banner when toggling the shopping list membership fails", async () => {
     vi.mocked(hestiaApi.getRecipe).mockResolvedValueOnce(mockRecipe());
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockRejectedValueOnce(
+    vi.mocked(hestiaApi.addRecipeToShoppingList).mockRejectedValueOnce(
       new ApiError(500, "Failed to update list"),
     );
 
@@ -386,9 +385,10 @@ describe("RecipeDetailPage", () => {
 
     await screen.findByText("Chocolate Cake");
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /add to shopping list/i }),
-    );
+    const button = screen.getByRole("button", { name: /add to shopping list/i });
+    await waitFor(() => expect(button).toBeEnabled());
+
+    fireEvent.click(button);
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(

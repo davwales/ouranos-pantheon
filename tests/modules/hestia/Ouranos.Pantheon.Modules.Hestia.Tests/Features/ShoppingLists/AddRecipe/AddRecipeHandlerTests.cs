@@ -1,27 +1,27 @@
 using Ardalis.GuardClauses;
 using Marten;
 using Microsoft.Extensions.Logging;
-using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe;
-using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe.Schemas;
+using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe;
+using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe.Schemas;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Database;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes.ValueTypes;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.ShoppingLists;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
-namespace Ouranos.Pantheon.Modules.Hestia.Tests.Features.ShoppingLists.ToggleRecipe;
+namespace Ouranos.Pantheon.Modules.Hestia.Tests.Features.ShoppingLists.AddRecipe;
 
-public sealed class ToggleRecipeHandlerTests
+public sealed class AddRecipeHandlerTests
 {
     private readonly IHestiaMartenStore _store = Substitute.For<IHestiaMartenStore>();
     private readonly IDocumentSession _session = Substitute.For<IDocumentSession>();
-    private readonly ToggleRecipeHandler _handler;
+    private readonly AddRecipeHandler _handler;
 
-    public ToggleRecipeHandlerTests()
+    public AddRecipeHandlerTests()
     {
         _session.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         _store.LightweightSession().Returns(_session);
-        _handler = new ToggleRecipeHandler(Substitute.For<ILogger<ToggleRecipeHandler>>(), _store);
+        _handler = new AddRecipeHandler(Substitute.For<ILogger<AddRecipeHandler>>(), _store);
     }
 
     private static Recipe BuildRecipe(Guid id)
@@ -38,13 +38,13 @@ public sealed class ToggleRecipeHandlerTests
             .State;
     }
 
-    private static ToggleRecipeInput Input(Guid id)
+    private static AddRecipeInput Input(Guid id)
     {
-        return new ToggleRecipeInput(new Id<Recipe>(id.ToString()));
+        return new AddRecipeInput(new Id<Recipe>(id.ToString()));
     }
 
     [Fact]
-    public async Task Handle_WhenRecipeNotInList_ShouldAddAndReturnTrue()
+    public async Task Handle_WhenRecipeNotInList_ShouldAdd()
     {
         // Arrange
         var recipeId = Guid.NewGuid();
@@ -62,8 +62,8 @@ public sealed class ToggleRecipeHandlerTests
         var result = await _handler.Handle(Input(recipeId), CancellationToken.None);
 
         // Assert
-        result.IsInList.ShouldBeTrue();
-        list.RecipeIds.ShouldContain(new Id<Recipe>(recipeId.ToString()));
+        result.Id.ShouldBe(new Id<Recipe>(recipeId.ToString()));
+        list.RecipeIds.ShouldBe([new Id<Recipe>(recipeId.ToString())]);
         await _session.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -91,21 +91,19 @@ public sealed class ToggleRecipeHandlerTests
             .Returns(Task.FromResult<ShoppingList?>(list));
 
         // Act
-        var result = await _handler.Handle(Input(recipeId), CancellationToken.None);
+        await _handler.Handle(Input(recipeId), CancellationToken.None);
 
         // Assert
-        result.IsInList.ShouldBeTrue();
         list.CheckedItemIds.ShouldNotContain("recipe:granulated sugar|volume");
         list.CheckedItemIds.ShouldContain("recipe:unrelated|g");
         list.CheckedItemIds.Count.ShouldBe(2);
     }
 
     [Fact]
-    public async Task Handle_WhenRemovingRecipe_ShouldKeepCheckedItems()
+    public async Task Handle_WhenRecipeAlreadyInList_ShouldChangeNothing()
     {
         // Arrange
         var recipeId = Guid.NewGuid();
-        var recipe = BuildRecipe(recipeId);
         var recipeIdValue = new Id<Recipe>(recipeId.ToString());
         var list = new ShoppingList
         {
@@ -115,7 +113,7 @@ public sealed class ToggleRecipeHandlerTests
 
         _session
             .LoadAsync<Recipe>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<Recipe?>(recipe));
+            .Returns(Task.FromResult<Recipe?>(BuildRecipe(recipeId)));
         _session
             .LoadAsync<ShoppingList>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<ShoppingList?>(list));
@@ -124,34 +122,10 @@ public sealed class ToggleRecipeHandlerTests
         var result = await _handler.Handle(Input(recipeId), CancellationToken.None);
 
         // Assert
-        result.IsInList.ShouldBeFalse();
-        list.CheckedItemIds.ShouldContain("recipe:granulated sugar|volume");
-    }
-
-    [Fact]
-    public async Task Handle_WhenRecipeAlreadyInList_ShouldRemoveAndReturnFalse()
-    {
-        // Arrange
-        var recipeId = Guid.NewGuid();
-        var recipe = BuildRecipe(recipeId);
-        var recipeIdValue = new Id<Recipe>(recipeId.ToString());
-        var list = new ShoppingList { RecipeIds = [recipeIdValue] };
-
-        _session
-            .LoadAsync<Recipe>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<Recipe?>(recipe));
-        _session
-            .LoadAsync<ShoppingList>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<ShoppingList?>(list));
-
-        // Act
-        var result = await _handler.Handle(Input(recipeId), CancellationToken.None);
-
-        // Assert
-        result.IsInList.ShouldBeFalse();
-        result.RecipeId.ShouldBe(recipeIdValue);
-        list.RecipeIds.ShouldNotContain(recipeIdValue);
-        await _session.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        result.Id.ShouldBe(recipeIdValue);
+        list.RecipeIds.ShouldBe([recipeIdValue]);
+        list.CheckedItemIds.ShouldBe(["recipe:granulated sugar|volume"]);
+        await _session.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -169,10 +143,10 @@ public sealed class ToggleRecipeHandlerTests
             .Returns(Task.FromResult<ShoppingList?>(null));
 
         // Act
-        var result = await _handler.Handle(Input(recipeId), CancellationToken.None);
+        await _handler.Handle(Input(recipeId), CancellationToken.None);
 
         // Assert
-        result.IsInList.ShouldBeTrue();
+        _session.Received(1).Store(Arg.Is<ShoppingList[]>(lists => lists[0].RecipeIds.Count == 1));
         await _session.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -185,24 +159,23 @@ public sealed class ToggleRecipeHandlerTests
             .Returns(Task.FromResult<Recipe?>(null));
 
         // Act
-        var toggle = async () =>
-            await _handler.Handle(Input(Guid.NewGuid()), CancellationToken.None);
+        var add = async () => await _handler.Handle(Input(Guid.NewGuid()), CancellationToken.None);
 
         // Assert
-        await toggle.ShouldThrowAsync<NotFoundException>();
+        await add.ShouldThrowAsync<NotFoundException>();
     }
 
     [Fact]
     public async Task Handle_WhenRecipeIdIsNotAGuid_ShouldThrowNotFoundException()
     {
         // Arrange
-        var input = new ToggleRecipeInput(new Id<Recipe>("not-a-guid"));
+        var input = new AddRecipeInput(new Id<Recipe>("not-a-guid"));
 
         // Act
-        var toggle = async () => await _handler.Handle(input, CancellationToken.None);
+        var add = async () => await _handler.Handle(input, CancellationToken.None);
 
         // Assert
-        await toggle.ShouldThrowAsync<NotFoundException>();
+        await add.ShouldThrowAsync<NotFoundException>();
     }
 
     [Fact]
@@ -212,9 +185,9 @@ public sealed class ToggleRecipeHandlerTests
         var ct = new CancellationToken(true);
 
         // Act
-        var toggle = async () => await _handler.Handle(Input(Guid.NewGuid()), ct);
+        var add = async () => await _handler.Handle(Input(Guid.NewGuid()), ct);
 
         // Assert
-        await toggle.ShouldThrowAsync<OperationCanceledException>();
+        await add.ShouldThrowAsync<OperationCanceledException>();
     }
 }

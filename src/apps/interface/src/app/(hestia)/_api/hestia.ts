@@ -22,7 +22,7 @@ import type {
   SetItemCategoryResponse,
   ShoppingCategory,
   ShoppingListResponse,
-  ToggleRecipeResponse,
+  ShoppingListMembershipResponse,
   UpdateCheckedItemsInput,
   UpdateCheckedItemsResponse,
   UpdateRecipeInput,
@@ -54,7 +54,7 @@ export type {
   ShoppingCategory,
   ShoppingListResponse,
   Step,
-  ToggleRecipeResponse,
+  ShoppingListMembershipResponse,
   UpdateCheckedItemsInput,
   UpdateCheckedItemsResponse,
   UpdateRecipeInput,
@@ -102,8 +102,14 @@ export const hestiaApi = {
   getShoppingList: () =>
     api.get<ShoppingListResponse>("/api/hestia/shopping-list"),
 
-  toggleRecipeInShoppingList: (recipeId: string) =>
-    api.post<ToggleRecipeResponse>(
+  addRecipeToShoppingList: (recipeId: string) =>
+    api.put<ShoppingListMembershipResponse>(
+      `/api/hestia/shopping-list/recipes/${recipeId}`,
+      undefined,
+    ),
+
+  removeRecipeFromShoppingList: (recipeId: string) =>
+    api.del<ShoppingListMembershipResponse>(
       `/api/hestia/shopping-list/recipes/${recipeId}`,
     ),
 

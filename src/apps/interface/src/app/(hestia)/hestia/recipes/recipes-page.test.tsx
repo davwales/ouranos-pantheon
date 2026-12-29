@@ -15,7 +15,8 @@ vi.mock("@/app/(hestia)/_api/hestia", () => ({
       manualItems: [],
       checkedItemIds: [],
     }),
-    toggleRecipeInShoppingList: vi.fn(),
+    addRecipeToShoppingList: vi.fn(),
+    removeRecipeFromShoppingList: vi.fn(),
   },
 }));
 
@@ -85,7 +86,7 @@ describe("RecipesPage", () => {
     expect(await screen.findByText("Showing 1 of 55 recipes")).toBeInTheDocument();
   });
 
-  it("shows the in-list state and refreshes the shopping list after toggling", async () => {
+  it("shows the in-list state and adds a recipe", async () => {
     vi.mocked(hestiaApi.getShoppingList).mockResolvedValue({
       ...emptyShoppingList,
       recipeIds: ["r1"],
@@ -94,9 +95,8 @@ describe("RecipesPage", () => {
       buildSummary({ id: "r1", title: "Chocolate Chip Cookies" }),
       buildSummary({ id: "r2", title: "Spaghetti Carbonara" }),
     ]);
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockResolvedValueOnce({
-      recipeId: "r2",
-      isInList: true,
+    vi.mocked(hestiaApi.addRecipeToShoppingList).mockResolvedValueOnce({
+      id: "r2",
     });
 
     render(<RecipesPage />);
@@ -110,14 +110,16 @@ describe("RecipesPage", () => {
     );
 
     await waitFor(() => {
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenCalledWith("r2");
-      expect(hestiaApi.getShoppingList).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getAllByRole("button", { name: /in shopping list/i }),
+      ).toHaveLength(2);
     });
+    expect(hestiaApi.addRecipeToShoppingList).toHaveBeenCalledWith("r2");
   });
 
   it("renders an error banner when toggling the shopping list membership fails", async () => {
     mockPagedRecipes([buildSummary()]);
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockRejectedValueOnce(
+    vi.mocked(hestiaApi.addRecipeToShoppingList).mockRejectedValueOnce(
       new ApiError(500, "Failed to update list"),
     );
 
@@ -126,6 +128,7 @@ describe("RecipesPage", () => {
     const button = await screen.findByRole("button", {
       name: /add to shopping list/i,
     });
+    await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
 
     await waitFor(() => {

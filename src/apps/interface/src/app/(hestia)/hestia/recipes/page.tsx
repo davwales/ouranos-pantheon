@@ -8,30 +8,17 @@ import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import Link from "next/link";
 import { useState } from "react";
 import { ImportRecipeDialog } from "./_components/import-recipe-dialog";
+import { useShoppingListRecipes } from "./_components/use-shopping-list-recipes";
 import { RecipesView } from "./recipes-view";
 
 export default function RecipesPage() {
   const [state] = useApi(() => hestiaApi.getAllRecipes({ take: 50 }));
-  const [list, reexecuteList] = useApi(() => hestiaApi.getShoppingList(), []);
-  const [toggleError, setToggleError] = useState<string | null>(null);
+  const shoppingList = useShoppingListRecipes();
   const [importOpen, setImportOpen] = useState(false);
 
-  const selectedRecipeIds = new Set(list.data?.recipeIds ?? []);
   const items = state.data?.items ?? [];
   const totalCount = state.data?.totalCount ?? 0;
   const isLoading = state.status === "loading" && !state.data;
-
-  const handleToggleRecipe = async (recipeId: string) => {
-    setToggleError(null);
-    try {
-      await hestiaApi.toggleRecipeInShoppingList(recipeId);
-      reexecuteList();
-    } catch (err) {
-      setToggleError(
-        err instanceof Error ? err.message : "Failed to update shopping list",
-      );
-    }
-  };
 
   return (
     <div className="m-4 space-y-4">
@@ -48,12 +35,12 @@ export default function RecipesPage() {
           </Button>
         </div>
       </div>
-      {toggleError && (
+      {shoppingList.error && (
         <div
           role="alert"
           className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
         >
-          {toggleError}
+          {shoppingList.error}
         </div>
       )}
       {isLoading ? (
@@ -64,11 +51,7 @@ export default function RecipesPage() {
         </div>
       ) : (
         <>
-          <RecipesView
-            recipes={items}
-            inListRecipeIds={selectedRecipeIds}
-            onToggleRecipe={handleToggleRecipe}
-          />
+          <RecipesView recipes={items} shoppingList={shoppingList} />
           {totalCount > items.length && (
             <p className="text-sm text-muted-foreground">
               Showing {items.length} of {totalCount} recipes
