@@ -91,7 +91,12 @@ export function NumericInput({
       return;
     }
     setRawValue(stripped);
-    if (stripped === "" || stripped === "-" || stripped.endsWith(".") || stripped === "-.") {
+    if (stripped === "") {
+      // Not left to blur, because Enter submits a form without it.
+      onChange(null);
+      return;
+    }
+    if (stripped === "-" || stripped.endsWith(".") || stripped === "-.") {
       return;
     }
     const parsed = parseFloat(stripped);

@@ -2,6 +2,7 @@
 
 import AutosizeTextarea from "@/components/shared/autosize-textarea";
 import { ConfirmationButton } from "@/components/shared/confirmation-button";
+import { NumericInput } from "@/components/shared/numeric-input";
 import { Typography } from "@/components/shared/typography";
 import { hermesApi } from "@/app/(hermes)/_api/hermes";
 import { ModelFormInput } from "@/app/(hermes)/_lib/types";
@@ -20,6 +21,13 @@ import React, { ChangeEvent, useMemo, useState } from "react";
 import { ToolSetSelect } from "@/app/(hermes)/_components/tool-set-select";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { hasChanges } from "@/lib/has-changes";
+
+/** Mirrors `ModelDefaults.MaxTokens` in the backend, which chats use when a model has no value. */
+const DEFAULT_MAX_TOKENS = 8192;
+
+function toWholeNumber(value: number | null): number | null {
+  return value === null ? null : Math.trunc(value);
+}
 
 export function ModelForm({
   onSave,
@@ -124,54 +132,49 @@ export function ModelForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Typography variant="h4">Temperature</Typography>
-        <Input
-          type="number"
-          readOnly={isReadOnly}
-          value={model.temperature?.toFixed(2) ?? 0.7}
+        <NumericInput
+          aria-label="Temperature"
+          value={model.temperature}
+          min={0}
           step={0.01}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => {
-            const temperature = parseFloat(e.target.value);
-            if (!isNaN(temperature)) {
-              setModel((prev) => ({ ...prev, temperature }));
-            }
-          }}
-          className="w-full"
+          placeholder="Model default"
+          disabled={isReadOnly}
+          onChange={(temperature) =>
+            setModel((prev) => ({ ...prev, temperature }))
+          }
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Typography variant="h4">Max Tokens</Typography>
-        <Input
-          type="number"
-          readOnly={isReadOnly}
-          value={model.maxTokens ?? 128}
+        <NumericInput
+          aria-label="Max tokens"
+          value={model.maxTokens}
+          min={1}
           step={1}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => {
-            const maxTokens = parseInt(e.target.value);
-            if (!isNaN(maxTokens)) {
-              setModel((prev) => ({ ...prev, maxTokens }));
-            }
-          }}
-          className="w-full"
+          placeholder={`${DEFAULT_MAX_TOKENS.toLocaleString("en-US")} (default)`}
+          disabled={isReadOnly}
+          onChange={(value) =>
+            setModel((prev) => ({ ...prev, maxTokens: toWholeNumber(value) }))
+          }
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <Typography variant="h4">Context Window</Typography>
-        <Input
-          type="number"
-          readOnly={isReadOnly}
-          value={model.contextWindow ?? ""}
+        <NumericInput
+          aria-label="Context window"
+          value={model.contextWindow}
+          min={1}
           step={1}
-          placeholder="e.g. 128000"
-          onChange={(e: ChangeEvent<HTMLInputElement>) => {
-            const contextWindow = parseInt(e.target.value);
+          placeholder="e.g. 128,000"
+          disabled={isReadOnly}
+          onChange={(value) =>
             setModel((prev) => ({
               ...prev,
-              contextWindow: isNaN(contextWindow) ? null : contextWindow,
-            }));
-          }}
-          className="w-full"
+              contextWindow: toWholeNumber(value),
+            }))
+          }
         />
       </div>
 
