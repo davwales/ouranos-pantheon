@@ -9,10 +9,11 @@ import {
 import { Typography } from "@/components/shared/typography";
 import { HeldOutLabel } from "./_components/held-out-label";
 import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { errorOf, useApi } from "@/hooks/use-api";
 import { type Strategy, plutusApi } from "@/app/(plutus)/_api/plutus";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
@@ -142,11 +143,7 @@ export default function StrategiesPage() {
               Create Strategy
             </Button>
           </Link>
-          {fetching ? (
-            <RefreshCw className="animate-spin" />
-          ) : (
-            <RefreshCw onClick={reexecute} className="hover:cursor-pointer" />
-          )}
+          <RefreshButton isRefreshing={fetching} onRefresh={reexecute} />
         </div>
       </div>
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { SymbolTable } from "@/app/(plutus)/plutus/[marketId]/recipes/_components/symbol-table";
-import { type SelectedSymbol } from "@/app/(plutus)/_components/symbol-search";
 import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useApi } from "@/hooks/use-api";
@@ -23,7 +22,6 @@ export default function RecipeDetailPage() {
     marketId: string;
     recipeId: string;
   }>();
-  const [selectedSymbols, setSelectedSymbols] = useState<SelectedSymbol[]>([]);
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [isOutputDialogOpen, setIsOutputDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -141,8 +139,6 @@ export default function RecipeDetailPage() {
           onItemsChange={setInputs}
           isDialogOpen={isInputDialogOpen}
           onDialogOpenChange={setIsInputDialogOpen}
-          selectedSymbols={selectedSymbols}
-          onSymbolsChanged={setSelectedSymbols}
         />
 
         <SymbolTable
@@ -152,8 +148,6 @@ export default function RecipeDetailPage() {
           onItemsChange={setOutputs}
           isDialogOpen={isOutputDialogOpen}
           onDialogOpenChange={setIsOutputDialogOpen}
-          selectedSymbols={selectedSymbols}
-          onSymbolsChanged={setSelectedSymbols}
         />
       </div>
     </div>

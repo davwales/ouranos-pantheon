@@ -1,3 +1,4 @@
+import { formatUtcDate } from "@/lib/format-utc-date";
 import { abbreviateNumber } from "@/components/shared/pretty-number";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,8 +54,8 @@ export function BacktestResultHeader({
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2.5 py-1 text-xs font-medium">
                 <span className="text-muted-foreground">Range:</span>
-                {new Date(backtest.startDate).toLocaleDateString()} -{" "}
-                {new Date(backtest.endDate).toLocaleDateString()}
+                {formatUtcDate(backtest.startDate)} -{" "}
+                {formatUtcDate(backtest.endDate)}
               </span>
               {backtest.randomSeed != null && (
                 <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2.5 py-1 text-xs font-medium">

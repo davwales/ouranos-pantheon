@@ -6,12 +6,17 @@ import {
   extractSort,
 } from "@/components/shared/responsive-data-table/types";
 import { Typography } from "@/components/shared/typography";
-import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
+import {
+  type PlutusState,
+  toFirstPage,
+  usePlutusStore,
+} from "@/app/(plutus)/_stores/plutus-store";
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { errorOf, useApi } from "@/hooks/use-api";
 import { type StrategyDetail, plutusApi } from "@/app/(plutus)/_api/plutus";
-import { Play, RefreshCw } from "lucide-react";
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
@@ -37,11 +42,7 @@ function BacktestsActions({
           Run Backtest
         </Button>
       </Link>
-      {fetching ? (
-        <RefreshCw className="animate-spin" />
-      ) : (
-        <RefreshCw onClick={onRefresh} className="hover:cursor-pointer" />
-      )}
+      <RefreshButton isRefreshing={fetching} onRefresh={onRefresh} />
     </div>
   );
 }
@@ -77,11 +78,16 @@ export default function BacktestsPage() {
     strategyId: string;
   }>();
 
-  const [tableState, setTableState] = usePlutusStore(
+  const [storedState, storedStrategyId, setTableState] = usePlutusStore(
     useShallow((state: PlutusState) => [
       state.backtestsTableState,
+      state.backtestsStrategyId,
       state.setBacktestsTableState,
     ]),
+  );
+  const tableState = useMemo(
+    () => (storedStrategyId === strategyId ? storedState : toFirstPage(storedState)),
+    [storedState, storedStrategyId, strategyId],
   );
 
   const { sortField, sortDirection } = extractSort(tableState.sort);
@@ -132,7 +138,7 @@ export default function BacktestsPage() {
         onRefresh={reexecute}
       />
 
-      {data && data.items.length === 0 ? (
+      {data && data.totalCount === 0 ? (
         <EmptyBacktestsState marketId={marketId} strategyId={strategyId} />
       ) : (
         <ResponsiveDataTable
@@ -142,7 +148,7 @@ export default function BacktestsPage() {
           error={errorOf(backtestsState)}
           onRetry={reexecute}
           state={tableState}
-          onStateChange={setTableState}
+          onStateChange={(state) => setTableState(strategyId, state)}
           pageInfo={pageInfo}
           className="my-2"
         />

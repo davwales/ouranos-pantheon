@@ -5,6 +5,7 @@ import {
   type BacktestStatus,
   type BacktestSummary,
 } from "@/app/(plutus)/_api/plutus";
+import { formatUtcDate } from "@/lib/format-utc-date";
 import Link from "next/link";
 import { HeldOutLabel } from "../../../_components/held-out-label";
 import { StatusChip } from "./status-chip";
@@ -55,15 +56,13 @@ export function makeBacktestColumns(
       id: "startDate",
       header: "Start Date",
       accessorFn: (row) => row.startDate,
-      cell: ({ getValue }) =>
-        new Date(getValue<string>()).toLocaleDateString(),
+      cell: ({ getValue }) => formatUtcDate(getValue<string>()),
     },
     {
       id: "endDate",
       header: "End Date",
       accessorFn: (row) => row.endDate,
-      cell: ({ getValue }) =>
-        new Date(getValue<string>()).toLocaleDateString(),
+      cell: ({ getValue }) => formatUtcDate(getValue<string>()),
     },
     {
       id: "budget",
