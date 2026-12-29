@@ -71,8 +71,6 @@ export function SymbolTable({
   onItemsChange,
   isDialogOpen,
   onDialogOpenChange,
-  selectedSymbols,
-  onSymbolsChanged,
 }: {
   marketId: string;
   title: string;
@@ -80,9 +78,14 @@ export function SymbolTable({
   onItemsChange: (items: TableSymbol[]) => void;
   isDialogOpen: boolean;
   onDialogOpenChange: (open: boolean) => void;
-  selectedSymbols: SelectedSymbol[];
-  onSymbolsChanged: (symbols: SelectedSymbol[]) => void;
 }) {
+  const [selectedSymbols, setSelectedSymbols] = useState<SelectedSymbol[]>([]);
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setSelectedSymbols([]);
+    onDialogOpenChange(open);
+  };
+
   const handleAdd = () => {
     if (selectedSymbols.length > 0) {
       const newItems = [
@@ -94,8 +97,7 @@ export function SymbolTable({
         })),
       ];
       onItemsChange(newItems);
-      onDialogOpenChange(false);
-      onSymbolsChanged([]);
+      handleDialogOpenChange(false);
     }
   };
 
@@ -219,7 +221,7 @@ export function SymbolTable({
             .slice(0, -1)
             .toLowerCase()} to the recipe`}
           open={isDialogOpen}
-          onOpenChange={onDialogOpenChange}
+          onOpenChange={handleDialogOpenChange}
           trigger={
             <Button variant="ghost">
               <Plus className="w-4 h-4 mr-1" />
@@ -230,7 +232,7 @@ export function SymbolTable({
           <div>
             <SymbolSearch
               marketId={marketId}
-              onSymbolsChanged={onSymbolsChanged}
+              onSymbolsChanged={setSelectedSymbols}
             />
 
             <Button

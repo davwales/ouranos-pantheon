@@ -23,7 +23,9 @@ export type PlutusState = {
   strategiesTableState: DataTableState;
   setStrategiesTableState: (state: DataTableState) => void;
   backtestsTableState: DataTableState;
-  setBacktestsTableState: (state: DataTableState) => void;
+  /** The strategy whose backtests were paged through; another one starts on its first page. */
+  backtestsStrategyId: string | null;
+  setBacktestsTableState: (strategyId: string, state: DataTableState) => void;
   openPositionsTableState: DataTableState;
   setOpenPositionsTableState: (state: DataTableState) => void;
   closedPositionsTableState: DataTableState;
@@ -32,7 +34,7 @@ export type PlutusState = {
   resetPagination: () => void;
 };
 
-function toFirstPage(state: DataTableState): DataTableState {
+export function toFirstPage(state: DataTableState): DataTableState {
   return { ...state, pagination: { ...state.pagination, skip: 0 } };
 }
 
@@ -90,7 +92,9 @@ export const usePlutusStore = create<PlutusState>((set) => ({
     filter: EMPTY_FILTER,
     sort: { createdAt: "DESC" },
   },
-  setBacktestsTableState: (state) => set({ backtestsTableState: state }),
+  backtestsStrategyId: null,
+  setBacktestsTableState: (strategyId, state) =>
+    set({ backtestsStrategyId: strategyId, backtestsTableState: state }),
   openPositionsTableState: {
     pagination: { pageSize: 10, skip: 0, take: 10 },
     filter: EMPTY_FILTER,

@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import ResponsiveDataTable from "@/components/shared/responsive-data-table/responsive-data-table";
 import {
   extractFilter,
@@ -10,7 +11,6 @@ import { type PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-
 import { errorOf, useApi } from "@/hooks/use-api";
 import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { formatDistance } from "date-fns";
-import { RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -87,11 +87,7 @@ export default function MarketForecasts() {
           <Typography variant="small">
             Next forecasts generated {timeToRefresh()}
           </Typography>
-          {fetching ? (
-            <RefreshCw className="animate-spin" />
-          ) : (
-            <RefreshCw onClick={reexecute} className="hover:cursor-pointer" />
-          )}
+          <RefreshButton isRefreshing={fetching} onRefresh={reexecute} />
         </div>
       </div>
 

@@ -2,7 +2,6 @@
 
 import { Typography } from "@/components/shared/typography";
 import { SymbolTable } from "@/app/(plutus)/plutus/[marketId]/recipes/_components/symbol-table";
-import { SelectedSymbol } from "@/app/(plutus)/_components/symbol-search";
 import { Button } from "@/components/ui/button";
 import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { RefreshCw } from "lucide-react";
@@ -20,7 +19,6 @@ export default function CreateRecipePage() {
   const [cost, setCost] = useState(0);
   const [inputs, setInputs] = useState<RecipeSymbol[]>([]);
   const [outputs, setOutputs] = useState<RecipeSymbol[]>([]);
-  const [selectedSymbols, setSelectedSymbols] = useState<SelectedSymbol[]>([]);
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [isOutputDialogOpen, setIsOutputDialogOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -86,8 +84,6 @@ export default function CreateRecipePage() {
           onItemsChange={setInputs}
           isDialogOpen={isInputDialogOpen}
           onDialogOpenChange={setIsInputDialogOpen}
-          selectedSymbols={selectedSymbols}
-          onSymbolsChanged={setSelectedSymbols}
         />
 
         <SymbolTable
@@ -97,8 +93,6 @@ export default function CreateRecipePage() {
           onItemsChange={setOutputs}
           isDialogOpen={isOutputDialogOpen}
           onDialogOpenChange={setIsOutputDialogOpen}
-          selectedSymbols={selectedSymbols}
-          onSymbolsChanged={setSelectedSymbols}
         />
       </div>
     </div>

@@ -10,10 +10,11 @@ import {
 import { Typography } from "@/components/shared/typography";
 import TimeFrameSelection from "@/app/(plutus)/_components/time-frame-selection";
 import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { errorOf, useApi } from "@/hooks/use-api";
 import { GetRecipeTradesRow, plutusApi } from "@/app/(plutus)/_api/plutus";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
@@ -162,11 +163,7 @@ export default function RecipesPage() {
               Create Recipe
             </Button>
           </Link>
-          {fetching ? (
-            <RefreshCw className="animate-spin" />
-          ) : (
-            <RefreshCw onClick={reexecute} className="hover:cursor-pointer" />
-          )}
+          <RefreshButton isRefreshing={fetching} onRefresh={reexecute} />
           <TimeFrameSelection />
         </div>
       </div>

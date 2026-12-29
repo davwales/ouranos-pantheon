@@ -1,8 +1,9 @@
 "use client";
 
 import { Typography } from "@/components/shared/typography";
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import { Button } from "@/components/ui/button";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
 
 type PortfolioHeaderProps = {
   fetching: boolean;
@@ -27,11 +28,7 @@ export function PortfolioHeader({
           <Plus className="w-4 h-4 mr-1" />
           Create Position
         </Button>
-        {fetching ? (
-          <RefreshCw className="animate-spin" />
-        ) : (
-          <RefreshCw onClick={onRefresh} className="hover:cursor-pointer" />
-        )}
+        <RefreshButton isRefreshing={fetching} onRefresh={onRefresh} />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshButton } from "@/app/(plutus)/_components/refresh-button";
 import {
   applyExplorerView,
   explorerViewHandler,
@@ -18,7 +19,6 @@ import { errorOf, useApi } from "@/hooks/use-api";
 import { plutusApi } from "@/app/(plutus)/_api/plutus";
 import { type SetExplorerViewAction } from "@/app/(plutus)/_api/plutus-types";
 import { PlutusState, usePlutusStore } from "@/app/(plutus)/_stores/plutus-store";
-import { RefreshCw } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -130,11 +130,7 @@ export default function MarketDetail() {
           <Typography variant="lead">Explorer</Typography>
         </div>
         <div className="flex items-center gap-4">
-          {fetching ? (
-            <RefreshCw className="animate-spin" />
-          ) : (
-            <RefreshCw onClick={reexecute} className="hover:cursor-pointer" />
-          )}
+          <RefreshButton isRefreshing={fetching} onRefresh={reexecute} />
           <TimeFrameSelection />
         </div>
       </div>
