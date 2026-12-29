@@ -1,5 +1,6 @@
 "use client";
 
+import { GuardedLink } from "@/components/shared/guarded-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,7 +11,6 @@ import {
 import { TypedText } from "@/components/shared/typed-text";
 import { cn } from "@/lib/utils";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
@@ -61,9 +61,9 @@ function CrumbOverflowMenu({ crumbs }: { crumbs: BreadcrumbCrumb[] }) {
         <DropdownMenuContent align="start">
           {crumbs.map((crumb) => (
             <DropdownMenuItem key={crumb.href} asChild>
-              <Link href={crumb.href}>
+              <GuardedLink href={crumb.href}>
                 <CrumbLabel crumb={crumb} />
-              </Link>
+              </GuardedLink>
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -90,12 +90,12 @@ function CrumbContent({ crumb, isLast }: { crumb: BreadcrumbCrumb; isLast: boole
     );
   }
   return (
-    <Link
+    <GuardedLink
       href={crumb.href}
       className="block max-w-28 truncate leading-8 text-muted-foreground transition-colors hover:text-foreground sm:max-w-48 md:leading-normal"
     >
       <CrumbLabel crumb={crumb} />
-    </Link>
+    </GuardedLink>
   );
 }
 

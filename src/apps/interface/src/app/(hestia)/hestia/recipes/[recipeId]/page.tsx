@@ -5,6 +5,7 @@ import { useBreadcrumbLabel } from "@/components/shared/breadcrumbs";
 import { useNavBarActions } from "@/components/shared/nav-bar-actions-context";
 import { useApi } from "@/hooks/use-api";
 import useInterval from "@/hooks/use-interval";
+import { confirmLeave } from "@/hooks/use-unsaved-changes-guard";
 import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { useParams } from "next/navigation";
@@ -71,6 +72,13 @@ export default function RecipeDetailPage() {
   }, [isAssistantAvailable, recipeId, assistantActions, setActions, clearActions]);
 
   const handleReimport = async () => {
+    if (
+      !confirmLeave(
+        "You have unsaved changes. Reimport and lose them?",
+      )
+    ) {
+      return;
+    }
     setIsReimporting(true);
     setReimportError(null);
     try {

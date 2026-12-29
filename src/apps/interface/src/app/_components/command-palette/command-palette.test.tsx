@@ -1,5 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { CommandPalette } from "./command-palette";
 
 const push = vi.hoisted(() => vi.fn());
@@ -73,6 +81,19 @@ describe("CommandPalette", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("stays on the page when leaving unsaved changes is declined", async () => {
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    renderHook(() => useUnsavedChangesGuard(true));
+    render(<CommandPalette />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+
+    fireEvent.click(await screen.findByText("Shopping List"));
+
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("switches the theme from an action", async () => {

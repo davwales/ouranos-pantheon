@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { type StrategyDetail } from "@/app/(plutus)/_api/plutus";
 import { Activity, Pencil, Play, Sparkles, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { GuardedLink } from "@/components/shared/guarded-link";
 import { InfoChip } from "./info-chip";
 import { StrategySummaryBadge } from "./strategy-summary-badge";
 
@@ -75,12 +75,12 @@ export function StrategyHeader({
                 label="Updated"
                 value={new Date(data.updatedAt).toLocaleDateString()}
               />
-              <Link
+              <GuardedLink
                 href={`/plutus/${marketId}/strategies/${strategyId}/backtests`}
                 className="inline-flex items-center gap-1 rounded-full border bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
               >
                 View Backtests
-              </Link>
+              </GuardedLink>
             </div>
           </div>
 
