@@ -223,8 +223,9 @@ public sealed class ParameterChromosomeTests
     public void Mutate_WhenAParameterIsLocked_ShouldNeverChangeIt()
     {
         // Arrange
+        // Unseeded, the free gene ends up back at its start about once in 70 runs.
         var space = _space.Lock(["bidOffset"]);
-        var chromosome = new ParameterChromosome(space);
+        var chromosome = new ParameterChromosome(space, new Random(1));
 
         // Act
         for (var i = 0; i < Repetitions; i++)
