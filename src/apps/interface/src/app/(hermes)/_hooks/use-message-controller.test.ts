@@ -84,6 +84,43 @@ function reply(content: string): AsyncGenerator<CompletionChunk> {
   return events([{ $type: "content", content }, { $type: "done" }]);
 }
 
+async function* compaction(...chunks: CompactChunk[]): AsyncGenerator<CompactChunk> {
+  yield* chunks;
+}
+
+function compactedTo(content: string): AsyncGenerator<CompactChunk> {
+  return compaction(
+    { $type: "content", content },
+    { $type: "complete", summaryMessageId: null },
+  );
+}
+
+/** Streams the start of a summary, then waits like a slow model until it is aborted. */
+async function* compactionUntilAborted(signal?: AbortSignal): AsyncGenerator<CompactChunk> {
+  yield { $type: "content", content: "They" };
+  await new Promise((_, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
+}
+
+function greeting(): MessageTree {
+  return {
+    all: [message(Role.User, "Hi", 0), message(Role.Assistant, "Hello", 1)],
+    leafId: "m1",
+  };
+}
+
+function greetingWithSummary(): MessageTree {
+  return {
+    all: [
+      ...greeting().all,
+      message(Role.Summary, "Old summary", 2),
+      message(Role.User, "And then?", 3),
+    ],
+    leafId: "m3",
+  };
+}
+
 function renderController(
   params: {
     conversationId?: string;
@@ -535,12 +572,8 @@ describe("useMessageController", () => {
 
   it("WhenASavedConversationIsCompacted_ShouldSayWhereTheSummaryIsSaved", async () => {
     // Arrange
-    async function* summary(): AsyncGenerator<CompactChunk> {
-      yield { $type: "content", content: "They greeted." };
-      yield { $type: "complete", summaryMessageId: null };
-    }
     vi.mocked(streamCompletion).mockReturnValueOnce(reply("Hello"));
-    vi.mocked(streamCompact).mockReturnValueOnce(summary());
+    vi.mocked(streamCompact).mockReturnValueOnce(compactedTo("They greeted."));
     const { result } = renderController({ conversationId: "c1" });
     await act(() => result.current.addUserMessage("Hi"));
     const last = result.current.messages[1];
@@ -553,7 +586,123 @@ describe("useMessageController", () => {
     expect(added).toMatchObject({ role: Role.Summary, content: "They greeted.", parentId: last.id });
     expect(streamCompact).toHaveBeenCalledWith(
       expect.objectContaining({ summaryMessageId: added.id, parentMessageId: last.id }),
+      expect.any(AbortSignal),
     );
+  });
+
+  it("WhenTheFirstCompactionFails_ShouldSaySoUntilARetrySucceeds", async () => {
+    // Arrange
+    vi.mocked(streamCompact)
+      .mockReturnValueOnce(compaction({ $type: "error", message: "Compaction failed." }))
+      .mockReturnValueOnce(compactedTo("They greeted."));
+    const { result } = renderController({ initialMessages: greeting() });
+
+    // Act
+    await act(() => result.current.compactMessages());
+    const failedWith = result.current.compactionError;
+    const shownAfterFailure = shown(result).map((m) => m.content);
+    await act(() => result.current.retryCompaction());
+
+    // Assert
+    expect(failedWith).toBe("Compaction failed.");
+    expect(shownAfterFailure).toEqual(["Hi", "Hello"]);
+    expect(result.current.compactionError).toBeNull();
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Hello", "They greeted."]);
+  });
+
+  it("WhenACompactionAfterASummaryFails_ShouldRetryItWithTheMessagesAfterThatSummary", async () => {
+    // Arrange
+    vi.mocked(streamCompact)
+      .mockReturnValueOnce(compaction({ $type: "error", message: "Compaction failed." }))
+      .mockReturnValueOnce(compactedTo("They talked more."));
+    const { result } = renderController({ initialMessages: greetingWithSummary() });
+
+    // Act
+    await act(() => result.current.compactMessages());
+    await act(() => result.current.retryCompaction());
+
+    // Assert
+    expect(vi.mocked(streamCompact).mock.calls[1][0].messages.map((m) => m.content)).toEqual([
+      "Hi",
+      "Hello",
+      "Old summary",
+      "And then?",
+    ]);
+    expect(shown(result).map((m) => m.content)).toEqual([
+      "Hi",
+      "Hello",
+      "Old summary",
+      "And then?",
+      "They talked more.",
+    ]);
+  });
+
+  it("WhenReplacingASummaryFails_ShouldShowTheOldOneAndRetryFromWhereItStarted", async () => {
+    // Arrange
+    vi.mocked(streamCompact)
+      .mockReturnValueOnce(compaction({ $type: "error", message: "Compaction failed." }))
+      .mockReturnValueOnce(compactedTo("New summary"));
+    const { result } = renderController({ initialMessages: greetingWithSummary() });
+
+    // Act
+    await act(() => result.current.retryMessage(2));
+    const shownAfterFailure = shown(result).map((m) => m.content);
+    await act(() => result.current.retryCompaction());
+
+    // Assert
+    expect(shownAfterFailure).toEqual(["Hi", "Hello", "Old summary", "And then?"]);
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Hello", "New summary"]);
+  });
+
+  it("WhenTheChatGoesOnAfterAFailedCompaction_ShouldDropTheError", async () => {
+    // Arrange
+    vi.mocked(streamCompact).mockReturnValueOnce(
+      compaction({ $type: "error", message: "Compaction failed." }),
+    );
+    vi.mocked(streamCompletion).mockReturnValueOnce(reply("Fine"));
+    const { result } = renderController({ initialMessages: greeting() });
+    await act(() => result.current.compactMessages());
+
+    // Act
+    await act(() => result.current.addUserMessage("How are you?"));
+
+    // Assert
+    expect(result.current.compactionError).toBeNull();
+  });
+
+  it("WhenACompactionIsStopped_ShouldAbortItAndShowNoError", async () => {
+    // Arrange
+    vi.mocked(streamCompact).mockImplementationOnce((_, signal) => compactionUntilAborted(signal));
+    const { result } = renderController({
+      conversationId: "c1",
+      initialMessages: greeting(),
+    });
+    act(() => void result.current.compactMessages());
+    await waitFor(() => expect(shown(result).at(-1)?.content).toBe("They"));
+
+    // Act
+    act(() => result.current.stop());
+
+    // Assert
+    await waitFor(() => expect(result.current.isGenerating).toBe(false));
+    expect(result.current.isCompacting).toBe(false);
+    expect(result.current.compactionError).toBeNull();
+    expect(shown(result).map((m) => m.content)).toEqual(["Hi", "Hello"]);
+    expect(hermesApi.stopRun).not.toHaveBeenCalled();
+  });
+
+  it("WhenThePageIsLeftDuringACompaction_ShouldLetItFinish", async () => {
+    // Arrange
+    vi.mocked(streamCompact).mockImplementationOnce((_, signal) => compactionUntilAborted(signal));
+    const { result, unmount } = renderController({ initialMessages: greeting() });
+    act(() => void result.current.compactMessages());
+    await waitFor(() => expect(shown(result).at(-1)?.content).toBe("They"));
+
+    // Act
+    unmount();
+
+    // Assert
+    expect(vi.mocked(streamCompact).mock.lastCall?.[1]?.aborted).toBe(false);
   });
 });
 
