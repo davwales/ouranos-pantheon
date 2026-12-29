@@ -234,6 +234,26 @@ describe("RecipeDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the recipe usable and shows the reason when a reimport failed", async () => {
+    vi.mocked(hestiaApi.getRecipe).mockResolvedValueOnce(
+      mockRecipe({
+        importStatus: "Imported",
+        importFailureReason: "The recipe page could not be loaded.",
+      }),
+    );
+
+    render(<RecipeDetailPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The recipe page could not be loaded.",
+    );
+    expect(screen.getByText("granulated sugar")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Add to Shopping List" }),
+    ).toBeEnabled();
+  });
+
   it("reimports the recipe and shows the importing view when Reimport clicked", async () => {
     vi.mocked(hestiaApi.getRecipe)
       .mockResolvedValueOnce(mockRecipe())

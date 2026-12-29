@@ -148,6 +148,15 @@ export default function RecipeDetailPage() {
           {toggleError}
         </div>
       )}
+      {data.importStatus === "Imported" && data.importFailureReason && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          The last reimport failed, so the recipe was left as it was.{" "}
+          {data.importFailureReason}
+        </div>
+      )}
       {data.importStatus === "Importing" ? (
         <RecipeImportingView />
       ) : data.importStatus === "Failed" ? (

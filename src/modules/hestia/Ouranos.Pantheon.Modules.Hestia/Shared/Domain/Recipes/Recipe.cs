@@ -420,13 +420,17 @@ public sealed record Recipe : BaseEventSourcedEntity
     /// <summary>
     /// Marten convention: evolve the aggregate by applying a
     /// <see cref="RecipeImportFailed"/> event to the current state
-    /// (functional fold).
+    /// (functional fold). A recipe that already has content stays imported, so a
+    /// failed reimport doesn't lock it.
     /// </summary>
     public static Recipe Apply(RecipeImportFailed @event, Recipe current)
     {
         return current with
         {
-            ImportStatus = RecipeImportStatus.Failed,
+            ImportStatus =
+                current.Ingredients.Count > 0
+                    ? RecipeImportStatus.Imported
+                    : RecipeImportStatus.Failed,
             ImportFailureReason = @event.Reason,
         };
     }

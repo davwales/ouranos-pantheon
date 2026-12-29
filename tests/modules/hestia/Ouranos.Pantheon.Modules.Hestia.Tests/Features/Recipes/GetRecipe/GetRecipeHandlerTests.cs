@@ -86,7 +86,7 @@ public sealed class GetRecipeHandlerTests
                 "The page contains no usable recipe metadata.",
                 DateTimeOffset.UtcNow
             ),
-            BuildRecipe(id)
+            Recipe.CreateImport(id, "https://example.com/cake", DateTimeOffset.UtcNow).State
         );
         _session
             .LoadAsync<Recipe>(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
