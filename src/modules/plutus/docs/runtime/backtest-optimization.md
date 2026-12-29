@@ -69,7 +69,8 @@ closed position), equity is sampled daily, and every sale is taxed per unit by
   whose capped fill is worth less than `MinFillFraction` (default 10%) of its intended budget
   is skipped, and the next-best candidate takes the slot.
 - **Price impact**: square-root slippage on the filled volume, capped at 5%.
-- **End of run**: volume the cap could not sell is marked at the last day's minimum price.
+- **End of run**: the last day only sells, because an entry would be liquidated the same day.
+  Volume the cap could not sell is marked at the last day's minimum price.
 
 **Flip** (`FlipSimulator`) models a trader who checks in every few hours over side-aware
 5-minute bars. Markets that report each bucket as two unlabelled trades (the average buy-side
