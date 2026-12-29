@@ -27,7 +27,9 @@ sequenceDiagram
 
 Import failures are appended to the stream as `RecipeImportFailed` events. Their reasons are
 short user-facing messages (the exception is logged, never stored). `ReimportRecipe` reruns the
-same flow for an existing recipe, and returns 409 while an import is still in progress.
+same flow for an existing recipe, and returns 409 while an import is still in progress. When a
+reimport fails, the recipe keeps its content and stays `Imported`, with the failure reason shown
+above it. Only a recipe without content becomes `Failed`.
 
 Every import ends as imported or failed, never stuck importing:
 

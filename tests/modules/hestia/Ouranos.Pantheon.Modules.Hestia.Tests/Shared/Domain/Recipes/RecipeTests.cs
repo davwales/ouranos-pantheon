@@ -977,6 +977,36 @@ public sealed class RecipeTests
         result.ImportFailureReason.ShouldBe("The page contains no usable recipe metadata.");
     }
 
+    [Fact]
+    public void Apply_WhenAReimportFails_ShouldKeepTheContentAndImportedStatus()
+    {
+        // Arrange
+        var recipe = Recipe
+            .Create(
+                Guid.NewGuid(),
+                "Chocolate Cake",
+                "https://example.com/cake",
+                ValidSteps(),
+                ValidIngredients(),
+                ""
+            )
+            .State;
+        var importing = recipe.Reimport(DateTimeOffset.UtcNow).State;
+        var @event = new RecipeImportFailed(
+            "The recipe page could not be loaded.",
+            DateTimeOffset.UtcNow
+        );
+
+        // Act
+        var result = Recipe.Apply(@event, importing);
+
+        // Assert
+        result.ImportStatus.ShouldBe(RecipeImportStatus.Imported);
+        result.ImportFailureReason.ShouldBe("The recipe page could not be loaded.");
+        result.Steps.ShouldBe(ValidSteps());
+        result.Ingredients.ShouldBe(ValidIngredients());
+    }
+
     private static readonly RecipeDetails SampleDetails = new(
         "8 slices",
         15,
