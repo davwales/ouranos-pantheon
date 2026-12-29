@@ -82,6 +82,11 @@ hypertables; continuous aggregates back the market views, and `plutus.latest_sig
 plain materialized view refreshed by the signal job. Strategy configurations are one
 polymorphic `jsonb` column keyed by mode.
 
+Raw signals are kept for 7 days and compressed after 1. Their 30-minute history
+(`plutus.signal_history_30m`) is compressed after 10 days and kept for 1 year. The history's
+refresh reaches back 5 days: it must stay shorter than the raw retention, because refreshing over
+dropped chunks erases the history built from them, and shorter than the history's compression age.
+
 ## Configuration
 
 All settings bind from `Ouranos:Plutus` (`PlutusOptions`):
