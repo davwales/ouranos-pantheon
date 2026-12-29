@@ -34,7 +34,7 @@ public sealed class MarketAnalystPromptTests
                 Trend (time avg/vol): 10-08 08:00 1150/400, 10-08 10:00 1200/0
 
                 ## Rows in view (11-12 of 42; sorted by Roi desc; filter TotalVolume:gte:2)
-                Name | Min | Max | Avg | Vol | Txns | Margin | ROI | Gain
+                Name | Low | High | Avg | Vol | Txns | Margin | ROI | Gain
                 Twisted bow | 1.42B | 1.51B | 1.47B | 2 | 2 | 85M | 6% | 170M
                 Rune platebody | 38K | 39.5K | 38.5K | 12K | 1500 | 710 | 1.9% | 88.8K
                 """
@@ -121,12 +121,12 @@ public sealed class MarketAnalystPromptTests
             "Darksteel ore",
             "HQ",
             TotalSpent: 0,
-            MinPrice: 0,
-            MaxPrice: 0,
+            LowPrice: 0,
+            HighPrice: 0,
             TotalVolume: 0,
             NumTransactions: 0,
             Limit: 0,
-            Tax: 0
+            Margin: 0
         );
         var snapshot = Factory.Snapshot(view: Factory.View(row));
 

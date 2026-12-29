@@ -112,7 +112,7 @@ public sealed class FindSymbolsToolTests
                     {
                         SymbolSubcode = "p2p",
                         TotalVolume = 0,
-                        MinPrice = 0,
+                        LowPrice = 0,
                     }
                 )
             );

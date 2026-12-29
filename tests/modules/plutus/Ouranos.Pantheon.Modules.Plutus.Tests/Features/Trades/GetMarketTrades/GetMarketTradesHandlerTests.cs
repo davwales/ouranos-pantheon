@@ -60,13 +60,18 @@ public sealed class GetMarketTradesHandlerTests
             symbol.Id,
             TimeFrame.OneDay,
             TotalSpent: 1000m,
-            MinPrice: 90m,
-            MaxPrice: 110m,
+            MinPrice: 1m,
+            MaxPrice: 9_000m,
             TotalVolume: 10m,
             NumTransactions: 5,
             Limit: 100m,
-            Tax: 1m
-        );
+            Tax: 180m
+        )
+        {
+            LowPrice = 90m,
+            HighPrice = 110m,
+            Margin = 19m,
+        };
 
         await _dbContext.SeedData(market);
         await _dbContext.SeedData(symbol);
@@ -123,13 +128,18 @@ public sealed class GetMarketTradesHandlerTests
                     symbol.Id,
                     TimeFrame.OneDay,
                     TotalSpent: 1000m,
-                    MinPrice: 90m,
-                    MaxPrice: 110m,
+                    MinPrice: 1m,
+                    MaxPrice: 9_000m,
                     TotalVolume: 10m,
                     NumTransactions: 5,
                     Limit: 100m,
-                    Tax: 1m
+                    Tax: 180m
                 )
+                {
+                    LowPrice = 90m,
+                    HighPrice = 110m,
+                    Margin = 19m,
+                }
             );
         }
 
@@ -182,13 +192,18 @@ public sealed class GetMarketTradesHandlerTests
                     symbol.Id,
                     TimeFrame.OneDay,
                     TotalSpent: 1000m,
-                    MinPrice: 90m,
-                    MaxPrice: 110m,
+                    MinPrice: 1m,
+                    MaxPrice: 9_000m,
                     TotalVolume: 10m,
                     NumTransactions: 5,
                     Limit: limit,
-                    Tax: 1m
+                    Tax: 180m
                 )
+                {
+                    LowPrice = 90m,
+                    HighPrice = 110m,
+                    Margin = 19m,
+                }
             );
         }
 
@@ -248,12 +263,12 @@ public sealed class GetMarketTradesHandlerTests
             "Symbol",
             "NQ",
             TotalSpent: 1000m,
-            MinPrice: 90m,
-            MaxPrice: 110m,
+            LowPrice: 90m,
+            HighPrice: 110m,
             TotalVolume: 10m,
             NumTransactions: 5,
             Limit: 100m,
-            Tax: 1m
+            Margin: 19m
         );
 
         // Act & Assert
@@ -261,23 +276,22 @@ public sealed class GetMarketTradesHandlerTests
         response.SymbolName.ShouldBe("Symbol");
         response.SymbolSubcode.ShouldBe("NQ");
         response.TotalSpent.ShouldBe(1000m);
-        response.MinPrice.ShouldBe(90m);
-        response.MaxPrice.ShouldBe(110m);
+        response.LowPrice.ShouldBe(90m);
+        response.HighPrice.ShouldBe(110m);
         response.TotalVolume.ShouldBe(10m);
         response.NumTransactions.ShouldBe(5);
         response.Limit.ShouldBe(100m);
-        response.Tax.ShouldBe(1m);
-        response.Margin.ShouldBe(110m - 90m - 1m);
+        response.Margin.ShouldBe(19m);
         response.AveragePrice.ShouldBe(1000m / 10m);
-        response.Roi.ShouldBe((110m - 90m - 1m) / 90m);
+        response.Roi.ShouldBe(19m / 90m);
         response.TotalGain.ShouldBe(19m * 10m);
     }
 
     [Theory]
     [InlineData("symbolName")]
     [InlineData("symbolSubcode")]
-    [InlineData("minPrice")]
-    [InlineData("maxPrice")]
+    [InlineData("lowPrice")]
+    [InlineData("highPrice")]
     [InlineData("averagePrice")]
     [InlineData("totalVolume")]
     [InlineData("limit")]
@@ -340,13 +354,18 @@ public sealed class GetMarketTradesHandlerTests
                     symbolId,
                     TimeFrame.OneDay,
                     TotalSpent: 1000m,
-                    MinPrice: 90m,
-                    MaxPrice: 110m,
+                    MinPrice: 1m,
+                    MaxPrice: 9_000m,
                     TotalVolume: 10m,
                     NumTransactions: 5,
                     Limit: 100m,
-                    Tax: 1m
+                    Tax: 180m
                 )
+                {
+                    LowPrice = 90m,
+                    HighPrice = 110m,
+                    Margin = 19m,
+                }
             );
         }
 

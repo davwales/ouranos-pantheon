@@ -75,12 +75,12 @@ internal static class MarketAnalystSnapshotFactory
             "Twisted bow",
             null,
             TotalSpent: 2930000000,
-            MinPrice: 1420000000,
-            MaxPrice: 1510000000,
+            LowPrice: 1420000000,
+            HighPrice: 1510000000,
             TotalVolume: 2,
             NumTransactions: 2,
             Limit: 8,
-            Tax: 5000000
+            Margin: 85000000
         );
     }
 
@@ -91,12 +91,12 @@ internal static class MarketAnalystSnapshotFactory
             "Rune platebody",
             null,
             TotalSpent: 462000000,
-            MinPrice: 38000,
-            MaxPrice: 39500,
+            LowPrice: 38000,
+            HighPrice: 39500,
             TotalVolume: 12000,
             NumTransactions: 1500,
             Limit: 125,
-            Tax: 790
+            Margin: 710
         );
     }
 

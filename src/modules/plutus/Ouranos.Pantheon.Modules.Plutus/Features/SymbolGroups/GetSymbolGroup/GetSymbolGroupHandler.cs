@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Ouranos.Pantheon.Modules.Plutus.Features.SymbolGroups.GetSymbolGroup.Schemas;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
@@ -50,7 +51,7 @@ public sealed class GetSymbolGroupHandler
         var symbols = group
             .Members.Select(m =>
             {
-                var foundSnapshot = snapshotLookup.TryGetValue(m.SymbolId, out var snap);
+                var snapshot = snapshotLookup.GetValueOrDefault(m.SymbolId);
                 var foundSignalScore = signalLookup.TryGetValue(m.SymbolId, out var signalScore);
 
                 return new SymbolGroupSymbolResponse(
@@ -59,14 +60,9 @@ public sealed class GetSymbolGroupHandler
                     m.Symbol.Subcode,
                     m.Symbol.Name,
                     m.AddedAt,
-                    Volume: foundSnapshot ? snap.TotalVolume : null,
-                    Gain: foundSnapshot
-                        ? (snap.MaxPrice - snap.MinPrice - snap.Tax)
-                            * (snap.TotalVolume > snap.Limit ? snap.Limit : snap.TotalVolume)
-                        : null,
-                    Roi: foundSnapshot && snap.MinPrice > 0
-                        ? (snap.MaxPrice - snap.MinPrice - snap.Tax) / snap.MinPrice
-                        : null,
+                    Volume: snapshot?.TotalVolume,
+                    Gain: snapshot?.TotalGain,
+                    Roi: snapshot?.Roi,
                     SignalScore: foundSignalScore ? signalScore : null
                 );
             })
@@ -83,10 +79,7 @@ public sealed class GetSymbolGroupHandler
     }
 
     private async Task<(
-        Dictionary<
-            Id<Symbol>,
-            (decimal MinPrice, decimal MaxPrice, decimal TotalVolume, decimal Limit, decimal Tax)
-        >,
+        Dictionary<Id<Symbol>, MarketTradeSnapshot>,
         Dictionary<Id<Symbol>, decimal>
     )> LoadLookupsAsync(
         List<Id<Symbol>> memberIds,
@@ -102,11 +95,7 @@ public sealed class GetSymbolGroupHandler
         var snapshots = await _dbContext
             .MarketTradeSnapshots.AsNoTracking()
             .Where(s => memberIds.Contains(s.SymbolId) && s.TimeFrame == query.TimeFrame)
-            .ToDictionaryAsync(
-                s => s.SymbolId,
-                s => (s.MinPrice, s.MaxPrice, s.TotalVolume, s.Limit, s.Tax),
-                cancellationToken
-            );
+            .ToDictionaryAsync(s => s.SymbolId, cancellationToken);
 
         var signalRows = await _dbContext
             .LatestSignals.AsNoTracking()

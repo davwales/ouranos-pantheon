@@ -6,6 +6,7 @@ using Ouranos.Pantheon.Modules.Plutus.Features.SymbolGroups.GetAllSymbolGroups.S
 using Ouranos.Pantheon.Modules.Plutus.Shared.Database;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.SymbolGroups;
 using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Symbols;
+using Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Trades;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common.Filtering;
@@ -117,7 +118,7 @@ public sealed class GetAllSymbolGroupsHandler
     }
 
     private async Task<(
-        Dictionary<Id<Symbol>, SnapshotData>,
+        Dictionary<Id<Symbol>, MarketTradeSnapshot>,
         Dictionary<Id<Symbol>, decimal>
     )> LoadLookupsAsync(
         List<Id<Symbol>> symbolIds,
@@ -133,15 +134,7 @@ public sealed class GetAllSymbolGroupsHandler
         var snapshots = await _dbContext
             .MarketTradeSnapshots.AsNoTracking()
             .Where(s => symbolIds.Contains(s.SymbolId) && s.TimeFrame == input.TimeFrame)
-            .Select(s => new SnapshotData(
-                s.SymbolId,
-                s.MinPrice,
-                s.MaxPrice,
-                s.TotalVolume,
-                s.Limit,
-                s.Tax
-            ))
-            .ToListAsync(cancellationToken);
+            .ToDictionaryAsync(s => s.SymbolId, cancellationToken);
 
         var signalRows = await _dbContext
             .LatestSignals.AsNoTracking()
@@ -152,12 +145,12 @@ public sealed class GetAllSymbolGroupsHandler
             .GroupBy(r => r.SymbolId)
             .ToDictionary(g => g.Key, g => g.Average(r => r.LastValue));
 
-        return (snapshots.ToDictionary(s => s.SymbolId), signalData);
+        return (snapshots, signalData);
     }
 
     private static GetAllSymbolGroupsResponse ProjectGroup(
         SymbolGroup group,
-        Dictionary<Id<Symbol>, SnapshotData> snapshotLookup,
+        Dictionary<Id<Symbol>, MarketTradeSnapshot> snapshotLookup,
         Dictionary<Id<Symbol>, decimal> signalLookup
     )
     {
@@ -180,17 +173,8 @@ public sealed class GetAllSymbolGroupsHandler
             group.Description,
             SymbolCount: memberIds.Count,
             TotalVolume: groupSnapshots.Count > 0 ? groupSnapshots.Sum(s => s.TotalVolume) : null,
-            TotalGain: groupSnapshots.Count > 0
-                ? groupSnapshots.Sum(s =>
-                    (s.MaxPrice - s.MinPrice - s.Tax)
-                    * (s.TotalVolume > s.Limit ? s.Limit : s.TotalVolume)
-                )
-                : null,
-            AverageRoi: groupSnapshots.Count > 0 && groupSnapshots.Any(s => s.MinPrice > 0)
-                ? groupSnapshots
-                    .Where(s => s.MinPrice > 0)
-                    .Average(s => (s.MaxPrice - s.MinPrice - s.Tax) / s.MinPrice)
-                : null,
+            TotalGain: groupSnapshots.Count > 0 ? groupSnapshots.Sum(s => s.TotalGain) : null,
+            AverageRoi: groupSnapshots.Average(s => s.Roi),
             AverageOverallScore: groupSignalScores.Count > 0 ? groupSignalScores.Average() : null,
             BullishCount: groupSignalScores.Count(score => score > 0),
             BearishCount: groupSignalScores.Count(score => score < 0)

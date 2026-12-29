@@ -3,22 +3,26 @@ using Ouranos.Pantheon.Modules.Shared.Contract.Domain;
 
 namespace Ouranos.Pantheon.Modules.Plutus.Features.Trades.GetMarketTrades.Schemas;
 
+/// <param name="LowPrice">
+/// The low end of the usual price range. The cheapest trades are left out, so one mistyped price
+/// can't set it.
+/// </param>
+/// <param name="HighPrice">The high end of the usual price range, without the dearest trades.</param>
+/// <param name="Margin">What a unit bought low and sold high leaves after tax.</param>
 public sealed record GetMarketTradesResponse(
     Id<Symbol> SymbolId,
     string SymbolName,
     string? SymbolSubcode,
     decimal TotalSpent,
-    decimal MinPrice,
-    decimal MaxPrice,
+    decimal LowPrice,
+    decimal HighPrice,
     decimal TotalVolume,
     int NumTransactions,
     decimal Limit,
-    decimal Tax
+    decimal Margin
 )
 {
-    public decimal Margin => MaxPrice - MinPrice - Tax;
     public decimal AveragePrice => TotalSpent / TotalVolume;
-    public decimal Roi => (MaxPrice - MinPrice - Tax) / MinPrice;
-    public decimal TotalGain =>
-        (MaxPrice - MinPrice - Tax) * (TotalVolume > Limit ? Limit : TotalVolume);
+    public decimal Roi => Margin / LowPrice;
+    public decimal TotalGain => Margin * Math.Min(TotalVolume, Limit);
 }
