@@ -112,6 +112,7 @@ export function useMessageController(params: {
   retryMessage: (index: number) => Promise<void>;
   retryGeneration: () => Promise<void>;
   compactMessages: () => Promise<void>;
+  retryCompaction: () => Promise<void>;
   showBranch: (messageId: string) => void;
 } {
   const {
@@ -133,7 +134,11 @@ export function useMessageController(params: {
   const [tree, setTree] = useState(initialMessages);
   const messages = useMemo(() => branchOf(tree), [tree]);
   const [isCompacting, setIsCompacting] = useState(false);
-  const [compactionError, setCompactionError] = useState<string | null>(null);
+  /** The compaction that failed, and the message it summarized up to. */
+  const [failedCompaction, setFailedCompaction] = useState<{
+    error: string;
+    leafId: string | null;
+  } | null>(null);
   const [tokenUsage, setTokenUsage] = useState<TokenUsage | null>(
     initialTokenUsage,
   );
@@ -142,6 +147,8 @@ export function useMessageController(params: {
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  /** Not aborted when the page is left, so the server still saves the summary. */
+  const compactionAbortRef = useRef<AbortController | null>(null);
   const isResumingRef = useRef(false);
   /** What the last turn was sent with, to put back when it never reached the server. */
   const attemptedRef = useRef<MessageTree | null>(null);
@@ -179,6 +186,7 @@ export function useMessageController(params: {
       const controller = new AbortController();
       abortRef.current = controller;
       setGenerationError(null);
+      setFailedCompaction(null);
       setSaveError(null);
       setStreamingParts([]);
       setTree((prev) => append(prev, { id: replyId, role: Role.Assistant, content: "" }));
@@ -361,7 +369,9 @@ export function useMessageController(params: {
   // A saved conversation's turn is stopped on the server, which ends the stream; aborting would
   // only stop watching it.
   const stop = useCallback(() => {
-    if (conversationId) {
+    if (compactionAbortRef.current) {
+      compactionAbortRef.current.abort();
+    } else if (conversationId) {
       hermesApi.stopRun(conversationId).catch(() => abortRef.current?.abort());
     } else {
       abortRef.current?.abort();
@@ -389,6 +399,7 @@ export function useMessageController(params: {
   const save = useCallback(
     async (next: MessageTree, request: (conversationId: string) => Promise<unknown>) => {
       setSaveError(null);
+      setFailedCompaction(null);
       setTree(next);
       if (!conversationId) return true;
 
@@ -456,6 +467,7 @@ export function useMessageController(params: {
 
       const leafId = latestLeafOf(tree.all, messageId);
       setTree({ ...tree, leafId });
+      setFailedCompaction(null);
       onShownBranchChange?.(leafId);
     },
     [tree, isGenerating, isCompacting, onShownBranchChange],
@@ -468,30 +480,40 @@ export function useMessageController(params: {
     const messagesToCompact = branchOf(current);
     if (!messagesToCompact.some((m) => m.role === Role.User || m.role === Role.Assistant)) return;
 
+    const controller = new AbortController();
+    compactionAbortRef.current = controller;
     setIsCompacting(true);
-    setCompactionError(null);
+    setFailedCompaction(null);
 
     const summaryId = generateID();
     let summary = "";
     setTree(append(current, { id: summaryId, role: Role.Summary, content: "" }));
 
-    const failCompaction = (message: string) => {
-      setTree((prev) => prune(prev, summaryId));
-      setCompactionError(message);
+    const endCompaction = () => {
+      compactionAbortRef.current = null;
       setIsCompacting(false);
+    };
+
+    const failCompaction = (error: string) => {
+      setTree((prev) => prune(prev, summaryId));
+      setFailedCompaction({ error, leafId: current.leafId });
+      endCompaction();
     };
 
     await startStream({
       generator: () =>
-        streamCompact({
-          ...(conversationId
-            ? { conversationId, summaryMessageId: summaryId, parentMessageId: current.leafId }
-            : {}),
-          modelIdentifier: model.modelIdentifier,
-          personaName: persona.name,
-          personaDescription: persona.description,
-          messages: messagesToCompact,
-        }),
+        streamCompact(
+          {
+            ...(conversationId
+              ? { conversationId, summaryMessageId: summaryId, parentMessageId: current.leafId }
+              : {}),
+            modelIdentifier: model.modelIdentifier,
+            personaName: persona.name,
+            personaDescription: persona.description,
+            messages: messagesToCompact,
+          },
+          controller.signal,
+        ),
       chunkHandlers: {
         onContent: (content) => {
           summary += content;
@@ -506,14 +528,18 @@ export function useMessageController(params: {
           setTokenUsage(compactUsage);
           onTokenUsageChange?.(compactUsage);
         },
-        onComplete: () => {
-          setIsCompacting(false);
-        },
+        onComplete: endCompaction,
         onErrorMessage: (message) => {
           failCompaction(message);
         },
       },
       onError: (error) => {
+        if (controller.signal.aborted) {
+          setTree((prev) => prune(prev, summaryId));
+          endCompaction();
+          return;
+        }
+
         console.error("Error compacting conversation:", error);
         failCompaction("Compaction failed. Please try again.");
       },
@@ -529,6 +555,14 @@ export function useMessageController(params: {
   ]);
 
   const compactMessages = useCallback(() => compact(tree), [compact, tree]);
+
+  // A summary that could not be replaced is shown again, so the retry goes back to where the
+  // failed compaction started.
+  const retryCompaction = useCallback(async () => {
+    if (failedCompaction) {
+      await compact({ ...tree, leafId: failedCompaction.leafId });
+    }
+  }, [compact, tree, failedCompaction]);
 
   // Retrying a reply or a summary starts a branch beside it: the original, and whatever followed
   // it, can be returned to. Retrying a user message asks for the reply it never got.
@@ -573,7 +607,7 @@ export function useMessageController(params: {
     saveError,
     stop,
     isCompacting,
-    compactionError,
+    compactionError: failedCompaction?.error ?? null,
     tokenUsage,
     addUserMessage,
     editMessage,
@@ -581,6 +615,7 @@ export function useMessageController(params: {
     retryMessage,
     retryGeneration,
     compactMessages,
+    retryCompaction,
     showBranch,
   };
 }

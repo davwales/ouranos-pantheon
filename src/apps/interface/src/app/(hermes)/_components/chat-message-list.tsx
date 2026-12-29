@@ -25,11 +25,9 @@ export default function ChatMessageList({
   personaName,
   isGenerating,
   isCompacting,
-  compactionError,
   onEditMessage,
   onDeleteMessage,
   onRetryMessage,
-  onRetryCompact,
   onShowBranch,
   className,
   ...props
@@ -43,11 +41,9 @@ export default function ChatMessageList({
   onEditMessage?: (index: number) => void;
   onDeleteMessage?: (index: number) => void;
   onRetryMessage?: (index: number) => void;
-  onRetryCompact?: () => void;
   onShowBranch?: (messageId: string) => void;
   isGenerating?: boolean;
   isCompacting?: boolean;
-  compactionError?: string | null;
 }) {
   const { contentRef, isAtBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>();
   const lastUserMessageId = messages.findLast((m) => m.role === Role.User)?.id;
@@ -98,8 +94,6 @@ export default function ChatMessageList({
     }
   };
 
-  const lastSummaryIndex = messages.findLastIndex((m) => m.role === Role.Summary);
-
   return (
     <div ref={contentRef} className={className} {...props}>
       {messages.map((msg, index) => {
@@ -123,9 +117,6 @@ export default function ChatMessageList({
               <SummaryView
                 content={msg.content}
                 isCompacting={!!isCompacting}
-                compactionError={compactionError ?? null}
-                isLastSummary={lastSummaryIndex === index}
-                onRetryCompact={() => onRetryCompact?.()}
               />
             )}
             <div className="group/message mt-4 mx-2">

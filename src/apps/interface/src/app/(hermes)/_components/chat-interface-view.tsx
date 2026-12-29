@@ -127,6 +127,7 @@ export default function ChatInterfaceView({
     retryMessage,
     retryGeneration,
     compactMessages,
+    retryCompaction,
     showBranch,
   } = useMessageController({
     initialMessages: initialMessages ?? EMPTY_TREE,
@@ -365,31 +366,22 @@ export default function ChatInterfaceView({
           onRetryMessage={handleMessageRetry}
           isGenerating={isGenerating}
           isCompacting={isCompacting}
-          compactionError={compactionError}
-          onRetryCompact={() => {
-            const lastSummaryIndex = messages.findLastIndex(
-              (m) => m.role === Role.Summary,
-            );
-            if (lastSummaryIndex !== -1) {
-              retryMessage(lastSummaryIndex);
-            }
-          }}
           className="mb-2"
         />
       </ImageActionsContext.Provider>
-      {(generationError || saveError || attachError) && (
+      {(compactionError || generationError || saveError || attachError) && (
         <div
           role="alert"
           className="mx-auto flex w-full max-w-3xl items-center gap-2 px-2 text-sm text-destructive"
         >
-          <p>{generationError || saveError || attachError}</p>
-          {generationError && (
+          <p>{compactionError || generationError || saveError || attachError}</p>
+          {(compactionError || generationError) && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={isGenerating || isCompacting}
-              onClick={() => void retryGeneration()}
+              onClick={() => void (compactionError ? retryCompaction() : retryGeneration())}
             >
               Retry
             </Button>

@@ -124,9 +124,10 @@ messages that fit the rest are kept, older ones are dropped with a note to the
 model, and a single newest message that exceeds the budget on its own is truncated. Every
 failure (nothing to compact, a stream error, or a summary that comes back empty because
 reasoning used up the output budget) ends the stream with an `error` event and saves nothing;
-the Interface shows the message and removes the placeholder summary. After a successful
-compaction the conversation's token usage is the summary's size, because the summary is the
-whole context the next turn starts from.
+the Interface removes the placeholder summary and shows the message with a Retry for that
+compaction. Stop aborts the request, which also saves nothing. After a successful compaction the
+conversation's token usage is the summary's size, because the summary is the whole context the
+next turn starts from.
 
 The Interface folds the events into the shared assistant turn UI. Saved replies render from
 their parts; older messages without parts fall back to `<think>` tag parsing.
