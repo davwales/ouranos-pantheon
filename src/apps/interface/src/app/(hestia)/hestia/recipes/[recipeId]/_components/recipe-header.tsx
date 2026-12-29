@@ -17,6 +17,7 @@ export type RecipeHeaderProps = {
   onReimport?: () => void;
   isReimporting?: boolean;
   isInList: boolean;
+  isInListPending?: boolean;
   onToggleInList: () => void;
 };
 
@@ -29,6 +30,7 @@ export function RecipeHeader({
   onReimport,
   isReimporting = false,
   isInList,
+  isInListPending = false,
   onToggleInList,
 }: RecipeHeaderProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -65,6 +67,7 @@ export function RecipeHeader({
           disabled={
             isReimporting || isShoppingListActionDisabled(data.importStatus)
           }
+          isPending={isInListPending}
         />
         <Button
           variant="outline"

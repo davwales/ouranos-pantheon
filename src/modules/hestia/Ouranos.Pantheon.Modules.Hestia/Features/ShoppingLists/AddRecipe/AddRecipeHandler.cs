@@ -1,28 +1,27 @@
 using Ardalis.GuardClauses;
 using Microsoft.Extensions.Logging;
-using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe.Schemas;
+using Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe.Schemas;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Database;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.Recipes;
 using Ouranos.Pantheon.Modules.Hestia.Shared.Domain.ShoppingLists;
 using Ouranos.Pantheon.Modules.Shared.Contract.Application;
+using Ouranos.Pantheon.Modules.Shared.Contract.Application.Common;
 using Ouranos.Pantheon.Modules.Shared.Contract.Extensions;
 
-namespace Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.ToggleRecipe;
+namespace Ouranos.Pantheon.Modules.Hestia.Features.ShoppingLists.AddRecipe;
 
-public sealed class ToggleRecipeHandler(
-    ILogger<ToggleRecipeHandler> logger,
-    IHestiaMartenStore store
-) : IPantheonHandler<ToggleRecipeInput, ToggleRecipeResponse>
+public sealed class AddRecipeHandler(ILogger<AddRecipeHandler> logger, IHestiaMartenStore store)
+    : IPantheonHandler<AddRecipeInput, IdResponse<Recipe>>
 {
-    private readonly ILogger<ToggleRecipeHandler> _logger = Guard.Against.Null(logger);
+    private readonly ILogger<AddRecipeHandler> _logger = Guard.Against.Null(logger);
     private readonly IHestiaMartenStore _store = Guard.Against.Null(store);
 
-    public async Task<ToggleRecipeResponse> Handle(
-        ToggleRecipeInput command,
+    public async Task<IdResponse<Recipe>> Handle(
+        AddRecipeInput command,
         CancellationToken cancellationToken = default
     )
     {
-        _logger.LogTrace("Attempting to handle toggle recipe command '{@command}'.", command);
+        _logger.LogTrace("Attempting to handle add recipe command '{@command}'.", command);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!command.RecipeId.TryGetStreamId(out var streamId))
@@ -37,26 +36,26 @@ public sealed class ToggleRecipeHandler(
         var list = await session.LoadAsync<ShoppingList>(ShoppingList.FixedId, cancellationToken)
             ?? new ShoppingList();
 
-        var wasInList = list.RecipeIds.Contains(command.RecipeId);
-        if (wasInList)
+        if (list.RecipeIds.Contains(command.RecipeId))
         {
-            list.RecipeIds.Remove(command.RecipeId);
+            _logger.LogDebug(
+                "Recipe '{recipeId}' is already on the shopping list.",
+                command.RecipeId
+            );
+            return new IdResponse<Recipe>(command.RecipeId);
         }
-        else
-        {
-            list.RecipeIds.Add(command.RecipeId);
-            list.CheckedItemIds = PruneCheckedItemIdsForRecipe(list.CheckedItemIds, recipe);
-        }
+
+        list.RecipeIds.Add(command.RecipeId);
+        list.CheckedItemIds = PruneCheckedItemIdsForRecipe(list.CheckedItemIds, recipe);
 
         session.Store(list);
         await session.SaveChangesAsync(cancellationToken);
 
         _logger.LogDebug(
-            "Successfully toggled recipe '{recipeId}' membership to '{isInList}'.",
-            command.RecipeId,
-            !wasInList
+            "Successfully added recipe '{recipeId}' to the shopping list.",
+            command.RecipeId
         );
-        return new ToggleRecipeResponse(command.RecipeId, !wasInList);
+        return new IdResponse<Recipe>(command.RecipeId);
     }
 
     private static List<string> PruneCheckedItemIdsForRecipe(

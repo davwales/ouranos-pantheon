@@ -61,4 +61,22 @@ describe("AddToShoppingListButton", () => {
 
     expect(onToggle).not.toHaveBeenCalled();
   });
+
+  it("is disabled and busy while pending", () => {
+    const onToggle = vi.fn();
+    render(
+      <AddToShoppingListButton
+        recipeId="r1"
+        isInList={false}
+        onToggle={onToggle}
+        isPending
+      />,
+    );
+
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(onToggle).not.toHaveBeenCalled();
+  });
 });

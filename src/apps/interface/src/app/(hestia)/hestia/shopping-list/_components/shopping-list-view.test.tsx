@@ -9,7 +9,7 @@ vi.mock("@/app/(hestia)/_api/hestia", () => ({
     updateCheckedItems: vi.fn(),
     addManualItem: vi.fn(),
     deleteManualItem: vi.fn(),
-    toggleRecipeInShoppingList: vi.fn(),
+    removeRecipeFromShoppingList: vi.fn(),
     clearCheckedItems: vi.fn(),
     setItemCategory: vi.fn(),
   },
@@ -142,11 +142,10 @@ describe("ShoppingListView", () => {
     expect(onReload).toHaveBeenCalled();
   });
 
-  it("removes a recipe via the toggle endpoint and reloads", async () => {
+  it("removes a recipe and reloads", async () => {
     const onReload = vi.fn();
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockResolvedValue({
-      recipeId: "r1",
-      isInList: false,
+    vi.mocked(hestiaApi.removeRecipeFromShoppingList).mockResolvedValue({
+      id: "r1",
     });
 
     render(<ShoppingListView data={mockShoppingList()} onReload={onReload} />);
@@ -154,17 +153,16 @@ describe("ShoppingListView", () => {
     fireEvent.click(screen.getByRole("button", { name: /remove pancakes/i }));
 
     await waitFor(() => {
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenCalledWith("r1");
+      expect(hestiaApi.removeRecipeFromShoppingList).toHaveBeenCalledWith("r1");
     });
 
     expect(onReload).toHaveBeenCalled();
   });
 
-  it("clears all recipes with sequential toggles and reloads", async () => {
+  it("clears all recipes one after another and reloads", async () => {
     const onReload = vi.fn();
-    vi.mocked(hestiaApi.toggleRecipeInShoppingList).mockResolvedValue({
-      recipeId: "r1",
-      isInList: false,
+    vi.mocked(hestiaApi.removeRecipeFromShoppingList).mockResolvedValue({
+      id: "r1",
     });
 
     render(
@@ -183,11 +181,11 @@ describe("ShoppingListView", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^confirm$/i }));
 
     await waitFor(() => {
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenNthCalledWith(
+      expect(hestiaApi.removeRecipeFromShoppingList).toHaveBeenNthCalledWith(
         1,
         "r1",
       );
-      expect(hestiaApi.toggleRecipeInShoppingList).toHaveBeenNthCalledWith(
+      expect(hestiaApi.removeRecipeFromShoppingList).toHaveBeenNthCalledWith(
         2,
         "r2",
       );

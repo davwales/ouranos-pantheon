@@ -144,9 +144,8 @@ export type ShoppingListResponse = {
   checkedItemIds: string[];
 };
 
-export type ToggleRecipeResponse = {
-  recipeId: string;
-  isInList: boolean;
+export type ShoppingListMembershipResponse = {
+  id: string;
 };
 
 export type AddManualItemInput = {

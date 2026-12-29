@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Check, ListPlus } from "lucide-react";
+import { Check, ListPlus, Loader2 } from "lucide-react";
 import type { RecipeImportStatus } from "@/app/(hestia)/_api/hestia-types";
 
 export function isShoppingListActionDisabled(
@@ -15,6 +15,7 @@ export type AddToShoppingListButtonProps = {
   isInList: boolean;
   onToggle: (recipeId: string) => void;
   disabled?: boolean;
+  isPending?: boolean;
 };
 
 export function AddToShoppingListButton({
@@ -22,15 +23,23 @@ export function AddToShoppingListButton({
   isInList,
   onToggle,
   disabled,
+  isPending = false,
 }: AddToShoppingListButtonProps) {
   return (
     <Button
       variant={isInList ? "secondary" : "outline"}
       size="sm"
       onClick={() => onToggle(recipeId)}
-      disabled={disabled}
+      disabled={disabled || isPending}
+      aria-busy={isPending}
     >
-      {isInList ? <Check className="size-4" /> : <ListPlus className="size-4" />}
+      {isPending ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : isInList ? (
+        <Check className="size-4" />
+      ) : (
+        <ListPlus className="size-4" />
+      )}
       {isInList ? "In Shopping List" : "Add to Shopping List"}
     </Button>
   );

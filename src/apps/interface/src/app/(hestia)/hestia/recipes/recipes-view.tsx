@@ -1,16 +1,15 @@
 import { RecipeCard } from "./_components/recipe-card";
+import type { ShoppingListRecipes } from "./_components/use-shopping-list-recipes";
 import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 
 export type RecipesViewProps = {
   recipes: RecipeSummary[];
-  inListRecipeIds: Set<string>;
-  onToggleRecipe: (recipeId: string) => void;
+  shoppingList: Pick<ShoppingListRecipes, "isInList" | "isPending" | "toggle">;
 };
 
 export function RecipesView({
   recipes,
-  inListRecipeIds,
-  onToggleRecipe,
+  shoppingList,
 }: RecipesViewProps) {
   if (recipes.length === 0) {
     return (
@@ -26,8 +25,9 @@ export function RecipesView({
         <RecipeCard
           key={recipe.id}
           recipe={recipe}
-          isInList={inListRecipeIds.has(recipe.id)}
-          onToggle={onToggleRecipe}
+          isInList={shoppingList.isInList(recipe.id)}
+          isPending={shoppingList.isPending(recipe.id)}
+          onToggle={shoppingList.toggle}
         />
       ))}
     </div>

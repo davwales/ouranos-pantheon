@@ -9,6 +9,7 @@ import { hestiaApi } from "@/app/(hestia)/_api/hestia";
 import type { Recipe } from "@/app/(hestia)/_api/hestia-types";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useShoppingListRecipes } from "../_components/use-shopping-list-recipes";
 import { KitchenAssistantButton } from "./_components/kitchen-assistant-button";
 import { recipeActionHandlers } from "./_components/recipe-assistant-actions";
 import { RecipeDetailSkeleton } from "./_components/recipe-detail-skeleton";
@@ -25,14 +26,10 @@ export default function RecipeDetailPage() {
     [recipeId],
   );
   useBreadcrumbLabel(recipeId, recipe.data?.title, recipe.status === "error");
-  const [shoppingList, reexecuteShoppingList] = useApi(
-    () => hestiaApi.getShoppingList(),
-    [],
-  );
+  const shoppingList = useShoppingListRecipes();
   const [isEditing, setIsEditing] = useState(false);
   const [isReimporting, setIsReimporting] = useState(false);
   const [reimportError, setReimportError] = useState<string | null>(null);
-  const [toggleError, setToggleError] = useState<string | null>(null);
 
   const isImporting = recipe.data?.importStatus === "Importing";
   useInterval(
@@ -86,18 +83,6 @@ export default function RecipeDetailPage() {
     }
   };
 
-  const handleToggleInList = async () => {
-    setToggleError(null);
-    try {
-      await hestiaApi.toggleRecipeInShoppingList(recipeId);
-      reexecuteShoppingList();
-    } catch (err) {
-      setToggleError(
-        err instanceof Error ? err.message : "Failed to update shopping list",
-      );
-    }
-  };
-
   if (recipe.status === "error" && !recipe.data) {
     return (
       <NotFoundCard
@@ -114,7 +99,6 @@ export default function RecipeDetailPage() {
   }
 
   const data = recipe.data;
-  const isInList = shoppingList.data?.recipeIds.includes(recipeId) ?? false;
 
   return (
     <div className="m-4 space-y-6">
@@ -129,8 +113,9 @@ export default function RecipeDetailPage() {
         }}
         onReimport={handleReimport}
         isReimporting={isReimporting}
-        isInList={isInList}
-        onToggleInList={handleToggleInList}
+        isInList={shoppingList.isInList(recipeId)}
+        isInListPending={shoppingList.isPending(recipeId)}
+        onToggleInList={() => shoppingList.toggle(recipeId)}
       />
       {reimportError && (
         <div
@@ -140,12 +125,12 @@ export default function RecipeDetailPage() {
           {reimportError}
         </div>
       )}
-      {toggleError && (
+      {shoppingList.error && (
         <div
           role="alert"
           className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
         >
-          {toggleError}
+          {shoppingList.error}
         </div>
       )}
       {data.importStatus === "Importing" ? (

@@ -13,6 +13,7 @@ import type { RecipeSummary } from "@/app/(hestia)/_api/hestia-types";
 export type RecipeCardProps = {
   recipe: RecipeSummary;
   isInList: boolean;
+  isPending?: boolean;
   onToggle: (recipeId: string) => void;
 };
 
@@ -71,7 +72,12 @@ function hasImportedContent(recipe: RecipeSummary): boolean {
   );
 }
 
-export function RecipeCard({ recipe, isInList, onToggle }: RecipeCardProps) {
+export function RecipeCard({
+  recipe,
+  isInList,
+  isPending = false,
+  onToggle,
+}: RecipeCardProps) {
   const isActionDisabled = isShoppingListActionDisabled(recipe.importStatus);
 
   return (
@@ -104,6 +110,7 @@ export function RecipeCard({ recipe, isInList, onToggle }: RecipeCardProps) {
           isInList={isInList}
           onToggle={onToggle}
           disabled={isActionDisabled}
+          isPending={isPending}
         />
       </CardFooter>
     </Card>
