@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmLeave } from "@/hooks/use-unsaved-changes-guard";
 import {
   Command,
   CommandDialog,
@@ -57,7 +58,9 @@ export function CommandPalette() {
   const handleSelect = (entry: PaletteEntry) => {
     handleOpenChange(false);
     if (entry.target.kind === "link") {
-      router.push(entry.target.href);
+      if (confirmLeave()) {
+        router.push(entry.target.href);
+      }
     } else {
       setTheme(entry.target.theme);
     }

@@ -150,6 +150,24 @@ describe("RecipeDetailPage", () => {
     expect(screen.getByRole("button", { name: /^save$/i })).toBeInTheDocument();
   });
 
+  it("keeps an unsaved edit when reimporting is declined", async () => {
+    vi.mocked(hestiaApi.getRecipe).mockResolvedValueOnce(mockRecipe());
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+
+    render(<RecipeDetailPage />);
+    await screen.findByText("Chocolate Cake");
+    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
+    fireEvent.change(await screen.findByLabelText(/title/i), {
+      target: { value: "Carrot Cake" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /reimport/i }));
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(hestiaApi.reimportRecipe).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/title/i)).toHaveValue("Carrot Cake");
+  });
+
   it("does not fetch version history until the dialog is opened", async () => {
     vi.mocked(hestiaApi.getRecipe).mockResolvedValueOnce(mockRecipe());
 
