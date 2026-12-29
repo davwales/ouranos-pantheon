@@ -187,13 +187,13 @@ public sealed class AssistantToolQueriesTests
     public async Task LoadPriceSummaryAsync_WhenLowPriceIsZero_ShouldNotComputeRoi()
     {
         // Arrange
-        ReturnTrades(Factory.OneDayTrades() with { MinPrice = 0 });
+        ReturnTrades(Factory.OneDayTrades() with { LowPrice = 0 });
 
         // Act
         var summary = await LoadPriceSummaryAsync(TimeFrame.OneDay);
 
         // Assert
         summary.RoiPercent.ShouldBeNull();
-        summary.MarginAfterTax.ShouldBe(10192000);
+        summary.MarginAfterTax.ShouldBe(392000);
     }
 }

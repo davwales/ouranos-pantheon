@@ -742,10 +742,25 @@ namespace Ouranos.Pantheon.Modules.Plutus.Migrations
                         .HasColumnType("text")
                         .HasColumnName("time_frame");
 
+                    b.Property<decimal>("HighPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("high_price");
+
                     b.Property<decimal>("Limit")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("limit");
+
+                    b.Property<decimal>("LowPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("low_price");
+
+                    b.Property<decimal>("Margin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("margin");
 
                     b.Property<Guid>("MarketId")
                         .HasColumnType("uuid")

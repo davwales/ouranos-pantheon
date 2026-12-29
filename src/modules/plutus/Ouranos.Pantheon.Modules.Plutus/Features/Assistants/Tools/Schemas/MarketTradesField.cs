@@ -3,8 +3,8 @@ namespace Ouranos.Pantheon.Modules.Plutus.Features.Assistants.Tools.Schemas;
 public enum MarketTradesField
 {
     SymbolName,
-    MinPrice,
-    MaxPrice,
+    LowPrice,
+    HighPrice,
     AveragePrice,
     TotalVolume,
     Limit,

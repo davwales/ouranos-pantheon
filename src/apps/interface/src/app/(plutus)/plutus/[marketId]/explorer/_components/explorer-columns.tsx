@@ -36,9 +36,9 @@ export function explorerColumns(
       },
     },
     {
-      id: "minPrice",
-      header: "Min Price",
-      accessorFn: (row) => row.minPrice,
+      id: "lowPrice",
+      header: "Low Price",
+      accessorFn: (row) => row.lowPrice,
       cell: ({ getValue }) => (
         <ClipboardCopy value={getValue<number>()}>
           <PrettyNumber number={getValue<number>()} />
@@ -50,9 +50,9 @@ export function explorerColumns(
       },
     },
     {
-      id: "maxPrice",
-      header: "Max Price",
-      accessorFn: (row) => row.maxPrice,
+      id: "highPrice",
+      header: "High Price",
+      accessorFn: (row) => row.highPrice,
       cell: ({ getValue }) => (
         <ClipboardCopy value={getValue<number>()}>
           <PrettyNumber number={getValue<number>()} />

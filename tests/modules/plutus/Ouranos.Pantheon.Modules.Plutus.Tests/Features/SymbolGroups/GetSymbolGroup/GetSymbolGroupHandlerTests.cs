@@ -113,13 +113,18 @@ public sealed class GetSymbolGroupHandlerTests
             symbol.Id,
             TimeFrame.OneDay,
             TotalSpent: 10000m,
-            MinPrice: 90m,
-            MaxPrice: 110m,
+            MinPrice: 1m,
+            MaxPrice: 9_000m,
             TotalVolume: 100m,
             NumTransactions: 50,
             Limit: 200m,
-            Tax: 1m
-        );
+            Tax: 180m
+        )
+        {
+            LowPrice = 90m,
+            HighPrice = 110m,
+            Margin = 19m,
+        };
 
         await _dbContext.SeedData(market);
         await _dbContext.SeedData(symbol);
@@ -136,7 +141,9 @@ public sealed class GetSymbolGroupHandlerTests
         result.Symbols.Count.ShouldBe(1);
         var sym = result.Symbols[0];
         sym.SymbolId.ShouldBe(symbol.Id);
-        sym.Volume.ShouldNotBeNull();
+        sym.Volume.ShouldBe(100m);
+        sym.Gain.ShouldBe(19m * 100m);
+        sym.Roi.ShouldBe(19m / 90m);
         sym.Code.ShouldNotBeNull();
         sym.Name.ShouldNotBeNull();
     }

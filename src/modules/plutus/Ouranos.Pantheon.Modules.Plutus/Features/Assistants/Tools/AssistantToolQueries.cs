@@ -100,12 +100,12 @@ internal static class AssistantToolQueries
             timeFrame,
             HasTrades: true,
             trades.AveragePrice,
-            trades.MinPrice,
-            trades.MaxPrice,
+            trades.LowPrice,
+            trades.HighPrice,
             trades.TotalVolume,
             trades.NumTransactions,
             trades.Margin,
-            trades.MinPrice > 0 ? AssistantToolData.Percent(trades.Roi) : null
+            trades.LowPrice > 0 ? AssistantToolData.Percent(trades.Roi) : null
         );
     }
 }

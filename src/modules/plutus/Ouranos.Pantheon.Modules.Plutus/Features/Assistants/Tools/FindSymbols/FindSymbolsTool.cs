@@ -63,13 +63,13 @@ public sealed class FindSymbolsTool(
             row.SymbolId,
             row.SymbolName,
             string.IsNullOrWhiteSpace(row.SymbolSubcode) ? null : row.SymbolSubcode,
-            row.MinPrice,
-            row.MaxPrice,
+            row.LowPrice,
+            row.HighPrice,
             row.TotalVolume > 0 ? row.AveragePrice : null,
             row.TotalVolume,
             row.NumTransactions,
             row.Margin,
-            row.MinPrice > 0 ? row.Roi * 100 : null,
+            row.LowPrice > 0 ? row.Roi * 100 : null,
             row.TotalGain
         );
     }

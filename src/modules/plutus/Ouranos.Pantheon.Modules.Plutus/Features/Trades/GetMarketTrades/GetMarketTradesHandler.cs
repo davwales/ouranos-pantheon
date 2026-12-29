@@ -28,8 +28,8 @@ public sealed class GetMarketTradesHandler
                 x => x.SymbolSubcode,
                 caseInsensitive: true
             )
-            .On(nameof(GetMarketTradesResponse.MinPrice), x => x.MinPrice)
-            .On(nameof(GetMarketTradesResponse.MaxPrice), x => x.MaxPrice)
+            .On(nameof(GetMarketTradesResponse.LowPrice), x => x.LowPrice)
+            .On(nameof(GetMarketTradesResponse.HighPrice), x => x.HighPrice)
             .On(nameof(GetMarketTradesResponse.TotalVolume), x => x.TotalVolume)
             .On(nameof(GetMarketTradesResponse.Limit), x => x.Limit)
             .On(nameof(GetMarketTradesResponse.Margin), x => x.Margin)
@@ -46,8 +46,8 @@ public sealed class GetMarketTradesHandler
             .On(nameof(GetMarketTradesResponse.Margin), x => x.Margin)
             .On(nameof(GetMarketTradesResponse.AveragePrice), x => x.AveragePrice)
             .On(nameof(GetMarketTradesResponse.Roi), x => x.Roi)
-            .On(nameof(GetMarketTradesResponse.MinPrice), x => x.MinPrice)
-            .On(nameof(GetMarketTradesResponse.MaxPrice), x => x.MaxPrice)
+            .On(nameof(GetMarketTradesResponse.LowPrice), x => x.LowPrice)
+            .On(nameof(GetMarketTradesResponse.HighPrice), x => x.HighPrice)
             .On(nameof(GetMarketTradesResponse.TotalVolume), x => x.TotalVolume)
             .Default(x => x.TotalGain)
             .ThenBy(x => x.SymbolId);
@@ -97,12 +97,12 @@ public sealed class GetMarketTradesHandler
                 sym.Name,
                 sym.Subcode,
                 s.TotalSpent,
-                s.MinPrice,
-                s.MaxPrice,
+                s.LowPrice,
+                s.HighPrice,
                 s.TotalVolume,
                 s.NumTransactions,
                 s.Limit,
-                s.Tax
+                s.Margin
             )
         ).ToListAsync(cancellationToken);
 

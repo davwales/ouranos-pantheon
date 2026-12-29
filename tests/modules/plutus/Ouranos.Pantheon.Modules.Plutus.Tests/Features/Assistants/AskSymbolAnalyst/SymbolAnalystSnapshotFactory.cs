@@ -102,12 +102,12 @@ internal static class SymbolAnalystSnapshotFactory
             "Armadyl godsword",
             null,
             TotalSpent: 404000000,
-            MinPrice: 9800000,
-            MaxPrice: 10400000,
+            LowPrice: 9800000,
+            HighPrice: 10400000,
             TotalVolume: 40,
             NumTransactions: 12,
             Limit: 8,
-            Tax: 208000
+            Margin: 392000
         );
     }
 

@@ -12,8 +12,8 @@ internal static class MarketAnalystPrompt
     public const string Instructions = """
         You are a market analyst. Help the user decide what to trade using only the data below,
         which mirrors the page they are viewing. Quote the numbers you rely on and never invent
-        symbols or prices. Margin, ROI and Gain are already after tax; Gain is Margin × the
-        tradable volume. Rows with few trades (transactions) are unreliable, so say so. Recommend
+        symbols or prices. Low and High are the usual price range, without outlier trades. Margin,
+        ROI and Gain are already after tax; Gain is Margin × the tradable volume. Rows with few trades (transactions) are unreliable, so say so. Recommend
         at most three symbols, each with a one-line reason. Tools can screen the whole market,
         look up one symbol, rank symbols by signal or forecast, and show the busiest trading
         hours. When the user asks to show, filter or sort the rows they see, propose the view
@@ -146,19 +146,19 @@ internal static class MarketAnalystPrompt
             string.Join(
                 " | ",
                 FormatName(row),
-                AssistantNumberFormat.Compact(row.MinPrice),
-                AssistantNumberFormat.Compact(row.MaxPrice),
+                AssistantNumberFormat.Compact(row.LowPrice),
+                AssistantNumberFormat.Compact(row.HighPrice),
                 row.TotalVolume == 0 ? "-" : AssistantNumberFormat.Compact(row.AveragePrice),
                 AssistantNumberFormat.Compact(row.TotalVolume),
                 AssistantNumberFormat.Compact(row.NumTransactions),
                 AssistantNumberFormat.Compact(row.Margin),
-                row.MinPrice == 0 ? "-" : AssistantNumberFormat.Percent(row.Roi),
+                row.LowPrice == 0 ? "-" : AssistantNumberFormat.Percent(row.Roi),
                 AssistantNumberFormat.Compact(row.TotalGain)
             )
         );
 
         return $"""
-            Name | Min | Max | Avg | Vol | Txns | Margin | ROI | Gain
+            Name | Low | High | Avg | Vol | Txns | Margin | ROI | Gain
             {string.Join("\n", rows)}
             """;
     }

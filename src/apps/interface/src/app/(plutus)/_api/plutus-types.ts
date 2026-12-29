@@ -35,12 +35,12 @@ export type GetMarketTradesRow = {
   symbolName: string;
   symbolSubcode?: string | null;
   totalSpent: number;
-  minPrice: number;
-  maxPrice: number;
+  /** The usual range: outlier trades are left out, so one mistyped price can't set it. */
+  lowPrice: number;
+  highPrice: number;
   totalVolume: number;
   numTransactions: number;
   limit: number;
-  tax: number;
   margin: number;
   averagePrice: number;
   roi: number;

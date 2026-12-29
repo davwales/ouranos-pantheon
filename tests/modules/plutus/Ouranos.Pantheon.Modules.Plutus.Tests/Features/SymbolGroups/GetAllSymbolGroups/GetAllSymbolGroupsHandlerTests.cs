@@ -125,13 +125,18 @@ public sealed class GetAllSymbolGroupsHandlerTests
             symbol.Id,
             TimeFrame.OneDay,
             TotalSpent: 10000m,
-            MinPrice: 90m,
-            MaxPrice: 110m,
+            MinPrice: 1m,
+            MaxPrice: 9_000m,
             TotalVolume: 100m,
             NumTransactions: 50,
             Limit: 200m,
-            Tax: 1m
-        );
+            Tax: 180m
+        )
+        {
+            LowPrice = 90m,
+            HighPrice = 110m,
+            Margin = 19m,
+        };
 
         await _dbContext.SeedData(market);
         await _dbContext.SeedData(symbol);
@@ -149,8 +154,8 @@ public sealed class GetAllSymbolGroupsHandlerTests
         var item = result.Items.First();
         item.SymbolCount.ShouldBe(1);
         item.TotalVolume.ShouldNotBeNull();
-        item.TotalGain.ShouldBe((110m - 90m - 1m) * 100m);
-        item.AverageRoi.ShouldBe((110m - 90m - 1m) / 90m);
+        item.TotalGain.ShouldBe(19m * 100m);
+        item.AverageRoi.ShouldBe(19m / 90m);
     }
 
     [Fact]
