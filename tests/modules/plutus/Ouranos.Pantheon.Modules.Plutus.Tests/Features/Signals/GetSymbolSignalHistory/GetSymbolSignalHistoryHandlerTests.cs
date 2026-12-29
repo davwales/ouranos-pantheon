@@ -110,6 +110,7 @@ public sealed class GetSymbolSignalHistoryHandlerTests
         result.ShouldNotBeNull();
         result.SymbolId.ShouldBe(symbol.Id);
         result.Signals.All(s => s.History.Count == 0).ShouldBeTrue();
+        result.Signals.All(s => s.CurrentValue is null).ShouldBeTrue();
         result.Summary.AggregatedScore.ShouldBe(0m);
     }
 
@@ -166,6 +167,48 @@ public sealed class GetSymbolSignalHistoryHandlerTests
         );
         bbSignal.ShouldNotBeNull();
         bbSignal.History.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_WhenLastSignalIsTooOld_ShouldKeepItsHistoryButReturnNoCurrentValue()
+    {
+        // Arrange
+        var market = Market.Create(
+            new Id<Market>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            _fixture.Create<Taxes>()
+        );
+
+        var symbol = Symbol.Create(
+            new Id<Symbol>(Guid.NewGuid().ToString()),
+            _fixture.Create<string>(),
+            null,
+            _fixture.Create<string>(),
+            market.Id,
+            new AdditionalFields()
+        );
+
+        await _dbContext.SeedData(market);
+        await _dbContext.SeedData(symbol);
+        await _dbContext.SeedData(Signal.Create(market.Id, symbol.Id, SignalType.Rsi, 0.7m));
+
+        var handler = new TestableGetSymbolSignalHistoryHandler(_logger, _dbContext, _computers);
+        var query = new GetSymbolSignalHistoryInput(
+            symbol.Id,
+            To: DateTimeOffset.UtcNow + LatestSignal.MaxAge + TimeSpan.FromMinutes(1)
+        );
+
+        // Act
+        var result = await handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        var rsiSignal = result.Signals.Single(s => s.Type == nameof(SignalType.Rsi));
+        rsiSignal.History.ShouldHaveSingleItem().Value.ShouldBe(0.7m);
+        rsiSignal.CurrentValue.ShouldBeNull();
+        rsiSignal.Direction.ShouldBeNull();
+        rsiSignal.Strength.ShouldBeNull();
+        result.Summary.BullishCount.ShouldBe(0);
+        result.Summary.AggregatedScore.ShouldBe(0m);
     }
 
     [Fact]

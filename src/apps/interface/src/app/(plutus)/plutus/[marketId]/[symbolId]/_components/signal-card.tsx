@@ -1,6 +1,7 @@
 import { Typography } from "@/components/shared/typography";
 import { Sparkline } from "@/components/shared/sparkline";
-import { SignalHistoryResponse } from "@/app/(plutus)/_api/plutus";
+import { type SignalHistoryResponse } from "@/app/(plutus)/_api/plutus";
+import { formatDistanceToNow } from "date-fns";
 
 function ValueBar({ value }: { value: number }) {
   const isPositive = value > 0;
@@ -46,6 +47,18 @@ function ValueBar({ value }: { value: number }) {
   );
 }
 
+function NoCurrentValue({ history }: Pick<SignalHistoryResponse, "history">) {
+  const lastComputedAt = history.at(-1)?.computedAt;
+
+  return (
+    <Typography variant="muted" className="text-sm">
+      No current signal
+      {lastComputedAt &&
+        `, last computed ${formatDistanceToNow(new Date(lastComputedAt), { addSuffix: true })}`}
+    </Typography>
+  );
+}
+
 export function SignalCard({ signal }: { signal: SignalHistoryResponse }) {
   const { label, description, currentValue, direction, strength, intents, history } = signal;
 
@@ -65,7 +78,11 @@ export function SignalCard({ signal }: { signal: SignalHistoryResponse }) {
         </Typography>
       </div>
 
-      <ValueBar value={currentValue} />
+      {currentValue === null ? (
+        <NoCurrentValue history={history} />
+      ) : (
+        <ValueBar value={currentValue} />
+      )}
 
       <Sparkline data={history.map((h) => ({ value: h.value, timestamp: h.computedAt }))} />
 
@@ -80,9 +97,11 @@ export function SignalCard({ signal }: { signal: SignalHistoryResponse }) {
             </span>
           ))}
         </div>
-        <Typography variant="small" className={directionColor}>
-          {strength} · {direction}
-        </Typography>
+        {currentValue !== null && (
+          <Typography variant="small" className={directionColor}>
+            {strength} · {direction}
+          </Typography>
+        )}
       </div>
     </div>
   );
