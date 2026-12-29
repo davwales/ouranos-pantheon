@@ -105,6 +105,7 @@ export function SymbolSignalsView({ symbolId }: { symbolId: string }) {
   );
 
   const data = state.data;
+  const hasCurrentSignal = data?.signals.some((s) => s.currentValue !== null);
 
   if (state.status === "loading" && !data) {
     return <SymbolSignalsViewSkeleton />;
@@ -114,7 +115,12 @@ export function SymbolSignalsView({ symbolId }: { symbolId: string }) {
     <div className="mt-8">
       <Typography variant="h2">Signals</Typography>
 
-      {data?.summary && <SignalSummaryCard data={data.summary} />}
+      {data && hasCurrentSignal && <SignalSummaryCard data={data.summary} />}
+      {data && !hasCurrentSignal && (
+        <Typography variant="muted" className="mt-4 text-sm">
+          No current signals. This symbol hasn’t traded enough recently to compute them.
+        </Typography>
+      )}
 
       <div className="flex gap-2 mt-4 flex-wrap">
         {INTENTS.map((i) => (

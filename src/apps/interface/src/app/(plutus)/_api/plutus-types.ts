@@ -205,9 +205,10 @@ export type SignalHistoryResponse = {
   label: string;
   description: string;
   intents: string[];
-  currentValue: number;
-  direction: string;
-  strength: string;
+  /** Null when the last value is too old to count as current; direction and strength are too. */
+  currentValue: number | null;
+  direction: string | null;
+  strength: string | null;
   history: SignalHistoryPoint[];
 };
 

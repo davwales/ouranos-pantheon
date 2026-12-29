@@ -61,9 +61,11 @@ public class GetSymbolSignalHistoryHandler
             cancellationToken
         );
 
-        var signalResponses = BuildSignalResponses(signalGroups);
+        var signalResponses = BuildSignalResponses(signalGroups, effectiveTo - LatestSignal.MaxAge);
         var summary = SignalClassifier.Summarize([
-            .. signalResponses.Select(s => (s.CurrentValue, s.Intents)),
+            .. signalResponses
+                .Where(s => s.CurrentValue.HasValue)
+                .Select(s => (s.CurrentValue.GetValueOrDefault(), s.Intents)),
         ]);
         AddMissingSignalTypes(signalResponses, signalGroups, requestedTypes, typesForIntent);
 
@@ -171,15 +173,29 @@ public class GetSymbolSignalHistoryHandler
         var command = RawSqlCommand
             .FromSql(
                 """
-                SELECT time_bucket_gapfill('30 minutes'::interval, bucket, @from, @to) AS bucket,
-                       signal_type,
-                       locf(last(last_value, bucket)) AS value
-                FROM plutus.signal_history_30m
-                WHERE symbol_id = @symbolId
-                  AND bucket >= @from
-                  AND bucket < @to
-                  AND signal_type = ANY(@types)
-                GROUP BY time_bucket_gapfill('30 minutes'::interval, bucket, @from, @to), signal_type
+                WITH filled AS (
+                    SELECT time_bucket_gapfill('30 minutes'::interval, bucket, @from, @to) AS bucket,
+                           signal_type,
+                           locf(last(last_value, bucket)) AS value,
+                           max(bucket) AS computed_at
+                    FROM plutus.signal_history_30m
+                    WHERE symbol_id = @symbolId
+                      AND bucket >= @from
+                      AND bucket < @to
+                      AND signal_type = ANY(@types)
+                    GROUP BY time_bucket_gapfill('30 minutes'::interval, bucket, @from, @to), signal_type
+                ),
+                dated AS (
+                    SELECT bucket,
+                           signal_type,
+                           value,
+                           max(computed_at) OVER (PARTITION BY signal_type) AS last_computed_at
+                    FROM filled
+                )
+                -- Fills the gaps between computed values, but never carries the last one forward.
+                SELECT bucket, signal_type, value
+                FROM dated
+                WHERE bucket <= last_computed_at
                 ORDER BY signal_type, bucket
                 """
             )
@@ -213,7 +229,8 @@ public class GetSymbolSignalHistoryHandler
     }
 
     private List<SignalHistoryResponse> BuildSignalResponses(
-        Dictionary<SignalType, List<RawSignalPoint>> signalGroups
+        Dictionary<SignalType, List<RawSignalPoint>> signalGroups,
+        DateTimeOffset currentSince
     )
     {
         var responses = new List<SignalHistoryResponse>();
@@ -231,7 +248,8 @@ public class GetSymbolSignalHistoryHandler
                 .Select(p => new SignalHistoryPoint(p.Value, p.ComputedAt))
                 .ToList();
 
-            var currentValue = history[^1].Value;
+            var latest = history[^1];
+            var isCurrent = latest.ComputedAt >= currentSince;
 
             responses.Add(
                 new SignalHistoryResponse(
@@ -239,9 +257,9 @@ public class GetSymbolSignalHistoryHandler
                     computer?.Label ?? signalType.ToString(),
                     computer?.Description ?? string.Empty,
                     computer?.Intents ?? [],
-                    currentValue,
-                    SignalClassifier.Direction(currentValue),
-                    SignalClassifier.Strength(currentValue),
+                    isCurrent ? latest.Value : null,
+                    isCurrent ? SignalClassifier.Direction(latest.Value) : null,
+                    isCurrent ? SignalClassifier.Strength(latest.Value) : null,
                     history
                 )
             );
@@ -280,9 +298,9 @@ public class GetSymbolSignalHistoryHandler
                     computer.Label,
                     computer.Description,
                     computer.Intents,
-                    0m,
-                    SignalDirection.Neutral,
-                    SignalStrength.Weak,
+                    null,
+                    null,
+                    null,
                     []
                 )
             );

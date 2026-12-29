@@ -171,9 +171,9 @@ internal static class SymbolAnalystSnapshotFactory
                     "Volume Anomaly",
                     "Unusual volume.",
                     [InvestmentIntent.Buy],
-                    0,
-                    SignalDirection.Neutral,
-                    SignalStrength.Weak,
+                    null,
+                    null,
+                    null,
                     []
                 ),
             ],
