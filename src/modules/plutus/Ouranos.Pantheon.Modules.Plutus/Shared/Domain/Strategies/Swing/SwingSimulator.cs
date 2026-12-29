@@ -11,8 +11,8 @@ namespace Ouranos.Pantheon.Modules.Plutus.Shared.Domain.Strategies.Swing;
 ///     scoring below the sell threshold are sold, then the best-scoring symbols above the buy
 ///     threshold are bought until the position limit is reached. All fills happen at the day's
 ///     average price, capped by the participation share of its volume and moved by square-root
-///     slippage. Inventory left at the end is sold, and what liquidity cannot absorb is marked at
-///     the day's lowest price.
+///     slippage. The last day only sells: inventory left at the end is sold, and what liquidity
+///     cannot absorb is marked at the day's lowest price.
 /// </summary>
 public sealed class SwingSimulator
 {
@@ -149,7 +149,14 @@ public sealed class SwingSimulator
             var candidates = Score(inputs);
 
             CloseExits(date, inputs);
-            OpenEntries(date, candidates);
+
+            // Everything still held is liquidated on the last day, so an entry would only pay
+            // slippage and tax for no time in the market.
+            if (i < totalDays)
+            {
+                OpenEntries(date, candidates);
+            }
+
             _equity.Record(Equity(date));
         }
 

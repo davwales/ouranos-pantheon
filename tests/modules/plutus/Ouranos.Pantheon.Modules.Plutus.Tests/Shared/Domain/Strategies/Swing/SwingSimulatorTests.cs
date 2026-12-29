@@ -547,6 +547,25 @@ public sealed class SwingSimulatorTests
     }
 
     [Fact]
+    public void Run_WhenSymbolFirstScoresOnTheLastDay_ShouldNotBuyIt()
+    {
+        // Arrange
+        var a = SwingTestData.CreateSymbol(_market, "A");
+        var market = MarketData([a], SwingTestData.Steady(a, 3, 10m, 10_000m));
+
+        var signals = SwingTestData.Signals(3, [a], (day, _) =>
+            SwingTestData.Signal(day == 3 ? 0.9m : -0.9m)
+        );
+
+        // Act
+        var result = Run(market, signals, Configuration(), 3, slippageMultiplier: 1m);
+
+        // Assert
+        result.Positions.ShouldBeEmpty();
+        result.FinalBalance.ShouldBe(1000m);
+    }
+
+    [Fact]
     public void Run_WhenNothingScoresAboveTheBuyThreshold_ShouldKeepTheBudget()
     {
         // Arrange
