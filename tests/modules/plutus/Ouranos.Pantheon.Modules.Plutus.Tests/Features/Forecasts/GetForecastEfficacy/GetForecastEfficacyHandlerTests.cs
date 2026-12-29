@@ -55,7 +55,7 @@ public sealed class GetForecastEfficacyHandlerTests
             predicted: 110m,
             actual: 100m
         );
-        await _dbContext.SeedData(record);
+        await SeedRecordsAsync(record);
 
         // Act
         var result = await _handler.Handle(new GetForecastEfficacyInput(), CancellationToken.None);
@@ -95,7 +95,7 @@ public sealed class GetForecastEfficacyHandlerTests
             actual: 100m,
             horizonDays: 1
         );
-        await _dbContext.SeedData(record1, record2);
+        await SeedRecordsAsync(record1, record2);
 
         // Act
         var result = await _handler.Handle(new GetForecastEfficacyInput(), CancellationToken.None);
@@ -128,7 +128,7 @@ public sealed class GetForecastEfficacyHandlerTests
             ActualMaxPrice: null,
             ActualVolume: null
         );
-        await _dbContext.SeedData(unevaluated);
+        await SeedRecordsAsync(unevaluated);
 
         // Act
         var result = await _handler.Handle(new GetForecastEfficacyInput(), CancellationToken.None);
@@ -157,7 +157,7 @@ public sealed class GetForecastEfficacyHandlerTests
             predicted: 110m,
             actual: 100m
         );
-        await _dbContext.SeedData(recordA, recordB);
+        await SeedRecordsAsync(recordA, recordB);
 
         var input = new GetForecastEfficacyInput(SymbolId: symbolA.Id.Value);
 
@@ -190,7 +190,7 @@ public sealed class GetForecastEfficacyHandlerTests
             actual: 100m,
             modelName: "plutus-forecasting-v2"
         );
-        await _dbContext.SeedData(recordV1, recordV2);
+        await SeedRecordsAsync(recordV1, recordV2);
 
         var input = new GetForecastEfficacyInput(ModelName: "plutus-forecasting-v2");
 
@@ -223,7 +223,7 @@ public sealed class GetForecastEfficacyHandlerTests
             actual: 100m,
             horizonDays: 3
         );
-        await _dbContext.SeedData(record1Day, record3Day);
+        await SeedRecordsAsync(record1Day, record3Day);
 
         var input = new GetForecastEfficacyInput(HorizonDays: 3);
 
@@ -256,7 +256,7 @@ public sealed class GetForecastEfficacyHandlerTests
             actual: 100m,
             generatedAt: DateTimeOffset.UtcNow.AddDays(-10)
         );
-        await _dbContext.SeedData(recentRecord, oldRecord);
+        await SeedRecordsAsync(recentRecord, oldRecord);
 
         var input = new GetForecastEfficacyInput(Since: DateTimeOffset.UtcNow.AddDays(-5));
 
@@ -265,6 +265,60 @@ public sealed class GetForecastEfficacyHandlerTests
 
         // Assert
         result.TotalCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTargetDayIsToday_ShouldNotScoreItYet()
+    {
+        // Arrange
+        var (market, symbol, run) = await SeedBaseEntitiesAsync();
+        await SeedRecordsAsync(
+            CreateEvaluatedRecord(
+                run.Id,
+                market.Id,
+                symbol.Id,
+                predicted: 110m,
+                actual: 100m,
+                targetAt: DateTimeOffset.UtcNow
+            )
+        );
+
+        // Act
+        var result = await _handler.Handle(new GetForecastEfficacyInput(), CancellationToken.None);
+
+        // Assert
+        result.Items.ShouldBeEmpty();
+        result.TotalCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPaging_ShouldScoreOnlyTheGroupsOnThePageInOrder()
+    {
+        // Arrange
+        var (market, symbol, run) = await SeedBaseEntitiesAsync();
+        await SeedRecordsAsync([
+            .. new[] { 3, 1, 4, 2 }.Select(horizonDays =>
+                CreateEvaluatedRecord(
+                    run.Id,
+                    market.Id,
+                    symbol.Id,
+                    predicted: 100m + horizonDays,
+                    actual: 100m,
+                    horizonDays: horizonDays
+                )
+            ),
+        ]);
+
+        // Act
+        var result = await _handler.Handle(
+            new GetForecastEfficacyInput(MarketId: (string)market.Id, Skip: 1, Take: 2),
+            CancellationToken.None
+        );
+
+        // Assert
+        result.TotalCount.ShouldBe(4);
+        result.Items.Select(i => i.HorizonDays).ShouldBe([2, 3]);
+        result.Items.Select(i => i.MeanBias).ShouldBe([2m, 3m]);
     }
 
     [Fact]
@@ -320,6 +374,29 @@ public sealed class GetForecastEfficacyHandlerTests
         return symbol;
     }
 
+    /// <summary>
+    ///     Seeds the forecast behind each record too, which the view reads from in PostgreSQL.
+    /// </summary>
+    private async Task SeedRecordsAsync(params ForecastRecordWithActual[] records)
+    {
+        await _dbContext.SeedData(records);
+        await _dbContext.SeedData([
+            .. records.Select(r =>
+                ForecastRecord.Create(
+                    r.Id,
+                    r.RunId,
+                    r.MarketId,
+                    r.SymbolId,
+                    r.ModelName,
+                    r.GeneratedAt,
+                    r.TargetAt,
+                    r.HorizonDays,
+                    new ForecastPoint(r.PredictedAveragePrice, 0, 0, 0)
+                )
+            ),
+        ]);
+    }
+
     private static ForecastRecordWithActual CreateEvaluatedRecord(
         Id<ForecastRun> runId,
         Id<Market> marketId,
@@ -328,7 +405,8 @@ public sealed class GetForecastEfficacyHandlerTests
         decimal actual,
         int horizonDays = 1,
         string modelName = "plutus-forecasting-v1",
-        DateTimeOffset? generatedAt = null
+        DateTimeOffset? generatedAt = null,
+        DateTimeOffset? targetAt = null
     )
     {
         return new ForecastRecordWithActual(
@@ -338,7 +416,7 @@ public sealed class GetForecastEfficacyHandlerTests
             SymbolId: symbolId,
             ModelName: modelName,
             GeneratedAt: generatedAt ?? DateTimeOffset.UtcNow.AddDays(-2),
-            TargetAt: DateTimeOffset.UtcNow.AddDays(-1),
+            TargetAt: targetAt ?? DateTimeOffset.UtcNow.AddDays(-1),
             HorizonDays: horizonDays,
             PredictedAveragePrice: predicted,
             ActualAveragePrice: actual,

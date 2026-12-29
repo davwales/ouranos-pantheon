@@ -51,42 +51,117 @@ public sealed class GetForecastEfficacyHandler
             limits.MaxPageSize
         );
 
-        var q = _dbContext
-            .ForecastRecordsWithActuals.AsNoTracking()
-            .Where(r => r.ActualAveragePrice != null && r.ActualAveragePrice != 0);
+        // Today's trades are still coming in, so a forecast for today can't be scored yet.
+        var today = new DateTimeOffset(DateTimeOffset.UtcNow.UtcDateTime.Date, TimeSpan.Zero);
+
+        var groups = FindGroups(input, today);
+        var totalCount = await groups.CountAsync(cancellationToken);
+        var page = await groups
+            .OrderBy(g => g.SymbolId)
+            .ThenBy(g => g.ModelName)
+            .ThenBy(g => g.HorizonDays)
+            .Skip(input.Skip)
+            .Take(input.Take)
+            .ToListAsync(cancellationToken);
+
+        var items = await ScoreAsync(page, input, today, cancellationToken);
+
+        _logger.LogDebug("Successfully handled get forecast efficacy request.");
+        return new PagedResponse<GetForecastEfficacyResponse>(
+            items,
+            totalCount,
+            input.Skip,
+            input.Take
+        );
+    }
+
+    /// <summary>
+    ///     Finds the groups from the forecast records alone. Joining the actual prices of a whole
+    ///     market first takes minutes, so only the groups on the page are scored. A group whose
+    ///     symbol didn't trade on any target day is counted here but has no score.
+    /// </summary>
+    private IQueryable<ForecastEfficacyGroup> FindGroups(
+        GetForecastEfficacyInput input,
+        DateTimeOffset today
+    )
+    {
+        var records = _dbContext.ForecastRecords.AsNoTracking().Where(r => r.TargetAt < today);
 
         if (input.SymbolId is not null)
         {
-            q = q.Where(r => r.SymbolId == (Id<Symbol>)input.SymbolId);
+            records = records.Where(r => r.SymbolId == (Id<Symbol>)input.SymbolId);
         }
 
         if (input.MarketId is not null)
         {
-            q = q.Where(r => r.MarketId == (Id<Market>)input.MarketId);
+            records = records.Where(r => r.MarketId == (Id<Market>)input.MarketId);
         }
 
         if (input.ModelName is not null)
         {
-            q = q.Where(r => r.ModelName == input.ModelName);
+            records = records.Where(r => r.ModelName == input.ModelName);
         }
 
         if (input.HorizonDays is not null)
         {
-            q = q.Where(r => r.HorizonDays == input.HorizonDays);
+            records = records.Where(r => r.HorizonDays == input.HorizonDays);
         }
 
         if (input.Since is not null)
         {
-            q = q.Where(r => r.GeneratedAt >= input.Since);
+            records = records.Where(r => r.GeneratedAt >= input.Since);
         }
 
         if (input.Until is not null)
         {
-            q = q.Where(r => r.GeneratedAt <= input.Until);
+            records = records.Where(r => r.GeneratedAt <= input.Until);
+        }
+
+        return records
+            .Select(r => new ForecastEfficacyGroup
+            {
+                SymbolId = r.SymbolId,
+                ModelName = r.ModelName,
+                HorizonDays = r.HorizonDays,
+            })
+            .Distinct();
+    }
+
+    private async Task<List<GetForecastEfficacyResponse>> ScoreAsync(
+        List<ForecastEfficacyGroup> groups,
+        GetForecastEfficacyInput input,
+        DateTimeOffset today,
+        CancellationToken cancellationToken
+    )
+    {
+        if (groups.Count == 0)
+        {
+            return [];
+        }
+
+        var symbolIds = groups.Select(g => g.SymbolId).Distinct().ToList();
+
+        var evaluated = _dbContext
+            .ForecastRecordsWithActuals.AsNoTracking()
+            .Where(r =>
+                symbolIds.Contains(r.SymbolId)
+                && r.TargetAt < today
+                && r.ActualAveragePrice != null
+                && r.ActualAveragePrice != 0
+            );
+
+        if (input.Since is not null)
+        {
+            evaluated = evaluated.Where(r => r.GeneratedAt >= input.Since);
+        }
+
+        if (input.Until is not null)
+        {
+            evaluated = evaluated.Where(r => r.GeneratedAt <= input.Until);
         }
 
         var projected =
-            from r in q
+            from r in evaluated
             join s in _dbContext.Symbols on r.SymbolId equals s.Id
             select new
             {
@@ -100,17 +175,7 @@ public sealed class GetForecastEfficacyHandler
                 ActualAvg = r.ActualAveragePrice ?? 0m,
             };
 
-        var totalCount = await projected
-            .Select(r => new
-            {
-                r.SymbolId,
-                r.ModelName,
-                r.HorizonDays,
-            })
-            .Distinct()
-            .CountAsync(cancellationToken);
-
-        var items = await projected
+        var scores = await projected
             .GroupBy(r => new
             {
                 r.SymbolId,
@@ -119,9 +184,6 @@ public sealed class GetForecastEfficacyHandler
                 r.ModelName,
                 r.HorizonDays,
             })
-            .OrderBy(g => g.Key.SymbolId)
-            .ThenBy(g => g.Key.ModelName)
-            .ThenBy(g => g.Key.HorizonDays)
             .Select(g => new GetForecastEfficacyResponse(
                 g.Key.SymbolId,
                 g.Key.SymbolName,
@@ -137,16 +199,15 @@ public sealed class GetForecastEfficacyHandler
                 g.Min(r => r.GeneratedAt),
                 g.Max(r => r.GeneratedAt)
             ))
-            .Skip(input.Skip)
-            .Take(input.Take)
             .ToListAsync(cancellationToken);
 
-        _logger.LogDebug("Successfully handled get forecast efficacy request.");
-        return new PagedResponse<GetForecastEfficacyResponse>(
-            items,
-            totalCount,
-            input.Skip,
-            input.Take
-        );
+        var scoresByGroup = scores.ToDictionary(s => new ForecastEfficacyGroup
+        {
+            SymbolId = s.SymbolId,
+            ModelName = s.ModelName,
+            HorizonDays = s.HorizonDays,
+        });
+
+        return [.. groups.Where(scoresByGroup.ContainsKey).Select(group => scoresByGroup[group])];
     }
 }
